@@ -14,6 +14,7 @@ from typing import ClassVar
 
 import pytest
 import yt_dlp
+from PIL import Image
 
 import bandeaux
 import lire_bandeaux as lb
@@ -22,11 +23,12 @@ PIXELS = lb.LARGEUR * lb.HAUTEUR
 OCTETS = PIXELS * 3
 ROSE = bytes([200, 50, 100]) * PIXELS
 NOIR = bytes(OCTETS)
-EN_TETE = f"P5\n{lb.LARGEUR} {lb.HAUTEUR}\n255\n".encode()
-# Le gris vient de ffmpeg, sous l'image en couleur, chaque valeur répétée trois fois (R = V = B). Les valeurs
-# sont choisies loin de la luminance de l'image du haut (le rose donnerait 100) : un gris recalculé depuis la
-# couleur ne passerait pas (S6-E10 lisait 22 bandeaux sur 29).
+EN_TETE = f"P6\n{lb.LARGEUR} {lb.HAUTEUR}\n255\n".encode()
+# Le gris vient de ffmpeg, sous l'image en couleur, chaque valeur répétée trois fois (R = V = B). Il n'est plus lu
+# (PR-LECTURE : les cadres se repèrent à la couleur) : ses valeurs, loin de celles de la couleur, font échouer
+# le test si le PPM écrit en reprend un octet.
 GRIS_ROSE, GRIS_NOIR = 123, 7
+BANDES = Path(__file__).parent / "fixtures" / "bandeaux" / "bandes_cadres"
 
 
 def _image(couleur: bytes, gris: int) -> bytes:
@@ -178,7 +180,7 @@ def _faux_popen(monkeypatch, flux: bytes, code: int = 0, erreur: bytes = b"", le
 
 
 def _ecrites(dossier: Path) -> set[int]:
-    return {int(p.stem) for p in dossier.glob("*.pgm")}
+    return {int(p.stem) for p in dossier.glob("*.ppm")}
 
 
 def test_ffmpeg_donne_la_part_de_rose_de_chaque_seconde_et_garde_celles_que_secondes_a_lire_veut(
@@ -192,10 +194,10 @@ def test_ffmpeg_donne_la_part_de_rose_de_chaque_seconde_et_garde_celles_que_seco
 
     assert parts == [1000, 0, 0, 0, 1000, 1000, 0, 0, 0, 1000]
     assert _ecrites(tmp_path) == bandeaux.secondes_a_lire(parts) == {0, 1, 3, 4, 5, 6, 8, 9}
-    # Le gris de la vidéo, celui de ffmpeg, pas une luminance recalculée depuis la couleur.
-    assert (tmp_path / "4.pgm").read_bytes() == EN_TETE + bytes([GRIS_ROSE]) * PIXELS
-    assert (tmp_path / "3.pgm").read_bytes() == EN_TETE + bytes([GRIS_NOIR]) * PIXELS
-    assert (tmp_path / "6.pgm").read_bytes() == EN_TETE + bytes([GRIS_NOIR]) * PIXELS
+    # La couleur de la seconde (le PPM), pas le gris qui la suit dans l'image de ffmpeg.
+    assert (tmp_path / "4.ppm").read_bytes() == EN_TETE + ROSE
+    assert (tmp_path / "3.ppm").read_bytes() == EN_TETE + NOIR
+    assert (tmp_path / "6.ppm").read_bytes() == EN_TETE + NOIR
     filtre = appel.commande[appel.commande.index("-filter_complex") + 1]
     assert filtre == ("[0:v]fps=1,scale=1280:720,crop=1024:116:128:490,format=yuv420p,split[c][g];"
                       "[g]format=gray,format=rgb24[n];[c]format=rgb24[h];[h][n]vstack")
@@ -239,32 +241,103 @@ def test_ffmpeg_absent_est_un_echec_passager(monkeypatch, tmp_path):
 
 
 # ===== Tesseract ============================================================
-def _faux_run(monkeypatch, *, code=0, sortie=b"", erreur=b"", leve: Exception | None = None):
-    appel = SimpleNamespace(commande=None)
+def _ppm(dossier: Path, nom: str) -> Path:
+    """La seconde 7 d'une bande fabriquée (1024 x 116), écrite en PPM par la fonction de production."""
+    couleur = Image.open(BANDES / f"{nom}.png").convert("RGB").tobytes()
+    lb._ecrire_image(dossier, 7, couleur + bytes([GRIS_NOIR]) * OCTETS)
+    return dossier / "7.ppm"
+
+
+def _faux_run(monkeypatch, *, code=0, sorties=(b"",), erreur=b"", leve: Exception | None = None):
+    """`sorties` : ce que rend chaque appel, dans l'ordre (le dernier se répète). Note, à chaque appel, la commande,
+    les options et l'image PNG telle que Tesseract la lirait à cet instant (format, taille, résolution)."""
+    appel = SimpleNamespace(commandes=[], options=[], images=[])
 
     def run(commande, **options):
-        appel.commande, appel.options = commande, options
+        appel.commandes.append(commande)
+        appel.options.append(options)
         if leve:
             raise leve
-        return SimpleNamespace(returncode=code, stdout=sortie, stderr=erreur)
+        with Image.open(commande[1]) as png:
+            appel.images.append((png.format, png.size, png.info.get("dpi")))
+        return SimpleNamespace(returncode=code, stderr=erreur,
+                               stdout=sorties[min(len(appel.commandes), len(sorties)) - 1])
 
     monkeypatch.setattr(lb.subprocess, "run", run)
     return appel
 
 
-def test_tesseract_lit_une_image_en_psm_6_en_francais_et_en_anglais(monkeypatch, tmp_path):
-    appel = _faux_run(monkeypatch, sortie=b"TASK\nSPECTACLE DISPONIBLE\n")
+def test_tesseract_lit_le_titre_puis_l_acces_chacun_en_psm_7_dans_un_png_sans_resolution(monkeypatch, tmp_path):
+    ppm = _ppm(tmp_path, "rouge-violet-court")
+    monkeypatch.setenv("TESSDATA_PREFIX", "/donnees")  # l'environnement du processus reste celui de Tesseract
+    appel = _faux_run(monkeypatch, sorties=(b"BIGFLO & OLI\n", b"DISPONIBLE SUR ARTE\n"))
 
-    assert lb._tesseract(tmp_path / "7.pgm") == "TASK\nSPECTACLE DISPONIBLE\n"
-    assert appel.commande == ["tesseract", str(tmp_path / "7.pgm"), "-", "--psm", "6", "-l", "fra+eng"]
-    assert appel.options["timeout"] > 0
+    assert lb._tesseract(ppm) == "BIGFLO & OLI\nDISPONIBLE SUR ARTE"
+    png = str(tmp_path / "7.png")
+    assert appel.commandes == [["tesseract", png, "-", "--psm", "7", "-l", "fra+eng"]] * 2
+    # Les tailles des images prêtes de cette bande, calculées par le code de la mesure (`test_cadres_equivalence.py`) :
+    # le titre d'abord, puis l'accès.
+    assert appel.images == [("PNG", (450, 129), None), ("PNG", (579, 105), None)]
+    assert all(o["timeout"] > 0 and o["env"]["OMP_THREAD_LIMIT"] == "1" and o["env"]["TESSDATA_PREFIX"] == "/donnees"
+               for o in appel.options)
+
+
+def test_tesseract_repli_psm_13_sur_l_acces_et_sur_l_image_de_l_acces(monkeypatch, tmp_path):
+    ppm = _ppm(tmp_path, "rouge-violet-court")
+    appel = _faux_run(monkeypatch, sorties=(b"BIGFLO & OLI\n", b"I\n", b"ARTE\n"))
+
+    assert lb._tesseract(ppm) == "BIGFLO & OLI\nARTE"
+    assert [c[4] for c in appel.commandes] == ["7", "7", "13"]
+    assert [i[1] for i in appel.images] == [(450, 129), (579, 105), (579, 105)]
+
+
+@pytest.mark.parametrize(("premiere", "repli"), [
+    (b"", True), (b"A\n", True), (b"A !\n", True),  # moins de 2 caractères alphanumériques
+    (b"AB\n", False), (b"42\n", False), (b"A-1\n", False),  # 2 ou plus : les chiffres comptent
+])
+def test_tesseract_ne_retente_en_psm_13_qu_apres_une_lecture_de_moins_de_2_caracteres_alphanumeriques(
+        monkeypatch, tmp_path, premiere, repli):
+    appel = _faux_run(monkeypatch, sorties=(premiere, b"NARDWUAR\n"))  # « acces-absent » : le titre seul
+
+    texte = lb._tesseract(_ppm(tmp_path, "acces-absent"))
+
+    assert texte == ("NARDWUAR" if repli else premiere.decode().strip()) + "\n"
+    assert [c[4] for c in appel.commandes] == (["7", "13"] if repli else ["7"])
+
+
+def test_tesseract_sans_cadre_de_titre_ne_lance_rien_et_rend_une_chaine_vide(monkeypatch, tmp_path):
+    appel = _faux_run(monkeypatch)
+
+    assert lb._tesseract(_ppm(tmp_path, "sans-cadre")) == ""
+    assert appel.commandes == []
+
+
+@pytest.mark.parametrize(("panne", "raison"), [
+    ("absent", "image illisible"),
+    ("tronque", "image illisible"),
+    ("ecriture", "écriture de l'image"),
+])
+def test_une_panne_de_fichier_passagere_est_un_echec_passager_sans_lancer_tesseract(
+        monkeypatch, tmp_path, panne, raison):
+    """L-8 : l'image absente, tronquée ou impossible à écrire ne fait pas remonter une erreur de programme."""
+    appel = _faux_run(monkeypatch)
+    ppm = tmp_path / "7.ppm" if panne == "absent" else _ppm(tmp_path, "rouge-violet-court")
+    if panne == "tronque":
+        ppm.write_bytes(ppm.read_bytes()[:-1000])
+    if panne == "ecriture":
+        (tmp_path / "7.png").mkdir()  # l'écriture de l'image prête à lire est refusée
+
+    with pytest.raises(lb.EchecPassager, match=raison):
+        lb._tesseract(ppm)
+
+    assert appel.commandes == []
 
 
 def test_tesseract_qui_rend_un_code_d_erreur_est_un_echec_passager(monkeypatch, tmp_path):
     _faux_run(monkeypatch, code=1, erreur=b"Failed loading language 'fra'")
 
     with pytest.raises(lb.EchecPassager, match=r"code 1.*Failed loading"):
-        lb._tesseract(tmp_path / "7.ppm")
+        lb._tesseract(_ppm(tmp_path, "rouge-violet-court"))
 
 
 @pytest.mark.parametrize("panne", [FileNotFoundError("tesseract"), subprocess.TimeoutExpired("tesseract", 60)])
@@ -272,4 +345,4 @@ def test_tesseract_absent_ou_trop_long_est_un_echec_passager(monkeypatch, tmp_pa
     _faux_run(monkeypatch, leve=panne)
 
     with pytest.raises(lb.EchecPassager, match="tesseract"):
-        lb._tesseract(tmp_path / "7.ppm")
+        lb._tesseract(_ppm(tmp_path, "rouge-violet-court"))

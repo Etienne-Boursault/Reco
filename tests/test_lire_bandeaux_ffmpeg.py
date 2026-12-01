@@ -4,7 +4,8 @@ Les autres tests remplacent ffmpeg par une doublure : ils ne voient pas ce que f
 Le 30/11/2026, le filtre qui empile la couleur et le gris rendait une couleur grise : `split` donne le
 même format à ses deux sorties, et le gris de la lecture l'imposait aussi à la couleur, si bien qu'aucun rose n'était
 plus vu (S6-E11 : 0 bandeau sur 5 066 s). Ce test le voit : il demande du rose là où la vidéo en a, et le gris de
-la vidéo tel que `format=gray` le rend.
+la vidéo tel que `format=gray` le rend. Depuis PR-LECTURE (1/12/2026), les images écrites sont la couleur (PPM) : les
+cadres rouge et violet se repèrent à la couleur, le gris n'est plus lu.
 """
 from __future__ import annotations
 
@@ -31,15 +32,15 @@ def _video(dossier: Path) -> Path:
     return video
 
 
-def _gris_de_reference(video: Path) -> bytes:
-    """Le gris que lisait la mesure de référence : `format=gray` de ffmpeg, sans passer par le RVB."""
+def _couleur_de_reference(video: Path) -> bytes:
+    """La couleur de la bande, passée par ffmpeg seul, sans l'empilement ni le gris du filtre de production."""
     return subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-i", str(video), "-vf",
-                           f"fps=1,crop={lb.LARGEUR}:{lb.HAUTEUR}:128:490,format=gray",
-                           "-f", "rawvideo", "-pix_fmt", "gray", "-"],
+                           f"fps=1,crop={lb.LARGEUR}:{lb.HAUTEUR}:128:490,format=rgb24",
+                           "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
                           capture_output=True, check=True, timeout=60).stdout
 
 
-def test_le_vrai_ffmpeg_voit_le_rose_et_ecrit_le_gris_de_la_video(tmp_path):
+def test_le_vrai_ffmpeg_voit_le_rose_et_ecrit_la_couleur_de_la_video(tmp_path):
     video = _video(tmp_path)
     images = tmp_path / "images"
     images.mkdir()
@@ -49,7 +50,9 @@ def test_le_vrai_ffmpeg_voit_le_rose_et_ecrit_le_gris_de_la_video(tmp_path):
     assert len(parts) == 3
     assert parts[0] == parts[2] == 0
     assert parts[1] >= bandeaux.SEUIL_ROSE  # le cadre couvre environ 40 % de la bande
-    assert {int(p.stem) for p in images.glob("*.pgm")} == {0, 1, 2}
-    pixels = lb.LARGEUR * lb.HAUTEUR
-    reference = _gris_de_reference(video)
-    assert (images / "1.pgm").read_bytes() == lb.EN_TETE_PGM + reference[pixels:2 * pixels]
+    assert {int(p.stem) for p in images.glob("*.ppm")} == {0, 1, 2}
+    octets = lb.LARGEUR * lb.HAUTEUR * 3
+    reference = _couleur_de_reference(video)
+    rouge, vert, _ = reference[octets + (50 * lb.LARGEUR + 300) * 3:][:3]  # dans le cadre rose : de la couleur, pas du gris
+    assert rouge > 150 and vert < 100
+    assert (images / "1.ppm").read_bytes() == lb.EN_TETE_PPM + reference[octets:2 * octets]

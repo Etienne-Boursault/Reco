@@ -282,7 +282,7 @@ def _doublures(monkeypatch, appels: list) -> None:
 
     def passage(video, dossier):
         for seconde in (1, 2, 3, 4):
-            (dossier / f"{seconde}.pgm").write_bytes(b"image")
+            (dossier / f"{seconde}.ppm").write_bytes(b"image")
         return [0, 0, 30, 30, 0, 0]
 
     monkeypatch.setattr(lb, "_telecharger", telecharger)

@@ -32,7 +32,7 @@ EMPREINTES = {
     "titres.py": "a1002d70a0cd6017096f07df0cf322baddbe3034d5155c4c298fab6338219371",
     "bandeaux.py": "18c071cb082d4c73d43ed46156a707bdffc87675174a889b0ade7e8d7ed44104",
     "cadres_bandeaux.py": "5b17eead30e21e12c8e17ff306e18a2d98703aa827f1391292a096deeca08d0d",
-    "lire_bandeaux.py": "ff4e1e067b9507090e3ea3b96530ef68d367f9f4bb83bfc26b3cc7af08523e84",
+    "lire_bandeaux.py": "9f51865fdc743e6a96c2e2600705aaa22f1694c4b4360057ef48ccbeffae82c3",
     "review_bandeaux.py": "bc807d8bedad9b60b32bf89a524d20cb18f56d9e4cb9bc036fe226d29dc44694",
 }
 
