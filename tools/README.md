@@ -186,7 +186,10 @@ variable, bornes et exploitation : `../deploy/venus/README.md`. Le fichier lu es
 
 **Copies de la V2** (même code, seuls les commentaires et les docstrings peuvent différer) :
 - `titres.py` : la ressemblance de deux titres (`meme_titre`, seuil 0,85), aussi utilisée par `banc_modeles.py` ;
-- `bandeaux.py` : les règles pures (rose, regroupement, appariement d'un bandeau à une carte, forme du fichier) ;
+- `bandeaux.py` : les règles pures (rose, regroupement, reconnaissance d'un bandeau, appariement à une carte, forme
+  du fichier) ;
+- `cadres_bandeaux.py` : le repérage des deux cadres d'un bandeau et la préparation de leurs images, en Pillow seul
+  (pas de numpy) ;
 - `lire_bandeaux.py` : l'étape (yt-dlp, un passage ffmpeg, Tesseract, le fichier et sa table d'états `lu` / `sans` /
   `a-reprendre`) ;
 - `review_bandeaux.py` : les états du panneau (fichier absent, `sans`, `a-reprendre`, liste vide), la ligne d'un
@@ -196,6 +199,53 @@ variable, bornes et exploitation : `../deploy/venus/README.md`. Le fichier lu es
 `tests/test_copies_v2.py` compare l'empreinte des jetons de chacune à une valeur écrite en dur, la même que dans
 la V2 ; les tests des règles pures et leur fixture sont copiés à l'octet près. Une correction se porte dans les
 deux dépôts, et les deux empreintes changent ensemble.
+
+**La lecture par cadres** (1/12/2026). Étienne, après la mesure : « mesure OK », puis « une fois qu'on a la bonne
+méthode, on la mettra dans la v2 ». Lire la bande entière en gris (`--psm 6`) donnait 20 titres exacts sur 77 ;
+lire chaque cadre, recadré, en donne 73 sur 77 (trois épisodes, 4 proches), puis 31 sur 37 sur deux épisodes neufs
+(6 proches, aucun titre faux, aucun manqué, aucun bruit). Chiffres du code livré, mesurés le 1/12/2026 par un rejeu sur
+les vidéos réelles. Ce que fait l'étape pour chaque seconde retenue (celles de rose et leurs deux voisines) :
+1. **Le PPM couleur.** ffmpeg rend la bande de 1024 x 116 en couleur, puis la même en gris. L'étape n'écrit que la
+   couleur, dans `<seconde>.ppm` (en-tête `P6`, 356 Ko : 5 600 secondes feraient 2 Go, dans un dossier temporaire,
+   jamais sous `output/`). Le gris n'est plus lu ; il reste dans le filtre de ffmpeg, qui a déjà cassé une fois : le retirer est un ménage à
+   mesurer à part. Un PPM absent ou tronqué, ou une écriture refusée, donne un échec passager, repris au passage suivant.
+2. **Les cadres** (`cadres_bandeaux.preparer`). Le cadre rouge du titre (rose clair en repli), puis le cadre violet de
+   l'accès, cherché sous lui. Chaque zone est rognée du cadre, agrandie 3 fois (Lanczos), passée au seuil d'Otsu et
+   entourée de 12 pixels blancs. Les retraits, en pixels réellement ôtés depuis la boîte (bornes comprises) : le
+   titre perd 3 lignes en haut, 3 en bas, 4 colonnes à gauche et 4 à droite ; l'accès, 2 lignes en haut, 2 en bas,
+   3 colonnes à gauche et 3 à droite. Une zone de moins de 6 pixels n'est pas lue.
+3. **Tesseract**, une ligne à la fois : `--psm 7 -l fra+eng`, un seul fil (`OMP_THREAD_LIMIT=1`). Quand la lecture
+   rend moins de 2 caractères alphanumériques (un mot seul, en gras), l'étape relit la même image en `--psm 13`.
+   Le texte rendu est le titre, un saut de ligne, l'accès (vide sans cadre violet).
+4. **La reconnaissance** (`bandeaux.analyser(texte, par_cadres=True)`). La ligne 1 est le titre entier : un titre qui
+   contient « SPECTACLE » n'est plus coupé en deux. Seule la ligne 2 est jugée comme accès. Les signes `-`, `–`,
+   `&` et `+` sont gardés entre deux mots d'un titre, retirés en bout. L'accès admet « THÉÂTRE » avec une lettre
+   mal lue et une date suivie de « EN TOURNÉE » (ces deux élargissements valent aussi pour l'ancien mode).
+
+**Le code promotionnel est écarté** (1/12/2026) : un annonceur dont le titre est un code a les mêmes cadres qu'un
+bandeau d'œuvre, et sa ligne d'accès (« … VALABLE DANS LA LIMITE DES CODES DISPONIBLES ») passait pour un accès.
+Les mots « VALABLE », « PROFITEZ », « RÉDUCTION » et « CODE » ou « CODES » en mot entier (« DÉCODEUR » passe)
+écartent la lecture, en mode par cadres seulement. C'est une autre règle que l'autopromotion de l'émission (un
+titre égal à celui de la source).
+
+**Le journal des accès inconnus.** La validation ne repose que sur deux épisodes : quand l'accès d'une seconde lue
+n'est expliqué par rien, l'étape l'écrit au journal, en une ligne d'avertissement par épisode :
+`Bandeaux de <guid> : N seconde(s) lue(s) dont l'accès est inconnu : a | b`. Sont expliqués, donc absents : un
+bandeau reconnu, une promo, une personne (un « @ » dans la lecture) et toute seconde à 3 s ou moins d'une seconde
+expliquée (l'image d'entrée ou de sortie d'un bandeau). Au plus 5 accès, de 60 signes, puis « + N autres ». Cette
+ligne dit quand `bandeaux.ACCES` doit grandir.
+
+**Relire un épisode.** Le fichier ne dit pas par quelle méthode il a été lu, et rien ne relit seul un fichier déjà
+écrit. Pour relire : effacer `tools/output/bandeaux/<source>/<guid>.json`, puis
+`lire-bandeaux --guid <GUID>` (voir « Étapes »). Sous le verrou du passage : `../deploy/venus/README.md`.
+
+**Les tests de lecture** n'embarquent aucune image réelle de l'émission : les bandes de
+`tests/fixtures/bandeaux/bandes_cadres/` sont dessinées par `fabriquer_bandes_cadres.py`.
+`test_cadres_equivalence.py` compare leurs boîtes et l'empreinte de leurs images à des valeurs écrites en dur, calculées
+une fois par le code de la mesure ; avec `RECO_BANDES_REELLES` (un dossier hors dépôt), il lit aussi de vraies bandes.
+`test_lire_bandeaux_tesseract.py` lance le vrai Tesseract (français et anglais) sur ces bandes ; il saute, avec sa
+raison, quand Tesseract manque. Avec `RECO_EXIGE_TESSERACT` posée, il échoue à la place : seul le job
+`test-tesseract` de `.github/workflows/ci.yml` la pose, dans `python:3.14-slim`, l'image de base du déploiement.
 
 **Propres à la V1** :
 - `bandeaux_v1.py` : l'interrupteur, la sonde (`a_lire`), l'étape (`lire`), l'attente bornée de l'extraction (30 min

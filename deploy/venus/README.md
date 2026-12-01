@@ -132,8 +132,15 @@ un interrupteur.
   à l'octet près. Seule la valeur `1` l'active.
 - **Ce qu'il active** :
   1. **l'étape** `lire-bandeaux`, entre la transcription et l'extraction : elle télécharge la
-     vidéo, lit les bandeaux (environ 75 s) et écrit `tools/output/bandeaux/<source>/<guid>.json`,
-     hors de Git, comme les transcriptions. Seuls les épisodes transcrits depuis YouTube en ont ;
+     vidéo, lit les bandeaux (environ une minute au rejeu du 1/12/2026 : 53 à 58 s par épisode) et écrit `tools/output/bandeaux/<source>/<guid>.json`,
+     hors de Git, comme les transcriptions. Seuls les épisodes transcrits depuis YouTube en ont.
+     Elle lit chaque bandeau par ses deux cadres (le titre en rouge, l'accès en violet), recadrés dans
+     la couleur de l'image, avec un repli `--psm 13` pour un mot seul ; elle écarte le code
+     promotionnel (rejeu du 1/12/2026 : 73 titres exacts sur 77, puis 31 sur 37 sur deux épisodes
+     neufs, aucun titre faux, aucun manqué ; détail dans `tools/README.md`). Un accès que rien n'explique (ni
+     bandeau, ni promotion, ni personne) est écrit au journal du passage : « Bandeaux de `<guid>` :
+     N seconde(s) lue(s) dont l'accès est inconnu : … ». Les images de travail (356 Ko la seconde,
+     en couleur) restent dans le dossier temporaire du conteneur, jamais sous `output/` ;
   2. **la réécoute de l'audio autour des bandeaux sans carte**, à l'extraction : le modèle de l'extraction
      complète ne reçoit jamais les bandeaux (elle reste celle d'avant, `prompt_version`
      `recos-extraction-v1`, `docs/workflow-metrics.md`). L'audio et l'écran sont lus en parallèle (décision du
@@ -180,6 +187,13 @@ un interrupteur.
 
   `--guid` passe outre l'interrupteur et « pas encore extrait ». Pour la mesure au banc :
   `tools/README.md`.
+
+  Rien ne relit seul un fichier déjà écrit : il ne dit pas par quelle méthode il a été lu, et les
+  épisodes lus avant le 1/12/2026 le sont par l'ancienne (la bande entière, en gris). Pour les relire
+  par les cadres, effacer le fichier de chacun puis lancer la commande ci-dessus, sous le verrou du
+  passage (jamais pendant que le passage lit ce même épisode). Une carte déjà faite d'un ancien
+  bandeau peut ne plus couvrir le titre relu : relever les cartes de l'épisode avant de le relire.
+  L'image Docker ne change pas : Tesseract et ses langues y sont déjà.
 - **Une panne des cartes** : si leur création échoue, le journal et le message de la chaîne disent pourquoi, l'épisode
   reste extrait et relisible, et la liste de la relecture propose ses bandeaux. Elle relit toutes les fiches de la
   source pour chaque carte créée : à mesurer au premier épisode.

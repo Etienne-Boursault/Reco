@@ -55,9 +55,38 @@ MAX_SECONDES = 86_400
 MAX_BANDEAUX = 1000
 MAX_ESSAIS = 3
 
+def _flou(lettres: tuple[str, ...]) -> str:
+    """Le mot, une lettre quelconque à chaque place tour à tour (Tesseract en lit souvent une fausse)."""
+    return "|".join("".join(r"\w" if i == j else lettre for j, lettre in enumerate(lettres))
+                    for i in range(len(lettres)))
+
+
 # Les lignes d'accès, même mal lues par Tesseract (« DISPONTBLE », « AUICINÉMA », « AUTHÉATRE »).
-ACCES = re.compile(r"D[I1J]SPON|AU\W*\w?\W*[CG]IN[EÉ]MA|AU\W*\w?\W*TH[EÉ][AÂ]TRE|SPECTACLE|LIBRAIRIE|BIENT[OÔ]T",
+# Mesure du 1/12/2026 sur deux épisodes neufs, S6-E08 et S6-E09 : deux bandeaux d'œuvre dont le titre était
+# bien lu étaient rejetés par leur seule ligne d'accès. « AU THÉÂTRE LA PÉPINIÈRE » était lu « AU THEAIRE LA
+# PEPINIERE » (le T devient un I) : « THÉÂTRE » admet donc une lettre mal lue, à n'importe quelle place. Et
+# « LE12 NOVEMBRE 2027 & EN TOURNÉE » n'avait aucun des mots connus : une date (mois, année) suivie de « EN
+# TOURNÉE » est un accès. Le mois fait au moins 3 lettres, sans chiffre ; les espaces sont facultatifs, car
+# Tesseract en perd souvent.
+_THEATRE = ("T", "H", "[EÉ]", "[AÂ]", "T", "R", "E")
+_THEATRE_FLOU = _flou(_THEATRE)
+ACCES = re.compile(r"D[I1J]SPON|AU\W*\w?\W*[CG]IN[EÉ]MA|AU\W*\w?\W*(?:" + _THEATRE_FLOU + r")|SPECTACLE|LIBRAIRIE"
+                   r"|BIENT[OÔ]T|[^\W\d_]{3,}\W*20\d\d\W*EN\W*TOURN[EÉ]E", re.IGNORECASE)
+# Un bandeau de code promotionnel a les mêmes cadres qu'un bandeau d'œuvre (« PRO RE VALABLE DANS LA LIMITE DES
+# CODES DISPONIBLES » : « DISPONIBLE » suffit à ACCES) : ces mots de sa ligne d'accès l'écartent. « CODE » est
+# cherché en mot entier, pour que « DÉCODEUR » passe. Décision du 1/12/2026 : l'annonceur dont le titre est un code
+# n'est pas l'autopromotion de l'émission (un titre égal à celui de la source), qui est une autre règle.
+# Ses mots longs se lisent aussi avec une lettre fausse (« VALAB1E »), comme « THÉÂTRE » ci-dessus ; en mot entier
+# pour cette variante, sans quoi « PRODUCTION » passerait pour « RÉDUCTION » (la lettre libre du R).
+_MOTS_PROMO = (("V", "A", "L", "A", "B", "L", "E"), ("P", "R", "O", "F", "I", "T", "E", "Z"),
+               ("R", "[EÉ]", "D", "U", "C", "T", "I", "O", "N"))
+PROMO = re.compile(r"VALABLE|PROFITEZ|R[EÉ]DUCTION|\bCODES?\b|\b(?:" + "|".join(map(_flou, _MOTS_PROMO)) + r")\b",
                    re.IGNORECASE)
+# Les signes qui lient deux mots d'un titre (« BIGFLO & OLI - DOMMAGE ») : gardés entre deux mots, retirés en bout.
+_LIENS = frozenset("-–&+")
+# Accès inconnus (`acces_inconnus`) : au plus 5 vont au journal, de 60 signes chacun.
+MAX_ACCES_INCONNUS = 5
+MAX_ACCES_JOURNAL = 60
 _INTERDITS = re.compile(r"[\[\]\r\n]")
 _CROCHETS = re.compile(r"[\[\]]")
 _MINUTAGE_LIGNE = re.compile(r"\[(\d+):(\d{2}):(\d{2})\]")
@@ -105,31 +134,53 @@ def secondes_a_lire(parts: dict[int, int] | list[int], seuil: int = SEUIL_ROSE) 
 # --- La lecture du texte ------------------------------------------------------------------------
 def _nettoyer(ligne: str) -> str:
     ligne = re.sub(r"[|\\{}\[\]€‘’“”=~_]+", " ", ligne)
-    mots = [m for m in ligne.split() if sum(c.isalnum() for c in m) >= max(1, len(m) // 2)]
+    mots = [m for m in ligne.split() if m in _LIENS or sum(c.isalnum() for c in m) >= max(1, len(m) // 2)]
     # Les bords de la bande donnent des bribes : on garde la plus longue suite de mots en capitales ou chiffres.
     suites: list[list[str]] = []
     courante: list[str] = []
     for m in mots:
-        if m.upper() == m and any(c.isalpha() or c.isdigit() for c in m):
-            courante.append(m)
+        if (m in _LIENS and courante) or (m.upper() == m and any(c.isalpha() or c.isdigit() for c in m)):
+            courante.append(m)  # un lien ne commence jamais une suite ; en bout, le strip final le retire
         else:
             suites.append(courante)
             courante = []
     suites.append(courante)
     titre = " ".join(max(suites, key=lambda s: sum(len(m) for m in s)))
-    return titre[:MAX_TEXTE].strip(" -.,;:")
+    titre = titre[:MAX_TEXTE].lstrip(" -–&+.,;:").rstrip(" -–&.,;:")  # « + » en bout : collé au mot (« APPLE TV+ »), il reste
+    return titre[:-2].rstrip(" -–&.,;:") if titre.endswith(" +") else titre
 
 
 def _acces_propre(texte: str) -> str:
     return " ".join(_CROCHETS.sub(" ", texte).split())[:MAX_TEXTE].rstrip()
 
 
-def analyser(texte: str) -> tuple[str, str] | None:
+def _titre_et_acces(texte: str) -> tuple[str, str]:
+    """Les lignes 1 et 2 d'une lecture par cadres : le titre brut et la ligne d'accès brute (vide si absente)."""
+    lignes = texte.split("\n")
+    return lignes[0], lignes[1] if len(lignes) > 1 else ""
+
+
+def _analyser_cadres(texte: str) -> tuple[str, str] | None:
+    titre_brut, acces = _titre_et_acces(texte)
+    if not ACCES.search(acces) or PROMO.search(acces):
+        return None
+    titre = _nettoyer(titre_brut)
+    return (titre, _acces_propre(acces)) if sum(c.isalpha() for c in titre) >= 3 else None
+
+
+def analyser(texte: str, *, par_cadres: bool = False) -> tuple[str, str] | None:
     """Le (titre, accès) d'une lecture de Tesseract, ou `None` s'il n'y a pas de bandeau.
 
     On repère la ligne d'accès, même mal lue, et le titre est la ligne au-dessus, même courte (THE MOTH,
     TASK), ou le début de la ligne d'accès (« KARMA AU CINÉMA… »). Un titre de moins de 3 lettres écarte
-    la lecture. Titre et accès sortent bornés à 120 signes et sans crochets."""
+    la lecture. Titre et accès sortent bornés à 120 signes et sans crochets.
+
+    `par_cadres` : la lecture vient des cadres du bandeau, la ligne 1 est le titre entier et la ligne 2 l'accès
+    (1/12/2026). Seule la ligne 2 est cherchée pour l'accès, et un code promotionnel dans cette ligne écarte la
+    lecture : un titre « MOLIÈRE SPECTACLE » n'est plus coupé en deux. Sans `par_cadres`, la lecture est celle de
+    l'ancienne méthode : le texte de toute la bande, à plusieurs lignes."""
+    if par_cadres:
+        return _analyser_cadres(texte)
     lignes = [ligne for ligne in texte.splitlines() if ligne.strip()]
     for i, ligne in enumerate(lignes):
         trouvee = ACCES.search(ligne)
@@ -153,14 +204,15 @@ def _retenue(lectures: list[tuple[str, str]]) -> tuple[str, str]:
     return titre, next(acces for t, acces in lectures if t == titre)
 
 
-def regrouper(lectures: dict[int, str]) -> list[dict]:
+def regrouper(lectures: dict[int, str], *, par_cadres: bool = False) -> list[dict]:
     """Les bandeaux d'un épisode, à partir des textes lus seconde par seconde.
 
     Deux lectures voisines (3 s au plus, ressemblance d'au moins 0,5 avec le titre retenu jusque-là) n'en
-    font qu'un. Sortie triée : `[{"debut": s, "fin": s, "titre": …, "acces": …}]`, en secondes entières."""
+    font qu'un. Sortie triée : `[{"debut": s, "fin": s, "titre": …, "acces": …}]`, en secondes entières.
+    `par_cadres` : voir `analyser`."""
     groupes: list[dict[str, Any]] = []
     for seconde in sorted(lectures):
-        lu = analyser(lectures[seconde])
+        lu = analyser(lectures[seconde], par_cadres=par_cadres)
         if lu is None:
             continue
         courant = groupes[-1] if groupes else None
@@ -176,6 +228,41 @@ def regrouper(lectures: dict[int, str]) -> list[dict]:
         titre, acces = _retenue(groupe["lectures"])
         resultat.append({"debut": groupe["debut"], "fin": groupe["fin"], "titre": titre, "acces": acces})
     return resultat
+
+
+def _expliquee(texte: str) -> bool:
+    """Une lecture par cadres qu'une règle connue explique : un bandeau, un code promotionnel (sa ligne
+    d'accès) ou une personne (un compte « @ » dans le cadre)."""
+    return (_analyser_cadres(texte) is not None or PROMO.search(_titre_et_acces(texte)[1]) is not None
+            or "@" in texte)
+
+
+def secondes_inconnues(lectures: dict[int, str]) -> dict[int, str]:
+    """Les secondes lues par cadres dont l'accès n'est expliqué par rien : seconde -> ligne d'accès.
+
+    Ni un bandeau, ni un code promotionnel, ni une personne, et à plus de 3 s (`ECART_LECTURES_S`) de toute
+    seconde que l'une de ces règles explique : l'image d'entrée ou de sortie d'un bandeau (accès à moitié
+    apparu, donc mal lu) ou le nom d'une personne mal lu avant son compte n'en font pas partie. Il faut un titre
+    d'au moins 3 lettres et une ligne d'accès non vide : ce qui reste est un format que `ACCES` ne connaît pas
+    (décision du 1/12/2026 : le journal les écrit pour qu'on les ajoute, plutôt que de les perdre en silence)."""
+    expliquees = [s for s, texte in lectures.items() if _expliquee(texte)]
+    inconnues = {}
+    for seconde, texte in sorted(lectures.items()):
+        titre, acces = _titre_et_acces(texte)
+        acces = _acces_propre(acces)
+        # Une seconde expliquée est à 0 s d'elle-même : `expliquees` l'écarte aussi.
+        if (acces and sum(c.isalpha() for c in _nettoyer(titre)) >= 3
+                and all(abs(seconde - e) > ECART_LECTURES_S for e in expliquees)):
+            inconnues[seconde] = acces
+    return inconnues
+
+
+def acces_inconnus(lectures: dict[int, str]) -> list[str]:
+    """Les accès inconnus à écrire au journal : distincts, dans l'ordre des secondes, de 60 signes au plus,
+    au plus 5, puis « + N autres » pour ce qui reste (F23 : une liste coupée dit combien d'éléments restent)."""
+    distincts = list(dict.fromkeys(a[:MAX_ACCES_JOURNAL] for a in secondes_inconnues(lectures).values()))
+    reste = len(distincts) - MAX_ACCES_INCONNUS
+    return distincts[:MAX_ACCES_INCONNUS] + ([f"+ {reste} autre{'s' if reste > 1 else ''}"] if reste > 0 else [])
 
 
 # --- Le fichier ---------------------------------------------------------------------------------

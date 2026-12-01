@@ -98,6 +98,35 @@ jobs:
       - name: Vérifier le seuil par métrique
         run: python scripts/check_coverage.py --min 95
 
+  # Le vrai Tesseract, dans l'image de base du déploiement (`deploy/venus/Dockerfile` : python:3.14-slim, mêmes
+  # paquets Tesseract). Un job à part : `test-python` tourne aussi sous macOS, où Tesseract n'est pas installé, et
+  # y poser `RECO_EXIGE_TESSERACT` le rendrait rouge. Ici seulement, un Tesseract absent ou sans fra/eng fait
+  # ÉCHOUER le test au lieu de le sauter. Les autres tests de lecture des bandeaux (doublures, équivalence des
+  # cadres) restent dans `test-python`.
+  test-tesseract:
+    name: Test Tesseract (lecture réelle des bandeaux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container: python:3.14-slim
+    env:
+      RECO_EXIGE_TESSERACT: '1'
+    steps:
+      - name: Install Tesseract (fra, eng)
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng tesseract-ocr-fra
+
+      - uses: actions/checkout@v7
+
+      - name: Install Python deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r tools/requirements.txt
+          pip install pytest
+
+      - name: Run pytest (lecture réelle de Tesseract)
+        run: pytest tests/test_lire_bandeaux_tesseract.py -q --tb=short
+
   lint-js:
     name: Lint JS / Astro
     runs-on: ubuntu-latest
@@ -254,7 +283,7 @@ jobs:
 
   ci-summary:
     name: CI summary
-    needs: [lint-python, test-python, lint-js, test-vitest, build, build-prod]
+    needs: [lint-python, test-python, test-tesseract, lint-js, test-vitest, build, build-prod]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -277,6 +306,7 @@ jobs:
           RESULTS: |
             lint-python=${{ needs.lint-python.result }}
             test-python=${{ needs.test-python.result }}
+            test-tesseract=${{ needs.test-tesseract.result }}
             lint-js=${{ needs.lint-js.result }}
             test-vitest=${{ needs.test-vitest.result }}
             build=${{ needs.build.result }}

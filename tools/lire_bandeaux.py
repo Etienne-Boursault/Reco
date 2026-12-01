@@ -16,12 +16,20 @@ Un épisode `yt-…` transcrit, pas encore extrait, dont le fichier `output/band
 - D5 : l'extraction attend les bandeaux (`attend`, pour `a_extraire`), au plus trois échecs passagers ; la vidéo et les
   images vivent dans un dossier temporaire, jamais sous `output/` (`output/audio` part à l'archive).
 - Choix des images : ffmpeg rend, par seconde, une bande de 1024 x 116 en RVB et, dessous, la même en gris de la vidéo ;
-  Python mesure le rose sur la couleur et n'écrit en PGM (le gris, lu tel quel par Tesseract) que les secondes que
-  `bandeaux.secondes_a_lire` voudra (celles de rose et leurs deux voisines), par une fenêtre d'une image : une image
-  pèse 712 Ko et 5 600 secondes feraient 4 Go.
-- Le gris est celui de ffmpeg (la luminance de la vidéo), pas une luminance recalculée depuis le RVB : sur S6-E10, le
-  gris recalculé ne laissait lire que 22 bandeaux sur 29 (Alien, Adolescence, Bref. 2 perdus) ; avec le gris de la
-  vidéo, S6-E11, S6-E10 et S6-E07 donnent 24, 29 et 20 bandeaux, ceux de la mesure de référence (30/11/2026).
+  Python mesure le rose sur la couleur et n'écrit en PPM (la couleur) que les secondes que `bandeaux.secondes_a_lire`
+  voudra (celles de rose et leurs deux voisines), par une fenêtre d'une image : une image pèse 356 Ko et 5 600 secondes
+  feraient 2 Go. Le gris reste dans le filtre sans être lu : le retirer est un ménage à mesurer à part, ce filtre ayant
+  déjà cassé une fois (30/11/2026).
+- Lecture par cadres (décision du 1/12/2026, Étienne : « mesure OK », puis « une fois qu'on a la bonne méthode, on la
+  mettra dans la v2 ») : `_tesseract` repère le cadre rouge du titre et le cadre violet de l'accès
+  (`cadres_bandeaux.preparer`), puis lit chaque ligne en `--psm 7`, et en `--psm 13` quand la première lecture rend
+  moins de 2 caractères alphanumériques (un mot seul, gras). Mesure du code tel qu'il est livré (rejeu du 1/12/2026,
+  vidéos réelles) : 73 titres exacts sur 77 (3 épisodes de réglage, 4 proches) contre 20 sur 77 en lisant la bande
+  entière en gris ; sur 2 épisodes neufs, 31 exacts sur 37, 6 proches, aucun faux, aucun manqué, aucun bruit. Le gris
+  de la vidéo, qui avait décidé de la
+  lecture d'avant (S6-E10 : 22 bandeaux sur 29 avec un gris recalculé), n'est donc plus lu.
+- L'accès d'une seconde lue, quand rien ne l'explique (ni bandeau, ni promotion, ni personne), est écrit au journal : la
+  validation ne repose que sur 2 épisodes, et ces lignes diront quand `bandeaux.ACCES` doit grandir.
 - L'étape traite un épisode par appel avec `--une`, rend 0 même quand l'épisode échoue (l'échec est dans le fichier et
   au journal : le tour continue vers `extraire`) et ne rend autre chose que pour une erreur de programme. Relancer une
   lecture : effacer le fichier, puis `lire-bandeaux --guid <guid>` ; `--guid` passe outre « pas encore extrait » mais
@@ -29,6 +37,7 @@ Un épisode `yt-…` transcrit, pas encore extrait, dont le fichier `output/band
 """
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 import tempfile
@@ -37,6 +46,7 @@ from pathlib import Path
 from typing import Any
 
 import bandeaux
+import cadres_bandeaux
 import common
 from common import log
 
@@ -56,7 +66,7 @@ LARGEUR, HAUTEUR = 1024, 116
 # aussi à la couleur, qui ne montrait plus aucun rose (`tests/test_lire_bandeaux_ffmpeg.py`, vrai ffmpeg).
 FILTRE = (f"[0:v]fps=1,scale=1280:720,crop={LARGEUR}:{HAUTEUR}:128:490,format=yuv420p,split[c][g];"
           "[g]format=gray,format=rgb24[n];[c]format=rgb24[h];[h][n]vstack")
-EN_TETE_PGM = f"P5\n{LARGEUR} {HAUTEUR}\n255\n".encode()
+EN_TETE_PPM = f"P6\n{LARGEUR} {HAUTEUR}\n255\n".encode()
 # Un épisode d'une heure ou plus sans aucun bandeau : la maquette a sans doute changé (D3).
 SECONDES_SANS_BANDEAU = 3600
 DELAI_TESSERACT_S = 60
@@ -101,13 +111,13 @@ def _telecharger(url: str, dossier: Path) -> Path:
 
 
 def _ecrire_image(dossier: Path, seconde: int, image: bytes) -> None:
-    """Le gris de la vidéo (la moitié basse de l'image de ffmpeg, un octet sur trois) en PGM."""
-    (dossier / f"{seconde}.pgm").write_bytes(EN_TETE_PGM + image[LARGEUR * HAUTEUR * 3::3])
+    """La couleur de la seconde (la moitié haute de l'image de ffmpeg) en PPM."""
+    (dossier / f"{seconde}.ppm").write_bytes(EN_TETE_PPM + image[:LARGEUR * HAUTEUR * 3])
 
 
 def _passage_ffmpeg(video: Path, dossier: Path) -> list[int]:
-    """Un passage : la part de rose de chaque seconde (toutes, zéros compris), et dans `dossier` les `<seconde>.pgm`
-    des secondes de rose et de leurs voisines, ce que `bandeaux.secondes_a_lire(parts)` rendra."""
+    """Un passage : la part de rose de chaque seconde (toutes, zéros compris), et dans `dossier` les `<seconde>.ppm`
+    (couleur) des secondes de rose et de leurs voisines, ce que `bandeaux.secondes_a_lire(parts)` rendra."""
     commande = ["ffmpeg", "-v", "error", "-nostdin", "-i", str(video), "-filter_complex", FILTRE,
                 "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
     couleur = LARGEUR * HAUTEUR * 3
@@ -139,16 +149,46 @@ def _passage_ffmpeg(video: Path, dossier: Path) -> list[int]:
     return parts
 
 
-def _tesseract(image: Path) -> str:
+def _appel_tesseract(png: Path, psm: int) -> str:
+    """Une image lue en `--psm <psm>` ; un seul fil (`OMP_THREAD_LIMIT`), comme la mesure."""
     try:
-        resultat = subprocess.run(["tesseract", str(image), "-", "--psm", "6", "-l", "fra+eng"],
-                                  capture_output=True, timeout=DELAI_TESSERACT_S, check=False)
+        resultat = subprocess.run(["tesseract", str(png), "-", "--psm", str(psm), "-l", "fra+eng"],
+                                  capture_output=True, timeout=DELAI_TESSERACT_S, check=False,
+                                  env={**os.environ, "OMP_THREAD_LIMIT": "1"})
     except (OSError, subprocess.SubprocessError) as exc:
         raise EchecPassager(f"tesseract : {exc}") from exc
     if resultat.returncode:
         trace = resultat.stderr.decode("utf-8", errors="replace")[-200:].strip()
         raise EchecPassager(f"tesseract code {resultat.returncode} : {trace}")
-    return resultat.stdout.decode("utf-8", errors="replace")
+    return resultat.stdout.decode("utf-8", errors="replace").strip()
+
+
+def _ligne(image: Any, png: Path) -> str:
+    """Une ligne de texte : `--psm 7`, et `--psm 13` quand elle rend moins de 2 caractères alphanumériques (un mot seul,
+    gras : « NARDWUAR »), comme la mesure de référence (variante V3p)."""
+    try:
+        image.save(png, "PNG")  # sans résolution : Tesseract en tirerait la taille des caractères
+    except OSError as exc:
+        raise EchecPassager(f"écriture de l'image : {exc}") from exc
+    texte = _appel_tesseract(png, 7)
+    return texte if sum(c.isalnum() for c in texte) >= 2 else _appel_tesseract(png, 13)
+
+
+def _tesseract(image: Path) -> str:
+    """Lit une seconde (le PPM de `_ecrire_image`) : `titre + "\\n" + accès`, l'accès vide sans cadre violet, et `""` sans
+    cadre de titre. Une panne de fichier (absent, tronqué, écriture refusée) est un échec passager (F22), pas une
+    erreur de programme."""
+    try:
+        octets = image.read_bytes()[len(EN_TETE_PPM):]
+    except OSError as exc:
+        raise EchecPassager(f"image illisible : {exc}") from exc
+    if len(octets) != LARGEUR * HAUTEUR * 3:  # vérifié ici : un `ValueError` de la préparation est un défaut de code
+        raise EchecPassager(f"image illisible : {len(octets)} octets lus sur {LARGEUR * HAUTEUR * 3}")
+    titre, acces = cadres_bandeaux.preparer(octets, LARGEUR, HAUTEUR)
+    if titre is None:
+        return ""
+    png = image.with_suffix(".png")
+    return _ligne(titre, png) + "\n" + (_ligne(acces, png) if acces is not None else "")
 
 
 # --- Le fichier et son état ----------------------------------------------------------------------
@@ -290,8 +330,8 @@ def _contenu(episode: dict[str, Any], essais: int, telecharger: Callable[[str, P
         with tempfile.TemporaryDirectory(prefix="bandeaux-") as nom:  # jamais sous output/ (D5)
             dossier = Path(nom)
             parts = passage(telecharger(episode["youtubeUrl"], dossier), dossier)
-            lectures = {s: tesseract(dossier / f"{s}.pgm") for s in sorted(bandeaux.secondes_a_lire(parts))}
-        lu = {"v": 1, "etat": "lu", "bandeaux": bandeaux.regrouper(lectures)}
+            lectures = {s: tesseract(dossier / f"{s}.ppm") for s in sorted(bandeaux.secondes_a_lire(parts))}
+        lu = {"v": 1, "etat": "lu", "bandeaux": bandeaux.regrouper(lectures, par_cadres=True)}
         if bandeaux.lire_fichier(lu) is None:  # trop de bandeaux, texte hors bornes : du bruit, pas un épisode à attendre
             raise EchecPassager("résultat hors forme (trop de bandeaux ou texte hors bornes)")
     except EchecDefinitif as exc:
@@ -309,6 +349,9 @@ def _contenu(episode: dict[str, Any], essais: int, telecharger: Callable[[str, P
             log.exception("Bandeaux de %s : la cause de l'exception n'a pas pu être écrite dans le fichier",
                           episode["guid"])
         raise
+    if inconnus := bandeaux.acces_inconnus(lectures):  # ce que `ACCES` ne connaît pas, pour qu'on l'y ajoute
+        log.warning("Bandeaux de %s : %d seconde(s) lue(s) dont l'accès est inconnu : %s", episode["guid"],
+                    len(bandeaux.secondes_inconnues(lectures)), " | ".join(inconnus))
     if not lu["bandeaux"] and len(parts) >= SECONDES_SANS_BANDEAU:
         log.warning("Bandeaux de %s : aucun bandeau lu sur %d s de vidéo, la maquette a peut-être changé (D3)",
                     episode["guid"], len(parts))

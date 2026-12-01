@@ -70,10 +70,11 @@ def _lire(racine, *, parts=(0, 0, 30, 30, 0, 0), textes=None, une=False, guid=No
 
     def passage(video, dossier):
         for seconde in bandeaux.secondes_a_lire(list(parts)):
-            (dossier / f"{seconde}.pgm").write_bytes(b"image")
+            (dossier / f"{seconde}.ppm").write_bytes(b"image")
         return list(parts)
 
     def tesseract(image):
+        assert image.read_bytes() == b"image"  # l'étape donne le chemin du PPM que le passage a écrit
         appels.images.append(int(image.stem))
         if textes is not None:
             return textes.get(int(image.stem), "")
@@ -109,6 +110,36 @@ def test_youtube_lecture_reussie_ecrit_lu_et_le_dossier_temporaire_disparait(con
         {"debut": 2, "fin": 3, "titre": "TASK", "acces": "SPECTACLE DISPONIBLE SUR LA TV"}]}
     assert appels.urls == [URL] and sorted(appels.images) == [1, 2, 3, 4]
     assert common.OUTPUT_DIR not in appels.dossiers[0].parents and not appels.dossiers[0].exists()
+
+
+def test_l_etape_analyse_les_lectures_par_cadres_titre_entier_et_promo_ecartee(contenu, caplog):
+    """Décision du 1/12/2026 : la ligne 1 est le titre entier (l'ancienne analyse coupait « SPECTACLE »), et le code promotionnel
+    (accès « VALABLE… CODES ») n'est pas un bandeau ; la promo, expliquée, n'est pas non plus un accès inconnu."""
+    _episode(contenu, "yt-a")
+    moliere = "MOLIÈRE SPECTACLE\nAU THÉÂTRE"
+    promo = "UNBONMOMENT20\nPRO RE VALABLE DANS LA LIMITE DES CODES DISPONIBLES"
+
+    with caplog.at_level("WARNING"):
+        _lire(contenu, parts=[0, 0, 30, 30, 0, 0, 0, 0, 0, 0, 30, 30, 0],
+              textes={2: moliere, 3: moliere, 10: promo, 11: promo})
+
+    assert _fichier("yt-a")["bandeaux"] == [{"debut": 2, "fin": 3, "titre": "MOLIÈRE SPECTACLE", "acces": "AU THÉÂTRE"}]
+    assert "inconnu" not in caplog.text
+
+
+def test_les_acces_inconnus_sont_ecrits_au_journal_avec_le_nombre_de_secondes(contenu, caplog):
+    """Décision du 1/12/2026 : ce que `ACCES` ne connaît pas (ici, à plus de 3 s du bandeau) se lit au journal, pas dans le fichier."""
+    _episode(contenu, "yt-a")
+
+    with caplog.at_level("WARNING"):
+        _lire(contenu, parts=[30, 0, 0, 0, 0, 0, 0, 0, 0, 30, 0],
+              textes={0: TEXTE, 1: TEXTE, 8: "AUTRE TITRE\nAUTRE FORMAT", 9: "AUTRE TITRE\nFORMAT INCONNU DU 12",
+                      10: "AUTRE TITRE\nFORMAT INCONNU DU 12"})
+
+    assert [b["debut"] for b in _fichier("yt-a")["bandeaux"]] == [0]
+    # Trois secondes, deux accès distincts : le journal dit les deux nombres sans les confondre.
+    assert "Bandeaux de yt-a : 3 seconde(s) lue(s) dont l'accès est inconnu : AUTRE FORMAT | FORMAT INCONNU DU 12" \
+        in caplog.text
 
 
 def test_une_lecture_sans_aucun_bandeau_s_ecrit_lu_avec_une_liste_vide(contenu, caplog):
