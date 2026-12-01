@@ -202,8 +202,9 @@ deux dépôts, et les deux empreintes changent ensemble.
 
 **La lecture par cadres** (1/12/2026). Étienne, après la mesure : « mesure OK », puis « une fois qu'on a la bonne
 méthode, on la mettra dans la v2 ». Lire la bande entière en gris (`--psm 6`) donnait 20 titres exacts sur 77 ;
-lire chaque cadre, recadré, en donne 73 sur 77 (trois épisodes), puis 29 sur 37 sur deux épisodes neufs, sans aucun
-titre faux. Ce que fait l'étape pour chaque seconde retenue (celles de rose et leurs deux voisines) :
+lire chaque cadre, recadré, en donne 73 sur 77 (trois épisodes, 4 proches), puis 31 sur 37 sur deux épisodes neufs
+(6 proches, aucun titre faux, aucun manqué, aucun bruit). Chiffres du code livré, mesurés le 1/12/2026 par un rejeu sur
+les vidéos réelles. Ce que fait l'étape pour chaque seconde retenue (celles de rose et leurs deux voisines) :
 1. **Le PPM couleur.** ffmpeg rend la bande de 1024 x 116 en couleur, puis la même en gris. L'étape n'écrit que la
    couleur, dans `<seconde>.ppm` (en-tête `P6`, 356 Ko : 5 600 secondes feraient 2 Go, dans un dossier temporaire,
    jamais sous `output/`). Le gris n'est plus lu ; il reste dans le filtre de ffmpeg, qui a déjà cassé une fois : le retirer est un ménage à
