@@ -21,6 +21,21 @@ Trois temps :
      remplacé seul : « Navo » et « Bruno Muschio » sont la même personne, un
      remplacement aveugle casserait.
 
+Rattrapage, 2026-12-01 : un nom peut être corrigé APRÈS la finalisation, par un
+commit de contenu direct sur main (S6-E11 : « Hilleret » → « Hillairet »,
+« Dussolier » → « Dussollier »). À la finalisation, brouillon et reco étaient
+alors identiques et le registre restait vide. `rattraper` (lancé à chaque
+passage de la chaîne : `python graphies.py`) rejoue `enregistrer` sur les recos
+actuelles de chaque brouillon gardé, sous deux bornes (revue de la PR #260) :
+  - l'épisode doit être FINALISÉ (état de la chaîne) : la page de relecture écrit
+    « validated » dès le clic, une faute de frappe recorrigée avant la finalisation
+    n'est pas une graphie de Whisper ;
+  - pendant 30 jours après l'écriture du brouillon : au-delà, une reco modifiée
+    (fusion de fiches, alias de créateurs) n'est plus une correction de transcription.
+Un registre, une reco, un brouillon ou un état illisible compte comme lecture ratée
+(F22) : `python graphies.py` sort alors en code 1. Limite : un épisode sans brouillon
+(avant le 27/11, comme S6-E10) ne peut rien apprendre.
+
 Limites connues, voulues ou hors de portée :
   - une forme fautive de moins de 4 signes, comme « Léa », n'entre pas au
     registre (compromis voulu : elle signalerait presque toutes les cartes) ;
@@ -46,6 +61,8 @@ from __future__ import annotations
 
 import difflib
 import re
+import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -65,6 +82,8 @@ _MOTS_COURANTS = frozenset({
     "le", "la", "les", "l", "de", "des", "du", "d", "un", "une", "et", "au", "aux",
     "en", "ou", "à", "a", "the", "an", "of", "and", "in", "on", "to",
 })
+# Le rattrapage n'apprend que d'un brouillon écrit il y a moins de 30 jours.
+JOURS_RATTRAPAGE = 30
 _MOT = re.compile(r"\w+(?:[-'’]\w+)*")
 
 
@@ -263,6 +282,7 @@ def enregistrer(source_id: str, guid: str, recos: list[dict[str, Any]]) -> int:
         return 0
     index = {(e["fausse"], e["juste"]): e for e in entrees}
     nouveautes = 0
+    modifie = False
     for reco in recos:
         if reco.get("status") != "validated" or not reco.get("id"):
             continue
@@ -279,11 +299,12 @@ def enregistrer(source_id: str, guid: str, recos: list[dict[str, Any]]) -> int:
                 entrees.append(entree)
             if c["champ"] not in entree["champs"]:
                 entree["champs"].append(c["champ"])
+                modifie = True
             if guid not in entree["episodes"]:
                 entree["episodes"].append(guid)
                 entree["vu"] += 1
                 nouveautes += 1
-    if nouveautes:
+    if nouveautes or modifie:
         _dossier().mkdir(parents=True, exist_ok=True)
         write_json_if_changed(_registre(), {"version": 1, "entrees": entrees + ecartees})
     return nouveautes
@@ -341,6 +362,88 @@ def noter_episode(source_id: str, guid: str, recos: list[dict[str, Any]]) -> int
     return n
 
 
+def rattraper() -> tuple[int, int]:
+    """Rejoue `enregistrer` sur les recos ACTUELLES de chaque brouillon gardé.
+
+    Rattrapage (2026-12-01) : un nom corrigé après la finalisation, par un commit
+    de contenu direct, n'entrait jamais au registre. Lancé à chaque passage de la
+    chaîne ; idempotent. Bornes (revue de la PR #260) : épisode finalisé, brouillon
+    de moins de `JOURS_RATTRAPAGE` jours. Une reco absente est ignorée ; un registre,
+    un état, une reco ou un brouillon illisible est sauté avec un avertissement et
+    compté. Renvoie (nombre de nouveautés, nombre de lectures ratées).
+    """
+    import traiter_nouveaux_episodes as chaine  # ici : la chaîne importe ce module
+
+    racine = _dossier() / "brouillons"
+    if not racine.is_dir():
+        return 0, 0
+    try:
+        _lire()
+    except RegistreIllisible as exc:
+        log.error("Rattrapage des graphies impossible : %s ; fichier laissé intact.", exc)
+        return 0, 1
+    total = echecs = 0
+    limite = time.time() - JOURS_RATTRAPAGE * 86400
+    for dossier in sorted(p for p in racine.iterdir() if p.is_dir()):
+        source_id = dossier.name
+        finalises: set[str] | None = None
+        par_guid: dict[str, list[dict[str, Any]]] = {}
+        for brouillon in sorted(dossier.glob("*.json")):
+            # shortcut: la date du fichier est celle de sa dernière modification (un
+            # nouveau passage d'extraction la renouvelle), pas celle de la finalisation ;
+            # à remplacer par une date écrite dans le brouillon si cela gêne.
+            try:
+                if brouillon.stat().st_mtime < limite:
+                    continue
+                if not isinstance(read_json(brouillon), dict):
+                    raise ValueError("pas un objet JSON")
+            except (OSError, ValueError) as exc:
+                echecs += 1
+                log.warning("Brouillon %s illisible (source %s : %s) : sauté par le rattrapage "
+                            "du registre des graphies.", brouillon.name, source_id, exc)
+                continue
+            chemin = common.recos_dir_for(source_id) / brouillon.name
+            if not chemin.exists():
+                continue
+            try:
+                reco = read_json(chemin)
+            except (OSError, ValueError) as exc:
+                echecs += 1
+                log.warning("Reco %s illisible (source %s : %s) : sautée par le rattrapage "
+                            "du registre des graphies.", chemin, source_id, exc)
+                continue
+            guid = reco.get("episodeGuid") if isinstance(reco, dict) else None
+            if isinstance(guid, str) and guid:
+                par_guid.setdefault(guid, []).append(reco)
+        if not par_guid:
+            continue
+        try:
+            finalises = set(chaine.load_state(source_id)["finalized"])
+        except (OSError, ValueError, AttributeError, TypeError) as exc:
+            echecs += 1
+            log.warning("État de la chaîne illisible (source %s : %s) : rien n'est rattrapé "
+                        "pour cette source.", source_id, exc)
+            continue
+        for guid, recos in par_guid.items():
+            if guid not in finalises:
+                continue
+            try:
+                total += enregistrer(source_id, guid, recos)
+            except (OSError, ValueError, KeyError, TypeError) as exc:
+                echecs += 1
+                log.warning("Registre des graphies non mis à jour pour l'épisode %s : %s",
+                            guid, exc)
+    return total, echecs
+
+
+def main() -> int:
+    """Code de sortie du rattrapage : 1 si une lecture a raté (`tick.sh` le note)."""
+    nouveautes, echecs = rattraper()
+    log.info("Rattrapage des graphies : %d nouveauté(s), %d lecture(s) ratée(s).",
+             nouveautes, echecs)
+    return 1 if echecs else 0
+
+
 # ----- 3. les propositions de la relecture ----------------------------------
 
 def _contient(texte: str, forme: str, *, casse: bool = False) -> bool:
@@ -375,3 +478,7 @@ def propositions(reco: dict[str, Any],
         if any(_contient(t, fausse, casse=casse) for t in textes):
             trouvees.append((fausse, juste, int(entree.get("vu") or 0)))
     return trouvees
+
+
+if __name__ == "__main__":  # pragma: no cover
+    sys.exit(main())
