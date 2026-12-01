@@ -403,7 +403,7 @@ def test_les_appels_reels_de_la_reecoute_comptent_tous_dans_le_cout_d_un_episode
     f._carte("0001", "ds-0001", "Dune", "00:40:00", status="validated")
     passe("yt-a")  # extraction : 30 000 jetons lus, 3 000 écrits
     client = f.Client(f.Introuvable("404"), [f._reco("Docteur Folamour", f.CITATION_FOLAMOUR)],
-                      [f._reco("La Bataille de Gaulle", f.CITATION_GAULLE)])
+                      [f._reco("La Bataille de Gaulle", f.CITATION_GAULLE, dit="De Gaulle")])
     with telemetry.workflow_run(SOURCE, trigger="scheduler", command="chaine", intent="standard_first_pass"):
         resultats = f.rb.reecouter_episode(SOURCE, "yt-a", client, f.MODELE, f.SECOURS)
     assert [r.etat for r in resultats] == ["creee", "creee"]

@@ -93,7 +93,8 @@ INDICATION_REECOUTE = (
     "[Indication, pas dans l'audio] L'écran affiche « {titre} » à {heure}. Cherche dans cet extrait l'œuvre que "
     "l'écran affiche, même si elle n'est que citée ou comparée ; elle peut être dite par son titre anglais ou par "
     "un titre approximatif. Donne son titre exact, en français s'il existe. La citation est la phrase où l'œuvre est "
-    "nommée."
+    "nommée. Ajoute le champ « dit » : les mots exacts, copiés de la citation, par lesquels l'œuvre y est nommée (son "
+    "titre anglais, ou un titre inexact)."
 )
 
 

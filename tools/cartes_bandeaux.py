@@ -33,7 +33,6 @@ de la V2, gardées par empreinte : elles ne changent pas ici), `caler_citations.
 """
 from __future__ import annotations
 
-import re
 from difflib import SequenceMatcher
 from pathlib import Path
 from typing import NamedTuple
@@ -147,13 +146,12 @@ def _morceau(a: str, b: str) -> int:
     return n if n >= MORCEAU_MIN else 0
 
 
-def _ressemble(titre_bandeau: str, noms: list[str], titre_carte: str) -> str:
-    """`meme_titre` entre le bandeau entier et l'un des noms de la carte (titre, « créateur - titre »), ou entre une
-    moitié du bandeau et le seul **titre** de la carte : la moitié « créateur » du bandeau ne rapproche jamais d'une
-    œuvre du même créateur (« BONG JOON-HO - MEMORIES OF MURDER » face à « Parasite »). Sinon le morceau commun avec
-    le titre de la carte ; `""` si rien ne ressemble."""
-    entier, *moities = _noms_bandeau(titre_bandeau)
-    if any(meme_titre(entier, nc) for nc in noms) or any(meme_titre(m, titre_carte) for m in moities):
+def _ressemble(titre_bandeau: str, titre_carte: str) -> str:
+    """`meme_titre` entre le bandeau entier, ou l'une de ses moitiés, et le seul **titre** de la carte, jamais son
+    créateur : un créateur long écrasait deux titres courts (« CHRISTOPHER NOLAN - TENET » face à « Memento »), et un
+    bandeau ne se fond jamais dans une carte par le créateur. Sinon le morceau commun avec le titre de la carte ;
+    `""` si rien ne ressemble."""
+    if any(meme_titre(nb, titre_carte) for nb in _noms_bandeau(titre_bandeau)):
         return "meme_titre"
     n = _morceau(titre_bandeau, titre_carte)
     return f"morceau {n}" if n else ""
@@ -170,9 +168,8 @@ def _fusions(bandeaux, cartes, plages, sorts, libres_b, libres_c, exacte: bool) 
             if plages[j][0] is None:
                 continue
             e = ecart(bandeaux[i], plages[j][0])
-            titre = cartes[j].get("title") or ""
             raison = _egal(bandeaux[i], cartes[j]) if exacte else _ressemble(
-                bandeaux[i]["titre"], noms_carte(cartes[j]), titre)
+                bandeaux[i]["titre"], cartes[j].get("title") or "")
             if e <= BORNE_S and raison:
                 paires.append((e, i, j, raison))
     for e, i, j, raison in sorted(paires):
@@ -206,24 +203,18 @@ def ressemblance_stricte(titre_bandeau: str, titre_reco: str) -> str:
     return f"morceau {n}" if n and n * 5 >= min(_lettres(titre_bandeau), _lettres(titre_reco)) * 4 else ""
 
 
-_PARTIES_TITRE = re.compile(r"[,:;()]|\s[-–—]\s")  # « RUMOURS, NUIT BLANCHE AU SOMMET » se dit aussi « Rumours »
-
-
-def cite(citation: str, titre: str) -> bool:
-    """La citation nomme l'œuvre : une suite de ses mots ressemble (`meme_titre`) au titre ou à l'une de ses parties
-    (le titre coupé aux virgules, deux-points, parenthèses et tirets entourés d'espaces), ou un morceau commun en
-    mots entiers de 5 lettres au moins couvre 80 % des lettres du titre (revue du tour 1, T1-2 : « On est loin du
-    président de Rumors. » nomme « Rumours, nuit blanche au sommet » ; « Il y en a qui sont dispo sur YouTube. »
-    ne nomme pas « THOMAS WIESEL »)."""
+def cite(citation: str, *titres: str, dit: str | None = None) -> bool:
+    """La citation nomme l'œuvre : elle contient en entier l'un des titres nommés, comme une suite de mots entiers
+    (accents, casse et ponctuation ignorés). Ces titres sont ceux que l'appelant donne (le titre proposé, le titre de
+    l'écran) et `dit`, les mots exacts par lesquels le modèle dit que l'œuvre est nommée dans la citation (« Strangelove »
+    pour « Docteur Folamour », « Rumors » pour « Rumours ») : un titre anglais ou inexact, jamais un seul mot de moins de
+    4 lettres qui n'est pas un titre (« le », « un »). Un mot courant du titre ne suffit pas (« À la limite » ne nomme
+    pas « Point limite »), et un titre court cité tel quel passe (« Her », « Up »). Décision du 1/12/2026 : l'œuvre peut
+    être citée sous son titre anglais ou sous un titre inexact, d'où `dit`."""
+    if dit and (len(normalize_text(dit).split()) > 1 or _lettres(dit) >= 4):
+        titres = (*titres, dit)
     dits = normalize_text(citation).split()
-    for partie in (titre, *_PARTIES_TITRE.split(titre)):
-        if _lettres(partie) < 4:
-            continue
-        for k in range(1, len(normalize_text(partie).split()) + 2):
-            if any(meme_titre(" ".join(dits[i:i + k]), partie) for i in range(len(dits) - k + 1)):
-                return True
-    n = _morceau_mots(citation, titre)
-    return bool(n) and n * 5 >= _lettres(titre) * 4
+    return any(_contient(dits, normalize_text(t).split()) for t in titres)
 
 
 def rappel(titre_bandeau: str, cartes: list[dict]) -> tuple[int, str] | None:

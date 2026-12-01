@@ -349,24 +349,40 @@ def test_rappel_rend_la_premiere_carte_dont_le_titre_ressemble():
 
 
 # --- revue du tour 1 : le rappel et la fusion ne rapprochent plus deux œuvres différentes ------------
-@pytest.mark.parametrize(("bandeau", "carte"), [
+PAIRES_DE_LETTRES_COMMUNES = [
     ("LA VIE DE CHATEAU", "La Vie est belle"),
     ("DOCTEUR FOLAMOUR 7", "Docteur House"),
     ("HOUSE OF THE DRAGON", "A House of Dynamite"),
     ("LE COMTE DE MONTE-CRISTO", "Monte-Carlo"),
     ("LES FILS DE L'HOMME", "Le Fils de Saul"),
-])
-def test_deux_oeuvres_qui_partagent_quelques_lettres_ne_font_ni_rappel_ni_fusion(bandeau, carte):
+]
+
+
+@pytest.mark.parametrize(("bandeau", "carte"), PAIRES_DE_LETTRES_COMMUNES)
+def test_deux_oeuvres_qui_partagent_quelques_lettres_ne_font_pas_de_rappel(bandeau, carte):
+    # une heure plus loin : hors de la borne de 30 s, seul le rappel pourrait les rapprocher
     assert _sorts([_b(7200, bandeau)], [_c(carte, "01:00:00")]) == [("libre", None)]
+
+
+@pytest.mark.parametrize(("bandeau", "carte"), PAIRES_DE_LETTRES_COMMUNES)
+def test_limite_connue_les_memes_paires_se_fondent_encore_a_10_s(bandeau, carte):
+    # la fusion à 30 s garde le morceau commun de 5 lettres, sur le texte collé (« RT DARKMATIER », « 00 MARIEJAY ») :
+    # deux titres qui partagent un morceau de 5 lettres, à 10 s l'un de l'autre, se fondent (README, « limite connue »)
+    assert _sorts([_b(3610, bandeau)], [_c(carte, "01:00:00")]) == [("fondu", 0)]
 
 
 def test_un_vrai_rappel_a_quarante_minutes_le_reste():
     assert _sorts([_b(3000, "DOCTEUR FOLAMOUR")], [_c("Docteur Folamour", "00:10:00")]) == [("rappel", 0)]
 
 
-def test_le_createur_du_bandeau_ne_fond_pas_une_autre_oeuvre_du_meme_createur():
-    carte = _c("Parasite", "00:50:00", creator="Bong Joon-ho")
-    assert _sorts([_b(3010, "BONG JOON-HO - MEMORIES OF MURDER")], [carte]) == [("libre", None)]
+@pytest.mark.parametrize(("bandeau", "carte"), [
+    ("BONG JOON-HO - MEMORIES OF MURDER", _c("Parasite", "00:50:00", creator="Bong Joon-ho")),
+    ("CHRISTOPHER NOLAN - TENET", _c("Memento", "00:50:00", creator="Christopher Nolan")),
+    ("ALEJANDRO GONZALEZ INARRITU - BIRDMAN", _c("Babel", "00:50:00", creator="Alejandro González Iñárritu")),
+])
+def test_le_createur_ne_fond_pas_une_autre_oeuvre_du_meme_createur(bandeau, carte):
+    # le bandeau entier se compare au seul titre de la carte : un créateur long n'écrase pas deux titres courts
+    assert _sorts([_b(3010, bandeau)], [carte]) == [("libre", None)]
 
 
 @pytest.mark.parametrize(("bandeau", "carte"), [
@@ -379,16 +395,72 @@ def test_une_fusion_voulue_par_le_titre_reste_fondue(bandeau, carte):
     assert _sorts([_b(3010, bandeau)], [carte]) == [("fondu", 0)]
 
 
-# --- la citation nomme l'œuvre (revue du tour 1, T1-2) ---------------------------------------------------
-@pytest.mark.parametrize(("citation", "titre", "attendu"), [
-    ("un huis clos un peu à la Docteur Strangelove, à Docteur Folamour justement,", "Docteur Folamour", True),
-    ("On est loin du président de Rumors.", "Rumours, nuit blanche au sommet", True),  # « Rumors » ~ « Rumours »
-    ("Il y a eu le succès énorme de De Gaulle, là, en salle.", "La Bataille de Gaulle", True),
-    ("on a regardé En thérapie hier soir, la saison trois", "En thérapie", True),
-    ("la dernière saison d'une série sur les psys", "En thérapie", False),
-    ("C'était la satire Rumors. C'était une satire sur un G7 Apocalypse.", "DOCTEUR FOLAMOUR 7", False),
-    ("Il y en a qui sont dispo sur YouTube.", "THOMAS WIESEL", False),
-    ("un sommet du G7, vraiment", "Le Sommet des dieux", False),  # un mot du titre ne suffit pas
+# --- la citation nomme l'œuvre ----------------------------------------------------------------------------
+# Une seule règle : la citation contient en entier un titre nommé (celui de la reco, celui de l'écran, ou `dit`, les
+# mots par lesquels le modèle dit que l'œuvre y est nommée), comme suite de mots entiers, accents et casse ignorés.
+@pytest.mark.parametrize(("citation", "titres", "dit", "attendu"), [
+    ("un huis clos un peu à la Docteur Strangelove, à Docteur Folamour justement,", ("Docteur Folamour",), None, True),
+    ("on a regardé En thérapie hier soir, la saison trois", ("En thérapie",), None, True),
+    ("la dernière saison d'une série sur les psys", ("En thérapie",), None, False),
+    ("C'était la satire Rumors. C'était une satire sur un G7 Apocalypse.", ("DOCTEUR FOLAMOUR 7",), None, False),
+    ("Il y en a qui sont dispo sur YouTube.", ("Thomas Wiesel", "THOMAS WIESEL"), None, False),
+    # un mot courant d'un titre ne le nomme pas
+    ("À la limite, je dirais que oui.", ("Point limite",), None, False),
+    ("Il y a un point important.", ("Point limite",), None, False),
+    ("Le docteur m'a dit de me reposer", ("Docteur Folamour",), None, False),
+    ("Il faut une thérapie de groupe.", ("En thérapie",), None, False),
+    ("Il a fait un discours devant tout le monde", ("Le Discours",), None, False),
+    ("Bonne soirée à tous", ("Une bonne soirée",), None, False),
+    ("au sommet de la tour", ("Rumours, nuit blanche au sommet",), None, False),
+    ("Une nuit blanche, vraiment", ("Rumours, nuit blanche au sommet",), None, False),
+    ("un sommet du G7, vraiment", ("Le Sommet des dieux",), None, False),
+    # un titre court cité mot pour mot passe
+    ("Dans Her, il tombe amoureux d'une voix", ("Her",), None, True),
+    ("le film Up, de Pixar", ("Up",), None, True),
+    ("Saw, le premier", ("Saw",), None, True),
+    ("Us de Jordan Peele", ("Us",), None, True),
+    ("Big avec Tom Hanks", ("Big",), None, True),
+    ("M le maudit de Fritz Lang", ("M le maudit",), None, True),
+    ("Pi de Aronofsky", ("Pi",), None, True),
+    ("un super film", ("Up",), None, False),
+    # `dit` : l'œuvre nommée sous son titre anglais ou sous un titre inexact
+    ("c'est un peu comme Strangelove, ce genre de huis clos", ("Docteur Folamour",), "Strangelove", True),
+    ("Children of Men, tu te souviens", ("Les Fils de l'homme",), "Children of Men", True),
+    ("On est loin du président de Rumors.", ("Rumours, nuit blanche au sommet",), "Rumors", True),
+    ("c'est un peu comme Strangelove, ce genre de huis clos", ("Docteur Folamour",), "Barry Lyndon", False),  # absent de la citation
+    ("c'est un peu comme Strangelove, ce genre de huis clos", ("Docteur Folamour",), None, False),
+    # un `dit` d'un mot de moins de 4 lettres, qui n'est pas un titre, ne suffit pas
+    ("le docteur est là", ("Docteur Folamour",), "le", False),
+    ("il en a un", ("Docteur Folamour",), "un", False),
+    ("il en a un", ("Docteur Folamour",), "", False),
 ])
-def test_la_citation_nomme_l_oeuvre(citation, titre, attendu):
-    assert cb.cite(citation, titre) is attendu
+def test_la_citation_nomme_l_oeuvre(citation, titres, dit, attendu):
+    assert cb.cite(citation, *titres, dit=dit) is attendu
+
+
+# Les quatorze recos de la mesure sur l'audio réel (titre proposé, titre de l'écran, citation, `dit` que le modèle
+# aurait donné quand le titre n'est pas dans la citation) : treize passent, dont trois par `dit` seul.
+MESURE = [
+    ("Le Discours", "LE DISCOURS À", "on a travaillé ensemble dans le discours de Laurent Thirard", None),
+    ("Dommage", "WW BIGFLO& OLI-DOMMAGE", "Ouais, c'est dommage de Big Flo.", None),
+    ("Bref.2", "BREF.2 4", "T'es sûr que c'est pas un extrait de Bref 2 ?", None),
+    ("Une bonne soirée", "2%. UNE BONNE SOIREE (A", "Dans une bonne soirée, mon spectacle.", None),
+    ("Docteur Folamour", "DOCTEUR FOLAMOUR 7", "un huis clos un peu à la Docteur Strangelove, à Docteur Folamour justement,", None),
+    ("Rumours, nuit blanche au sommet", "RUMOURS, NUIT BLANCHE AU SOMMET", "On est loin du président de Rumors.", "Rumors"),
+    ("En thérapie", "EN THERAPIE A 4", "il y avait eu la série en thérapie à l'époque où c'était un huis clos", None),
+    ("La Bataille de Gaulle", "LA BATAILLE DE GAULLE", "Il y a eu le succès énorme de De Gaulle, là, en salle.", "De Gaulle"),
+    ("Hippocrate", "HIPPOCRATE", "C'est marrant parce que c'était quand j'avais reçu ce César pour le film Hippocrate, il y a quelques années.", None),
+    ("A House of Dynamite", "AHOUSE OF DYNAMITE", "Vous avez regardé House of Dynamite, parce que j'ai trouvé que c'était un peu le troisième acte d'House of Dynamite en mieux, Jupiter.", "House of Dynamite"),
+    ("Point limite", "POINT LIMITE, À", "Mais il y a un film qui s'appelle Point Limite, de Sidney Lumet, qui avait été torpillé d'ailleurs par Stanley Kubrick,", None),
+    ("True Detective", "TRUE DETECTIVE LE", "Vous avez vu True Detective déjà la série.", None),
+    ("Girls", "GIRS", "Girls, dans Girls, ils en parlaient un peu.", None),
+    ("Thomas Wiesel", "THOMAS WIESEL", "Il y en a qui sont dispo sur YouTube.", None),
+]
+
+
+def test_les_quatorze_citations_de_la_mesure_sur_l_audio_reel():
+    passent = [t for t, e, q, d in MESURE if cb.cite(q, t, e, dit=d)]
+    assert len(passent) == 13 and "Thomas Wiesel" not in passent
+    # sans `dit`, seuls trois titres ne sont pas dits en entier dans leur citation
+    sans_dit = [t for t, e, q, _ in MESURE if not cb.cite(q, t, e)]
+    assert sans_dit == ["Rumours, nuit blanche au sommet", "La Bataille de Gaulle", "A House of Dynamite", "Thomas Wiesel"]

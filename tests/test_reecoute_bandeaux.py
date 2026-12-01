@@ -42,7 +42,8 @@ def test_le_texte_de_l_indication():
         "[Indication, pas dans l'audio] L'écran affiche « DOCTEUR FOLAMOUR 7 » à 00:14:49. Cherche dans cet "
         "extrait l'œuvre que l'écran affiche, même si elle n'est que citée ou comparée ; elle peut être dite par "
         "son titre anglais ou par un titre approximatif. Donne son titre exact, en français s'il existe. La citation "
-        "est la phrase où l'œuvre est nommée.")
+        "est la phrase où l'œuvre est nommée. Ajoute le champ « dit » : les mots exacts, copiés de la citation, par "
+        "lesquels l'œuvre y est nommée (son titre anglais, ou un titre inexact).")
 
 
 # ===== la fenêtre et l'appel ===================================================
@@ -135,7 +136,7 @@ def test_strangelove_et_folamour_rendus_pour_un_meme_bandeau_donnent_une_seule_c
 def test_de_gaulle_dit_a_la_ligne_de_00_26_39_alors_que_le_modele_annonce_00_27_20(depot):
     _bandeaux(GAULLE)
 
-    _reecouter(Client([_reco("La Bataille de Gaulle", CITATION_GAULLE, "00:27:20")]))
+    _reecouter(Client([_reco("La Bataille de Gaulle", CITATION_GAULLE, "00:27:20", dit="De Gaulle")]))
 
     fiche = _fiches()["0001.json"]
     assert (fiche["title"], fiche["timestamp"]) == ("La Bataille de Gaulle", "00:26:39")
@@ -143,7 +144,7 @@ def test_de_gaulle_dit_a_la_ligne_de_00_26_39_alors_que_le_modele_annonce_00_27_
 
 def test_un_long_bandeau_refuse_le_sommet_des_dieux_et_garde_rumours(depot):
     _bandeaux(RUMOURS)
-    recos = [_reco("Le Sommet des dieux", CITATION_RUMOURS), _reco("Rumours", CITATION_RUMOURS)]
+    recos = [_reco("Le Sommet des dieux", CITATION_RUMOURS, dit="Rumors"), _reco("Rumours", CITATION_RUMOURS, dit="Rumors")]
 
     resultats = _reecouter(Client(recos))
 
@@ -153,7 +154,7 @@ def test_un_long_bandeau_refuse_le_sommet_des_dieux_et_garde_rumours(depot):
 
 def test_deux_groupes_dans_la_meme_fenetre_donnent_une_carte_chacun_avec_un_seul_appel(depot):
     _bandeaux(FOLAMOUR, RUMOURS)
-    client = Client([_reco("Rumours", CITATION_RUMOURS), _reco("Docteur Folamour", CITATION_FOLAMOUR),
+    client = Client([_reco("Rumours", CITATION_RUMOURS, dit="Rumors"), _reco("Docteur Folamour", CITATION_FOLAMOUR),
                      _reco("Un bon moment", CITATION_FOLAMOUR)])
 
     resultats = _reecouter(client)
@@ -315,21 +316,34 @@ def test_thomas_wiesel_dont_la_citation_ne_nomme_pas_l_artiste_reste_sans_carte(
     assert (_fiches(), resultats[0].etat) == ({}, "refusees")
 
 
-@pytest.mark.parametrize(("bandeau", "titre", "citation", "transcription"), [
-    ("RUMOURS, NUIT BLANCHE AU SOMMET", "Rumours, nuit blanche au sommet", "On est loin du président de Rumors.",
-     "[00:14:54] On est loin du président de Rumors.\n"),
-    ("EN THERAPIE", "En thérapie", "on a regardé En thérapie hier soir, la saison trois",
-     "[00:14:54] on a regardé En thérapie hier soir, la saison trois\n"),
-], ids=["rumours", "en-therapie"])
-def test_une_citation_qui_nomme_l_oeuvre_sous_un_titre_approche_cree_la_carte(depot, bandeau, titre, citation,
-                                                                            transcription):
-    _transcription(transcription)
+@pytest.mark.parametrize(("bandeau", "titre", "citation", "dit"), [
+    ("RUMOURS, NUIT BLANCHE AU SOMMET", "Rumours, nuit blanche au sommet", "On est loin du président de Rumors.", "Rumors"),
+    ("EN THERAPIE", "En thérapie", "on a regardé En thérapie hier soir, la saison trois", None),
+    ("DOCTEUR FOLAMOUR 7", "Docteur Folamour", "c'est un peu comme Strangelove, ce genre de huis clos", "Strangelove"),
+], ids=["rumours", "en-therapie", "strangelove"])
+def test_une_citation_qui_nomme_l_oeuvre_sous_un_titre_approche_cree_la_carte(depot, bandeau, titre, citation, dit):
+    _transcription(f"[00:14:54] {citation}\n")
     _bandeaux({"debut": 898, "fin": 900, "titre": bandeau, "acces": "VOD"})
 
-    resultats = _reecouter(Client([_reco(titre, citation)]))
+    resultats = _reecouter(Client([_reco(titre, citation, dit=dit)]))
 
     assert [r.etat for r in resultats] == ["creee"]
     assert _fiches()["0001.json"]["title"] == titre
+
+
+@pytest.mark.parametrize("dit", [None, "Barry Lyndon", "le"], ids=["sans-dit", "dit-absent-de-la-citation", "dit-trop-court"])
+def test_une_citation_au_titre_anglais_sans_dit_utilisable_reste_refusee(depot, dit):
+    citation = "c'est un peu comme Strangelove, ce genre de huis clos"
+    _transcription(f"[00:14:54] {citation}\n")
+    _bandeaux({"debut": 898, "fin": 900, "titre": "DOCTEUR FOLAMOUR 7", "acces": "VOD"})
+
+    resultats = _reecouter(Client([_reco("Docteur Folamour", citation, dit=dit)]))
+
+    assert (_fiches(), resultats[0].refusees) == ({}, [("Docteur Folamour", "la citation ne nomme pas l'œuvre")])
+
+
+def test_l_indication_demande_le_champ_dit():
+    assert "« dit »" in ce.INDICATION_REECOUTE
 
 
 def test_l_indication_dit_que_la_citation_est_la_phrase_ou_l_oeuvre_est_nommee():

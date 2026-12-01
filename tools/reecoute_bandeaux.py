@@ -15,8 +15,9 @@ la source) ne déclenche aucun appel : « UN BON MOMENT- ALBERT DUPONTEL » n'es
 Une carte au plus par groupe. Une reco est refusée si : elle porte le titre de la source ; elle ne ressemble strictement à
 aucun bandeau du groupe (`cartes_bandeaux.ressemblance_stricte`) ; sa citation n'est dite dans aucune des fenêtres de
 l'appel (`caler_citations.trouver`, fenêtre par fenêtre, sur les lignes lues dans le fichier, jamais dans l'extrait, qui
-porte l'indication) ; sa citation ne nomme ni le titre proposé ni le titre de l'écran (`cartes_bandeaux.cite` : sans
-elle, une phrase quelconque de la fenêtre ferait une œuvre que l'audio ne dit pas). Entre les recos restantes : le même
+porte l'indication) ; sa citation ne contient en entier ni le titre proposé, ni le titre de l'écran, ni le champ `dit` du modèle
+(les mots par lesquels l'œuvre y est nommée, son titre anglais ou inexact : `cartes_bandeaux.cite` ; sans elle, une phrase
+quelconque de la fenêtre ferait une œuvre que l'audio ne dit pas). Entre les recos restantes : le même
 titre avant le morceau commun, puis le plus long morceau. La carte est refusée à la création si le titre de la reco
 ressemble à celui d'une carte de l'épisode (`cartes_bandeaux.rappel`, cartes relues juste avant chaque création).
 
@@ -131,6 +132,15 @@ def _extrait(chemin: Path, indications: list[str], intervalles: list[Intervalle]
 
 
 # ===== l'appel =================================================================
+def _avec_dit(er: Any, brute: dict[str, Any]) -> dict[str, Any] | None:
+    """La reco normalisée, avec le champ `dit` du modèle (les mots par lesquels l'œuvre est nommée dans la citation) que
+    la normalisation de l'extraction ne garde pas ; `_choisir` le lit et le retire avant d'écrire une carte."""
+    reco = er._normalize_reco(brute)
+    if reco and isinstance(brute.get("dit"), str) and brute["dit"].strip():
+        reco["dit"] = brute["dit"].strip()
+    return reco
+
+
 def _appeler(client: Any, source_id: str, source: dict, episode: dict, extrait: str, modele: str,
              secours: str | None, provider: str) -> tuple[list[dict[str, Any]], str]:
     """Les recos normalisées et le modèle qui a répondu. Comme l'extraction (`traiter_nouveaux_episodes._extraire_ou_secourir`) :
@@ -146,7 +156,7 @@ def _appeler(client: Any, source_id: str, source: dict, episode: dict, extrait: 
         with telemetry.stage("banner_relisten", source_id=source_id, command="reecoute_bandeaux",
                              episode_guid=episode["guid"], season=saison(episode), **champs):
             brutes = er._call_llm(client, m, source.get("title", source_id), hotes, extrait, provider)
-        return [reco for reco in map(er._normalize_reco, brutes) if reco]
+        return [reco for brute in brutes if (reco := _avec_dit(er, brute))]
 
     try:
         return essayer(modele), modele
@@ -170,6 +180,8 @@ def _choisir(grappe: list[int], resultats: list[Resultat], lus: list[dict], lign
     gardees: dict[int, list[tuple[tuple[int, int], dict, int]]] = {r: [] for r in grappe}
     tout = _reunir(i for g in grappe for i in fenetres[g])  # la citation se cherche fenêtre par fenêtre, dans tout l'appel
     for reco in recos:
+        reco = dict(reco)
+        dit = reco.pop("dit", None)  # une aide pour juger la citation, pas un champ de carte
         titre = reco["title"]
         if meme_titre(titre, titre_source):
             for r in grappe:
@@ -186,7 +198,7 @@ def _choisir(grappe: list[int], resultats: list[Resultat], lus: list[dict], lign
             reco.get("quote"), [ligne for ligne in lignes if debut <= ligne[0] <= fin])) is not None), None)
         if seconde is None:
             _refuser(resultats[r], titre, "citation introuvable dans la fenêtre")
-        elif not any(cartes_bandeaux.cite(reco["quote"], t) for t in (titre, *(lus[i]["titre"] for i in resultats[r].groupe))):
+        elif not cartes_bandeaux.cite(reco["quote"], titre, *(lus[i]["titre"] for i in resultats[r].groupe), dit=dit):
             _refuser(resultats[r], titre, "la citation ne nomme pas l'œuvre")
         else:
             gardees[r].append((rangs[r], reco, seconde))

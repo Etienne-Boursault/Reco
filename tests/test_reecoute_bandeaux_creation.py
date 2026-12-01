@@ -65,7 +65,8 @@ def test_le_nom_ecorche_dans_la_citation_prend_la_graphie_du_titre(depot):
     _transcription("[00:14:42] un huis clos à la Docteur Folamure justement, vraiment\n")
     _bandeaux(FOLAMOUR)
 
-    _reecouter(Client([_reco("Docteur Folamour", "un huis clos à la Docteur Folamure justement, vraiment")]))
+    _reecouter(Client([_reco("Docteur Folamour", "un huis clos à la Docteur Folamure justement, vraiment",
+                              dit="Docteur Folamure")]))
 
     assert _fiches()["0001.json"]["quote"] == "un huis clos à la Docteur Folamour justement, vraiment"
 
@@ -171,7 +172,7 @@ def test_la_creation_ne_touche_jamais_une_carte_de_l_audio(depot):
     audio = _carte("0001", "ds-0001", "Dune", "00:40:00", quote=CITATION_DUNE)
     avant = audio.read_bytes()
 
-    _reecouter(Client([_reco("La Bataille de Gaulle", CITATION_GAULLE)]))
+    _reecouter(Client([_reco("La Bataille de Gaulle", CITATION_GAULLE, dit="De Gaulle")]))
 
     assert audio.read_bytes() == avant
     assert sorted(_fiches()) == ["0001.json", "0002.json"]
