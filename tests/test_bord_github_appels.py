@@ -1,6 +1,6 @@
 """Tests de `tools/bord_github.py`, suite : appels isolés, jeton refusé, exécutions sautées.
 
-Tour 1 de la PR 3 (E1, F3, F5). Les outils viennent de `test_bord_github` ; le fichier est coupé
+Les outils viennent de `test_bord_github` ; le fichier est coupé
 parce que l'autre atteignait le plafond de 500 lignes.
 """
 from __future__ import annotations
@@ -43,7 +43,7 @@ def _execs(*conclusions):
 
 
 def test_le_dernier_deploiement_saute_les_executions_skipped(monkeypatch, bord):
-    # `deploy.yml` suit `workflow_run` : il est sauté quand la CI échoue (F5 du tour 1).
+    # `deploy.yml` suit `workflow_run` : il est sauté quand la CI échoue.
     _serveur(monkeypatch, *_tout(deploiement=_execs("skipped", "skipped", "failure", "success")))
     bg.rafraichir(maintenant=MAINTENANT)
     deploiement = _cache(bord)["github"]["donnees"]["deploiement"]
@@ -51,7 +51,7 @@ def test_le_dernier_deploiement_saute_les_executions_skipped(monkeypatch, bord):
 
 
 def test_la_derniere_ci_saute_les_executions_annulees(monkeypatch, bord):
-    """Revue globale, D10 : `ci.yml` annule l'exécution en cours quand une nouvelle démarre."""
+    """`ci.yml` annule l'exécution en cours quand une nouvelle démarre."""
     _serveur(monkeypatch, *_tout(ci=_execs("cancelled", "cancelled", "failure", "success")))
     bg.rafraichir(maintenant=MAINTENANT)
     ci = _cache(bord)["github"]["donnees"]["ci"]
@@ -65,7 +65,7 @@ def test_que_des_executions_skipped_gardent_la_plus_recente(monkeypatch, bord):
     assert deploiement["conclusion"] == "skipped" and deploiement["adresse"].endswith("/runs/20")
 
 
-# ---- Un appel en panne ne perd que son bloc (E1 du tour 1) -------------------------
+# ---- Un appel en panne ne perd que son bloc -------------------------
 def test_une_reussite_complete_n_a_aucune_panne_ni_jeton_refuse(monkeypatch, bord):
     _serveur(monkeypatch, *_tout())
     bg.rafraichir(maintenant=MAINTENANT)
@@ -110,7 +110,7 @@ def test_quand_tous_les_appels_echouent_l_etat_est_celui_de_l_echec_et_les_donne
     assert "pannes" in entree["donnees"] and entree["donnees"]["pannes"] == {}
 
 
-# ---- Un jeton refusé (F3 du tour 1) ---------------------------------------------
+# ---- Un jeton refusé ---------------------------------------------
 def test_un_jeton_refuse_repete_l_appel_sans_jeton_et_le_dit(monkeypatch, bord):
     faux = _serveur(monkeypatch, _json({"message": "Bad credentials"}, 401),
                     *_tout(ouvertes=[_pr(1, "contenu/g")]))
@@ -131,7 +131,7 @@ def test_un_401_sans_jeton_n_est_pas_repete(monkeypatch, bord):
     assert len(faux.requetes) == 4 and _cache(bord)["github"]["detail"] == "HTTP 401"
 
 
-# ---- Les PR fusionnées s'accumulent (F-a du tour 2) ---------------------------------
+# ---- Les PR fusionnées s'accumulent ---------------------------------
 def _relire(monkeypatch, *reponses, minutes=0):
     _serveur(monkeypatch, *reponses)
     return bg.rafraichir(maintenant=MAINTENANT + timedelta(minutes=minutes))

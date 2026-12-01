@@ -148,7 +148,7 @@ def test_chaque_ligne_a_un_bouton_qui_n_envoie_que_le_guid_le_rang_et_le_debut_d
     forme = lignes(page(depot))[0].find("form")
     assert forme["method"] == "post" and forme["action"] == "/add-bandeau"
     champs = {i["name"]: i["value"] for i in forme.find_all("input")}
-    # Le rang dans le fichier, pas dans la liste montrée ; le début n'est qu'un contrôle (F-1, tour 1).
+    # Le rang dans le fichier, pas dans la liste montrée ; le début n'est qu'un contrôle.
     assert champs == {"guid": GUID, "rang": "1", "debut": "1500"}
     assert "Créer la carte" in text_of(forme)
 
@@ -170,11 +170,11 @@ ABSENTE = object()
 
 @pytest.mark.parametrize("duree, dit", [
     (600, False), (3599, False), (3600, True), (5040, True), (ABSENTE, True),
-    # E2-1 (tour 2) : le JSON donne aussi la durée vide ou en texte ; la page ne doit pas planter.
+    # Le JSON donne aussi la durée vide ou en texte ; la page ne doit pas planter.
     (None, True), ("5400", True), ("1800", False), ("abc", True),
 ])
 def test_f4_aucun_bandeau_lu_ne_s_affiche_que_pour_un_episode_d_une_heure_ou_plus(depot, duree, dit):
-    """F-4 (tour 1) : D3, l'alerte d'une maquette changée n'a de sens que sur un épisode qui devrait en avoir ; la durée est
+    """D3, l'alerte d'une maquette changée n'a de sens que sur un épisode qui devrait en avoir ; la durée est
     celle de la vidéo (`youtubeDuration`), lue comme ailleurs dans la relecture ; inconnue, le message reste."""
     ecrire(depot, {"v": 1, "etat": "lu", "bandeaux": []})
     ep = {"youtubeUrl": "https://www.youtube.com/watch?v=abc", **({} if duree is ABSENTE else {"youtubeDuration": duree})}
@@ -262,7 +262,7 @@ def test_un_rang_absent_non_entier_ou_hors_liste_est_refuse(depot, corps):
     ("guid=ep-001&rang=1&debut=1501", "n'est plus celui de la page"),
 ])
 def test_f1_le_debut_du_formulaire_doit_etre_celui_du_bandeau_de_ce_rang(depot, corps, message):
-    """F-1 (tour 1) : le fichier a pu être relu entre l'affichage et le clic ; sans ce contrôle la carte aurait un autre titre."""
+    """Le fichier a pu être relu entre l'affichage et le clic ; sans ce contrôle la carte aurait un autre titre."""
     ecrire(depot, LU)
     avant = fichiers_recos(depot)
     verifier_refus(depot, post(depot, corps), avant, message)
@@ -379,7 +379,7 @@ def test_une_carte_sans_historique_reextraite_a_un_fournisseur_que_le_schema_adm
     assert set(fusion["extractors"]) <= FOURNISSEURS_ADMIS
 
 
-# ===== T1-2 : la lecture que la chaîne n'enverra plus ========================
+# ===== La lecture que la chaîne n'enverra plus ========================
 ABANDON = [
     pytest.param({"v": 1, "etat": "a-reprendre", "essais": 2, "raison": "429 yt-dlp"}, "429 yt-dlp", id="a-reprendre"),
     pytest.param("{pas du json", "illisible", id="abime"),

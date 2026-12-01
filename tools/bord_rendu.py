@@ -1,13 +1,12 @@
 """bord_rendu.py — la page `/bord`, le tableau de bord d'admin de Reco V1.
 
 Décision : tableau de bord, R2 B du 27/11/2026 ; TB-1 C du 28/11/2026, vue
-39 pouces par défaut (plan `pr-tableau-de-bord.md`, § 1 et § 5, relectures R13
-et R22). « L'audience est vraiment le point central » : elle est la troisième
+39 pouces par défaut. « L'audience est vraiment le point central » : elle est la troisième
 des cinq colonnes, au centre.
 
-Rendu pur : la route (`review_routes_bord`, tranche 1e) lit les données et les
+Rendu pur : la route (`review_routes_bord`) lit les données et les
 passe ici ; aucune lecture de disque, sauf le style et le script de la page.
-L'audience (tranche 2c) arrive de même : la route appelle une seule fois
+L'audience arrive de même : la route appelle une seule fois
 `bord_distant.lire()`, qui sert aussi à la ligne « signalements » d'À faire.
 
 LA VUE
@@ -49,8 +48,8 @@ _NOMS_VUES = {"auto": "auto", "39": "39\"", "13": "13\"", "telephone": "téléph
 _SCRIPT_VUE = ('try{var v=localStorage.getItem("bord-vue");'
                'if(["39","13","telephone"].indexOf(v)>=0)'
                'document.documentElement.setAttribute("data-vue",v);}catch(e){}')
-#: Le rechargement, pour l'écran de 39 pouces qui reste ouvert (§ 1) ; vers
-#: `/bord` nu, pour ne pas réafficher le message d'un `?flash=` (tranche 1d-2).
+#: Le rechargement, pour l'écran de 39 pouces qui reste ouvert ; vers
+#: `/bord` nu, pour ne pas réafficher le message d'un `?flash=`.
 _RECHARGE_S = 300
 
 

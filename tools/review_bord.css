@@ -1,7 +1,7 @@
 /* review_bord.css — le style de `/bord`, le tableau de bord d'admin de Reco V1.
  *
  * Décision : tableau de bord, R2 B du 27/11/2026 ; TB-1 C du 28/11/2026, vue
- * 39 pouces par défaut (plan `pr-tableau-de-bord.md`, § 5, tranche 1d-2).
+ * 39 pouces par défaut.
  * Recopié en ligne par `bord_rendu.py` (la CSP n'admet que du style en ligne).
  *
  * LES TROIS VUES. Le style est écrit pour la vue 39 pouces (3 440 × 1 440, cinq
@@ -10,7 +10,7 @@
  * (`html[data-vue="13"]`, `html[data-vue="telephone"]`), et en `auto` par la
  * largeur (13 pouces sous 2 200 px, téléphone sous 900 px).
  *
- * L'AUDIENCE (tranche 2c). Ses grands chiffres et ses barres se règlent sur
+ * L'AUDIENCE. Ses grands chiffres et ses barres se règlent sur
  * `--h1` et `--h2` : ils suivent la vue sans variable de plus. Le graphique est
  * caché au lecteur d'écran (`aria-hidden`), qui lit le tableau `.bord-lecteur`.
  *
@@ -48,7 +48,7 @@ html {
   --grille-zones: "afaire chaine audience reseaux systeme"; --grille-gap: 40px;
   --defile: auto; --col-haut: 100%; --ancre: 0;
   background: var(--fond);
-  /* Page sombre : barres de défilement et contrôles sombres (revue globale, R9). */
+  /* Page sombre : barres de défilement et contrôles sombres. */
   color-scheme: dark;
 }
 
@@ -82,7 +82,7 @@ html[data-vue="telephone"] {
   }
 }
 /* De 900 à 1 240 px, le menu (248 px) et la chaîne (360 px) fixes ne laissaient qu'environ 210 px
- * à l'audience (revue globale, M3, 28/11/2026) : la chaîne passe sous l'audience, dans l'ordre du
+ * à l'audience : la chaîne passe sous l'audience, dans l'ordre du
  * téléphone. La 39 pouces (« 39 » forcé ou « auto » au-delà de 2 200 px) ne change pas. */
 @media (max-width: 1240px) {
   html[data-vue="13"], html[data-vue="auto"] {
@@ -265,7 +265,7 @@ h1, h2, h3 {
 .bord-case:hover { background: #1f1f26; }
 .bord-case:disabled { cursor: progress; }
 
-/* ---- Audience (tranche 2c) ---------------------------------------------- */
+/* ---- Audience ---------------------------------------------- */
 
 .bord-audience-etat { display: flex; align-items: center; gap: 10px; margin: 0; font-weight: 600; }
 .bord-audience-etat:not([data-etat="ok"]):not([data-etat="inconnu"]) { color: var(--alerte); }

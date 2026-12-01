@@ -1,6 +1,6 @@
 """Tests de `tools/lire_bandeaux.py` — l'étape `lire-bandeaux` et sa table d'états, hors de la chaîne.
 
-Demande d'Étienne du 1/12/2026 (lecture des bandeaux dans la V1, tranche B2), cas copiés de la V2. Le téléchargement,
+Demande d'Étienne du 1/12/2026 (lecture des bandeaux dans la V1), cas copiés de la V2. Le téléchargement,
 ffmpeg et Tesseract sont des doublures passées à `lire` : aucun réseau, aucun binaire. Les enveloppes qui les appellent
 pour de bon sont testées dans `test_lire_bandeaux_externe.py`. Les cas qui passent par la chaîne (`a_extraire`, la
 commande, `--une`, `--guid` en ligne de commande) sont dans `test_lire_bandeaux_commande.py`.

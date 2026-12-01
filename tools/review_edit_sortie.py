@@ -66,7 +66,7 @@ def appliquer_sortie(reco: dict, data: dict, chemin: Path,
     `maintenant` est l'horloge injectée (aware) ; sans elle, l'instant présent. Le jour
     retenu est celui de Paris. `year` suit la date quand il manque ou qu'il venait de
     l'ancienne date (tour 1 de revue, PR #227) ; une autre année n'est jamais touchée, et
-    `year` n'est jamais retiré avec la date (tour 2). Un type qui n'est plus servi fait
+    `year` n'est jamais retiré avec la date. Un type qui n'est plus servi fait
     retirer la date, même si le champ n'est plus au formulaire.
     """
     if reco.get("releaseDate") and not type_servi(reco.get("types") or []):

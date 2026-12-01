@@ -55,7 +55,7 @@ outil() {
 
 horodater "passage"
 # Le passage tourne : le tableau de bord le sait par ce fichier, que `noter_passage`
-# efface à la fin (tour 1, F8 repris : sans lui, une longue transcription faisait crier
+# efface à la fin (sans lui, une longue transcription faisait crier
 # au retard). Resté après un échec de la note, il passe pour un passage bloqué.
 { mkdir -p "${BORD}" && printf '%s\n' "${DEBUT}" >"${BORD}/en-cours"; } \
   || horodater "suivi du passage en cours impossible" || true

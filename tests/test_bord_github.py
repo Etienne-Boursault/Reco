@@ -1,4 +1,4 @@
-"""Tests de `tools/bord_github.py` — les données GitHub du tableau de bord (tranche 3a).
+"""Tests de `tools/bord_github.py` — les données GitHub du tableau de bord.
 
 Aucun appel réseau : l'ouvreur de `bord_distant` est remplacé par un ouvreur construit
 avec le faux gestionnaire HTTPS de `test_bord_distant` (il garde chaque requête reçue).
@@ -441,11 +441,11 @@ def test_le_module_se_lance_comme_script(bord):
 
 
 def test_deux_lectures_de_suite_ne_lancent_qu_un_processus_de_github(monkeypatch, bord):
-    # Revue globale, M1 : le marqueur `lance-github` plafonne les lancements, comme celui de l'audience.
+    # Le marqueur `lance-github` plafonne les lancements, comme celui de l'audience.
     _sans_reseau(monkeypatch)
     lances = []
     monkeypatch.setattr(bd.subprocess, "Popen", lambda *a, **k: lances.append(a))
     assert bg.lire(maintenant=MAINTENANT)["relance"] is True
-    assert bg.lire(maintenant=MAINTENANT + timedelta(seconds=30))["relance"] is True   # T2-1 : en route
+    assert bg.lire(maintenant=MAINTENANT + timedelta(seconds=30))["relance"] is True   # en route
     assert bg.lire(maintenant=MAINTENANT + bd.LANCEMENT_MIN)["relance"] is True
     assert len(lances) == 2 and (bord / "lance-github").exists()

@@ -1,14 +1,13 @@
 """bord_contenu.py — sorties à venir, graphies et liens morts du tableau de bord.
 
-Décision : tableau de bord, R2 B du 27/11/2026 ; TB-1 C du 28/11/2026 (plan
-`pr-tableau-de-bord.md`, § 2, tranche 3c).
+Décision : tableau de bord, R2 B du 27/11/2026 ; TB-1 C du 28/11/2026.
 
 Une seule fonction, `lire`, pour le rendu. Elle ne lève jamais, ne touche pas le réseau et
 lit des fichiers locaux seulement. Chaque partie illisible vaut `None` (« inconnu »), jamais
 « aucun » (F22) ; chaque liste coupée donne son total (F23).
 
 - `sorties` : les recos validées, de type servi, dont la `releaseDate` tombe entre J-30 et J+30
-  (la fenêtre de relance de `date_sortie`, plus les 30 jours à venir). Tour 1, F4 : celles à venir
+  (la fenêtre de relance de `date_sortie`, plus les 30 jours à venir). Celles à venir
   (`jours > 0`) d'abord, la plus proche en tête, puis les passées, la plus récente en tête, pour que
   la coupe à `LISTE_MAX` ne noie pas les sorties à venir sous les passées. Les fichiers de recos qui ne se lisent pas sont comptés (`illisibles`), pas
   cachés. Un fichier sans le mot `releaseDate` n'est pas ouvert comme JSON : le dépôt compte
@@ -115,7 +114,7 @@ def _liens(maintenant: datetime) -> dict[str, Any] | None:
             and all(isinstance(m["url"], str) and isinstance(m["reponse"], str)
                     and isinstance(m["recos"], list) for m in liste)):
         return None
-    # Revue globale, D7 : des jours de Paris, comme les sorties, pas des jours UTC.
+    # Des jours de Paris, comme les sorties, pas des jours UTC.
     age = (date_sortie.jour_a_paris(maintenant) - jour_rapport).days
     return {"date": jour_rapport.isoformat(), "age": age, "ancien": age > AGE_ANCIEN,
             **comptes, "liste": liste}

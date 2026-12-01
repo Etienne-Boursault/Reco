@@ -348,7 +348,7 @@ def test_rappel_rend_la_premiere_carte_dont_le_titre_ressemble():
     assert cb.rappel("Alien", cartes) is None
 
 
-# --- revue du tour 1 : le rappel et la fusion ne rapprochent plus deux œuvres différentes ------------
+# --- le rappel et la fusion ne rapprochent plus deux œuvres différentes ------------
 PAIRES_DE_LETTRES_COMMUNES = [
     ("LA VIE DE CHATEAU", "La Vie est belle"),
     ("DOCTEUR FOLAMOUR 7", "Docteur House"),

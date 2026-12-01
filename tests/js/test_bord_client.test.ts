@@ -2,7 +2,7 @@
 /**
  * Tests du script et du style de `/bord`, le tableau de bord d'admin
  * (tableau de bord, R2 B du 27/11/2026 ; TB-1 C du 28/11/2026, vue 39 pouces
- * par défaut ; plan `pr-tableau-de-bord.md`, § 5, tranche 1d-2).
+ * par défaut).
  *
  * `tools/bord_client.js` est une IIFE recopiée en ligne dans la page par
  * `bord_rendu.py` : on monte le balisage de la page, on l'évalue une fois, et
@@ -180,7 +180,7 @@ describe('les cases des réseaux, sans recharger la page', () => {
   });
 
   it('le libellé repris après un clic vient de data-nom, même si le nom contient « : »', async () => {
-    // Tour 1, F5 : plus de regex sur l'ancien libellé.
+    // Plus de regex sur l'ancien libellé.
     monter(caseHtml(false, 'Instagram, Titre : suite : fin'));
     fetchMock.mockResolvedValue(reponse({ kind: 'success' }));
     const { form, bouton } = laCase();
@@ -235,7 +235,7 @@ describe('les cases des réseaux, sans recharger la page', () => {
   });
 
   it('un refus qui n\'est pas du JSON (403, 413) ne relance pas de POST classique', async () => {
-    // Tour 1, F4 : la page ne doit pas être remplacée par « Forbidden ».
+    // La page ne doit pas être remplacée par « Forbidden ».
     for (const status of [403, 413, 200]) {
       monter(caseHtml(false));
       fetchMock.mockResolvedValueOnce(new Response('Forbidden', { status }));
@@ -282,7 +282,7 @@ describe('la feuille de style', () => {
     expect(css).toContain('@media(max-width:900px){html[data-vue="auto"]');
   });
 
-  // Revue globale, M3 : de 900 à 1 300 px, le menu (248 px) et la chaîne (360 px) fixes
+  // De 900 à 1 300 px, le menu (248 px) et la chaîne (360 px) fixes
   // laissaient environ 210 px à l'audience. Sous 1 240 px, 13 pouces et « auto » passent à
   // une colonne, dans l'ordre du téléphone ; la règle vient avant celle du téléphone.
   it('de 900 à 1 240 px, la chaîne passe sous l\'audience (M3)', () => {

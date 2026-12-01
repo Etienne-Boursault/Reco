@@ -16,6 +16,7 @@ paquet Python.
 """
 from __future__ import annotations
 
+import re
 import subprocess
 from pathlib import Path
 
@@ -59,7 +60,7 @@ def test_aucun_fichier_vide_suivi_par_git():
 #
 # POURQUOI — le dépôt est public, `_shared/` ne l'est pas : un renvoi à un plan ou à un document de `_shared/` mène
 # à un fichier que le lecteur ne peut pas ouvrir, et laisse entendre qu'une infrastructure existe. Famille vue deux
-# fois en revue (T1-12, T2-4) : contrôle automatique, registre `docs/capitalisation-constats.md`, F27. Le commentaire
+# fois en revue : contrôle automatique, registre `docs/capitalisation-constats.md`, F27. Le commentaire
 # garde le sens (« la décision datée du … »), jamais le chemin. Les tests n'y sont pas soumis.
 DOSSIERS_PUBLICS = ("tools/", "scripts/", "deploy/", "src/")
 RENVOI_INTERDIT = "_shared/"
@@ -103,3 +104,69 @@ def test_la_garde_voit_un_renvoi_dans_un_dossier_public_et_pas_ailleurs():
         "tools/propre.py": "# rien\n",
     }
     assert _renvois_interdits(fichiers) == ["deploy/venus/README.md:1", "tools/a.py:2"]
+
+
+# --- Aucune marque de revue ni de tranche dans le code public (famille F27, vue une seconde fois en revue de la PR #253) ---
+#
+# POURQUOI — le dépôt est public, les plans et les rapports de revue ne le sont pas : « T1-3 », « F-5 », « tranche B »,
+# « PR-BANDEAUX » ou « revue globale, M2 » renvoient à un document que le lecteur ne peut pas ouvrir. Un commentaire dit le
+# fait (« la décision datée du … », ou « PR #227 », lisible dans l'historique), jamais le numéro du constat ni de l'étape.
+# Un numéro de PR (« tour 1 de revue, PR #227 ») reste admis : il se lit sur GitHub. Les sigles de décision d'Étienne
+# (« R4 B, 27/11/2026 ») et les familles du registre (F22, F23) restent aussi : ils nomment une décision datée ou une
+# famille de `docs/capitalisation-constats.md`, que le dépôt contient. Ce fichier est exclu : il définit les motifs.
+DOSSIERS_SANS_MARQUES = ("tools/", "tests/", "scripts/", "deploy/")
+MARQUES_DE_REVUE = tuple(re.compile(m) for m in (
+    r"\bT\d-\d+\b",                      # T1-3, T2-7 : constat numéroté d'une revue
+    r"\bF-(?:\d+[a-z]?|[a-z])\b",        # F-5, F-2a, F-d : constat ou tranche numérotés
+    r"\bPR-[A-Z][A-Z0-9-]*",             # PR-BANDEAUX, PR-LECTURE, PR-PARALLELE : nom d'un plan
+    r"\b[Tt]ranches? (?:[A-Z]|\d)[A-Za-z0-9]{0,2}(?:-\d)?\b",  # tranche B, tranche 2c, tranche 3d-2 : étape d'un plan
+    r"\(\d[a-d]-\d\)|\bnotes? \d[a-d]-\d\b",   # (3d-2), note 2a-2 : étape ou note d'un plan
+    r"\bPR \d+\b",                       # PR 4 (sans dièse) : numéro de PR d'un plan
+    r"\brelectures? (?:du plan,? )?R\d+\b|\brelecture du plan\b",   # relecture du plan R7
+    r"`pr-[a-z0-9-]+\.md`|_shared/",     # fichier de plan, ou chemin privé
+    r"\b[Rr]evue globale\b|\bREVUE GLOBALE\b",
+))
+TOUR_DE_REVUE = re.compile(r"\b[Tt]our [12]\b|\brevue du tour\b")
+NUMERO_DE_PR = re.compile(r"PR #\d+")
+
+
+def _ligne_marquee(ligne: str) -> bool:
+    if any(m.search(ligne) for m in MARQUES_DE_REVUE):
+        return True
+    return bool(TOUR_DE_REVUE.search(ligne)) and not NUMERO_DE_PR.search(ligne)
+
+
+def _marques_de_revue(fichiers: dict[str, str]) -> list[str]:
+    """`fichier:ligne` de chaque ligne qui porte une marque de revue ou de tranche, dans les dossiers du dépôt public."""
+    return [
+        f"{rel}:{n}"
+        for rel, texte in sorted(fichiers.items())
+        if rel.startswith(DOSSIERS_SANS_MARQUES) and rel != "tests/test_repo_hygiene.py"
+        for n, ligne in enumerate(texte.splitlines(), 1)
+        if _ligne_marquee(ligne)
+    ]
+
+
+def test_aucune_marque_de_revue_ni_de_tranche_dans_le_code_public():
+    trouvees = _marques_de_revue(_textes_suivis())
+    assert not trouvees, (
+        "Marque de revue ou de tranche (T1-3, F-5, tranche B, PR-…, revue globale, tour 1) dont le document est absent "
+        "du dépôt public ; écrire le fait, ou « la décision datée du … » :\n  " + "\n  ".join(trouvees)
+    )
+
+
+def test_la_garde_des_marques_voit_chaque_forme_et_laisse_passer_les_renvois_lisibles():
+    # Rouge sur le défaut : sans cette garde, une marque remise dans un commentaire passerait en silence.
+    fichiers = {
+        "tools/a.py": "# T1-3 : un constat\n# F-5 et F-d\n# (PR-LECTURE, B2)\n# PR-PARALLELE\n# tranche 3d-2 et (3d-1)\n# PR 4\n# relecture du plan R7\n# plan `pr-x.md`\n",
+        "tests/test_b.py": "# tranche B\n# Tour 1, M3 : un constat\n# revue du tour 2\n# (revue globale, E1)\n",
+        "deploy/c.sh": "# REVUE GLOBALE DU TABLEAU DE BORD\n",
+        "scripts/d.py": "ok = 1  # tour 1 de revue, PR #227 : lisible dans l'historique\n# R4 B, 27/11/2026 (F22, F23)\n",
+        "src/e.ts": "// T1-3 hors des dossiers contrôlés\n",
+        "tests/test_repo_hygiene.py": "# T1-3 : ce fichier définit les motifs\n",
+    }
+    assert _marques_de_revue(fichiers) == [
+        "deploy/c.sh:1", "tests/test_b.py:1", "tests/test_b.py:2", "tests/test_b.py:3", "tests/test_b.py:4",
+        "tools/a.py:1", "tools/a.py:2", "tools/a.py:3", "tools/a.py:4", "tools/a.py:5", "tools/a.py:6", "tools/a.py:7",
+        "tools/a.py:8",
+    ]

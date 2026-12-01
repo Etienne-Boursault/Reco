@@ -195,7 +195,7 @@ def test_chaque_appel_est_une_etape_banner_relisten(depot, metrics_db):
 
 
 def test_l_empreinte_de_la_consigne_de_la_reecoute_suit_son_indication(depot, metrics_db, monkeypatch):
-    """Changer le texte de l'indication change l'empreinte notée par l'étape (revue du tour 1, T1-15)."""
+    """Changer le texte de l'indication change l'empreinte notée par l'étape."""
     import sqlite3
 
     import extraction_mesures
@@ -215,7 +215,7 @@ def test_l_empreinte_de_la_consigne_de_la_reecoute_suit_son_indication(depot, me
 
 
 def test_une_fiche_illisible_qui_porte_le_titre_du_bandeau_ne_fait_ni_appel_ni_doublon(depot):
-    """Revue du tour 1, T1-4 : la carte de l'audio « Docteur Folamour » est illisible ; le bandeau n'est pas « libre »."""
+    """La carte de l'audio « Docteur Folamour » est illisible ; le bandeau n'est pas « libre »."""
     _carte("0001", "ds-0001", "Docteur Folamour", "00:14:42").write_bytes(b"{pas du json")
     _bandeaux(FOLAMOUR)
     client = Client([_reco("Docteur Folamour", CITATION_FOLAMOUR)])

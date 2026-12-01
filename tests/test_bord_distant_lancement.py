@@ -1,4 +1,4 @@
-"""Tests de `bord_distant` : le plafond des lancements (M1) et « périmé » (M2), revue globale du 28/11/2026.
+"""Tests de `bord_distant` : le plafond des lancements et « périmé » (28/11/2026).
 
 Aucun vrai processus ni appel réseau : `subprocess.Popen` est remplacé. Le dossier du bord est
 un dossier temporaire (`RECO_BORD_DIR`).
@@ -30,7 +30,7 @@ def _ecrire_cache(bord, entree) -> None:
     (bord / "distant.json").write_text(json.dumps({"audience": entree}), encoding="utf-8")
 
 
-# ---- Revue globale, M1 : un rafraîchissement lancé n'est pas relancé pendant 2 min ------------
+# ---- Un rafraîchissement lancé n'est pas relancé pendant 2 min ------------
 def _cache_perime(bord, minutes: int = 11) -> None:
     vieux = (MAINTENANT - timedelta(minutes=minutes)).isoformat(timespec="seconds")
     _ecrire_cache(bord, {"etat": "ok", "detail": None, "essai": vieux, "lu": vieux,
@@ -38,7 +38,7 @@ def _cache_perime(bord, minutes: int = 11) -> None:
 
 
 def test_deux_lectures_de_suite_ne_lancent_qu_un_processus(monkeypatch, bord):
-    # Tour 2, T2-1 : la seconde dit « lancée » (une lecture est bien en route), sans second processus.
+    # La seconde dit « lancée » (une lecture est bien en route), sans second processus.
     _cache_perime(bord)
     lances = []
     monkeypatch.setattr(bd.subprocess, "Popen", lambda *a, **k: lances.append(a))
@@ -90,7 +90,7 @@ def test_un_lancement_rate_laisse_son_marqueur_donc_ne_boucle_pas(monkeypatch, b
 
 
 def test_un_lancement_rate_ne_se_dit_pas_lance_dans_les_2_minutes_suivantes(monkeypatch, bord):
-    """Tour 2, T2-1 : « lancée » seulement si une lecture est en route ; un échec reste un échec."""
+    """« lancée » seulement si une lecture est en route ; un échec reste un échec."""
     _cache_perime(bord)
 
     def echoue(*_a, **_k):
@@ -102,7 +102,7 @@ def test_un_lancement_rate_ne_se_dit_pas_lance_dans_les_2_minutes_suivantes(monk
 
 
 def test_un_marqueur_date_du_futur_n_empeche_pas_le_lancement(monkeypatch, bord, caplog):
-    """Tour 2, T2-2 : seul un écart entre 0 et 2 min compte ; le futur vaut un marqueur absent."""
+    """Seul un écart entre 0 et 2 min compte ; le futur vaut un marqueur absent."""
     _cache_perime(bord)
     lances = []
     monkeypatch.setattr(bd.subprocess, "Popen", lambda *a, **k: lances.append(a))
@@ -121,7 +121,7 @@ def test_le_marqueur_de_chaque_source_est_a_part(monkeypatch, bord):
     assert bd._lancer(source="github", maintenant=MAINTENANT) is True
 
 
-# ---- Revue globale, M2 : une seule définition de « périmé » -----------------------------------
+# ---- Une seule définition de « périmé » -----------------------------------
 def test_des_donnees_ne_sont_perimees_qu_au_dela_de_2_fois_la_fraicheur():
     limite = int(2 * bd.FRAICHEUR.total_seconds())
     assert bd.donnees_perimees({"age": limite}) is False

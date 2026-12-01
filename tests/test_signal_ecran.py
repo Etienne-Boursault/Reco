@@ -1,5 +1,5 @@
 """Le titre lu sur le bandeau de l'écran, quand il diffère de celui de la carte, est un signal « À vérifier »
-(PR-BANDEAUX-V1, B6b ; même comportement que la V2).
+(même comportement que la V2).
 
 Demande d'Étienne du 30/11/2026 : les bandeaux « complètent très bien l'extraction audio » ; une carte appariée à un
 bandeau d'un autre titre (la carte dit « Pierre Hilleret », l'écran « Pierre Hillairet ») doit le lui montrer.

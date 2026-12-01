@@ -1,8 +1,7 @@
 """bord_distant.py — l'audience du site, lue depuis venus pour le tableau de bord.
 
 Décision : tableau de bord, R2 B du 27/11/2026 ; TB-1 C du 28/11/2026, l'audience
-au centre (plan `pr-tableau-de-bord.md`, § 2 « Le local et le distant », § 3 et
-relectures R1, R11).
+au centre.
 
 Le site rend son résumé d'audience par `GET /api/bord` (forme : `src/lib/bord/resume.ts`),
 avec la clé `RECO_AUDIENCE_KEY` dans l'en-tête `X-Reco-Cle`, jamais dans l'URL.
@@ -14,18 +13,18 @@ résolution DNS : un appel réseau dans le rendu figerait toute la relecture.
 `lire()` lit donc `<RECO_BORD_DIR>/distant.json` et, quand le dernier essai a
 plus de 10 min, lance `python bord_distant.py rafraichir` détaché, sans l'attendre.
 Chaque lancement inscrit son heure dans `lance-<source>` (même dossier) : tant qu'il date de
-moins de `LANCEMENT_MIN`, aucun autre ne part (revue globale, M1 du 28/11/2026 : sans cela, un
+moins de `LANCEMENT_MIN`, aucun autre ne part (28/11/2026 : sans cela, un
 GitHub lent ou une page qui appelle `/bord` en boucle empilait des centaines de processus, qui
 attendaient le verrou 60 s, sortaient sans noter leur essai, et chaque affichage en relançait).
-Un marqueur illisible compte comme absent, comme un marqueur daté du futur (tour 2, T2-2 : sinon
+Un marqueur illisible compte comme absent, comme un marqueur daté du futur (sinon
 une horloge déréglée bloquerait tout jusqu'à sa date) ; un marqueur impossible à écrire empêche le
 lancement (le plafond ne pourrait pas tenir), et un lancement raté laisse le sien, marqué « echec » :
 pas de boucle de relances sur un échec. Pendant les 2 min d'un lancement réussi, `lire()` dit que la
-lecture est lancée (`relance` vrai, tour 2, T2-1) : elle est bien en route ; seul un échec dit
+lecture est lancée (`relance` vrai) : elle est bien en route ; seul un échec dit
 « n'a pas pu être lancée ».
 Le rafraîchissement prend `distant.lock`, qu'il attend au plus 60 s : deux ne tournent jamais
 ensemble. Cette attente est celle du processus détaché seulement ; le serveur de relecture
-n'appelle jamais `rafraichir_source` (M1 du tour 1, 28/11/2026 : l'audience et GitHub périmés
+n'appelle jamais `rafraichir_source` (28/11/2026 : l'audience et GitHub périmés
 ensemble lançaient deux processus, et celui de GitHub rendait « occupé » sans noter son essai, à
 chaque affichage). Après un échec, on ne réessaie pas avant 10 min (F6), et la dernière
 valeur lue reste, avec son heure.
@@ -70,23 +69,23 @@ CHEMIN = "/api/bord"
 VARIABLE_CLE = "RECO_AUDIENCE_KEY"
 #: Au-delà, le cache est relu sur le site (succès comme échec : F6).
 FRAICHEUR = timedelta(minutes=10)
-#: Au-delà, des données « ok » sont dites périmées : le rafraîchissement ne les réécrit plus
-#: (revue globale, M2). Une seule définition, pour la santé, l'audience et « À faire ».
+#: Au-delà, des données « ok » sont dites périmées : le rafraîchissement ne les réécrit plus.
+#: Une seule définition, pour la santé, l'audience et « À faire ».
 PERIME = 2 * FRAICHEUR
-#: Pas de nouveau lancement d'une source avant cet écart (revue globale, M1).
+#: Pas de nouveau lancement d'une source avant cet écart.
 LANCEMENT_MIN = timedelta(minutes=2)
 _DELAI = 10
-#: Échéance de toute la lecture de la réponse (F3 du tour 1, 28/11/2026) : `_DELAI`
+#: Échéance de toute la lecture de la réponse (28/11/2026) : `_DELAI`
 #: ne vaut que pour chaque lecture, donc une réponse goutte à goutte tiendrait le verrou.
 _ECHEANCE = 30
-#: Attente du verrou par le processus détaché (M1 du tour 1). Une lecture de l'audience dure au plus
+#: Attente du verrou par le processus détaché. Une lecture de l'audience dure au plus
 #: `_ECHEANCE` + `_DELAI`, soit environ 40 s ; celle de GitHub fait quatre appels en série, donc jusqu'à
-#: quatre fois plus : l'attente peut alors finir en « occupé ». Ce cas ne note pas d'essai (tour 2, F-b) :
+#: quatre fois plus : l'attente peut alors finir en « occupé ». Ce cas ne note pas d'essai :
 #: écrire sans le verrou risquerait d'écraser l'entrée de l'autre source, que son détenteur réécrit.
 #: Le prochain affichage relance donc un processus, et un seul par affichage.
 _ATTENTE_VERROU = 60
 _TAILLE_MAX = 2_000_000
-#: Au-delà, `distant.log` repart de zéro (M1 du tour 1).
+#: Au-delà, `distant.log` repart de zéro.
 _JOURNAL_MAX = 200_000
 LIBELLES = {"ok": "à jour", "inconnu": "inconnu", "cle-absente": "clé absente",
             "cle-refusee": "clé refusée", "panne": "panne",
@@ -227,7 +226,7 @@ def donnees_perimees(source: dict[str, Any] | None) -> bool:
 def _lancement_recent(source: str, maintenant: datetime) -> str | None:
     """« lance » ou « echec » si le dernier lancement de `source` date de 0 à `LANCEMENT_MIN` ; sinon None.
 
-    Un marqueur illisible n'en est pas un, ni un marqueur daté du futur (T2-2, noté en `warning`).
+    Un marqueur illisible n'en est pas un, ni un marqueur daté du futur (noté en `warning`).
     """
     try:
         mots = (dossier() / f"lance-{source}").read_text(encoding="utf-8").split()
@@ -257,7 +256,7 @@ def rafraichir_source(source: str, appeler: Callable[[], tuple[str, str | None, 
     Même cache, même verrou et même fraîcheur pour toutes les sources (3a : `bord_github`).
     Attend le verrou au plus `_ATTENTE_VERROU` : à n'appeler que depuis le processus détaché.
     `cumuler(nouvelles, anciennes)` : après un succès, réunit les données lues et celles de l'entrée
-    précédente, lue sous le même verrou (tour 2, F-a : les PR fusionnées de GitHub s'accumulent).
+    précédente, lue sous le même verrou (les PR fusionnées de GitHub s'accumulent).
     Rend aussi `occupe` (un autre rafraîchissement tient encore le verrou), `frais` (un
     essai de moins de 10 min) ou `cache-illisible` (rien n'est écrit).
     """
@@ -276,7 +275,7 @@ def rafraichir_source(source: str, appeler: Callable[[], tuple[str, str | None, 
             try:
                 etat, detail, donnees = appeler()
             except Exception as exc:  # noqa: BLE001
-                # Tour 1, M2 : une `ValueError` (clé finie par un retour chariot), une `RecursionError`
+                # Une `ValueError` (clé finie par un retour chariot), une `RecursionError`
                 # (JSON très imbriqué)... Jamais le message (la clé a pu y passer), et
                 # `essai` s'écrit toujours : sinon chaque affichage relancerait un processus.
                 etat, detail, donnees = "panne", type(exc).__name__, None
@@ -299,12 +298,12 @@ def _lancer(script: Path | None = None, source: str = SOURCE,
     """Lance `rafraichir` dans un processus détaché, sans l'attendre.
 
     Sans lancer, si `source` a déjà été lancée il y a moins de `LANCEMENT_MIN` (M1) : rend True si ce
-    lancement est en route, False s'il avait échoué (T2-1). Le marqueur `lance-<source>` s'écrit
+    lancement est en route, False s'il avait échoué. Le marqueur `lance-<source>` s'écrit
     juste avant le lancement ; un lancement raté y ajoute « echec ». Rend False aussi à un échec.
 
     `script` : le module à lancer (par défaut celui-ci ; `bord_github.py` pour GitHub).
 
-    Ses sorties vont dans `distant.log`, en ajout (tour 1, M1 : sinon une erreur
+    Ses sorties vont dans `distant.log`, en ajout (sinon une erreur
     imprévue ne se voyait nulle part). Il ne reçoit la clé que par l'environnement,
     et `rafraichir` ne laisse sortir aucun message d'exception : la clé n'y entre pas.
     Au-delà de 200 Ko, le journal repart de zéro.

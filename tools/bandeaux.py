@@ -199,7 +199,7 @@ def lire_fichier(donnees: Any) -> dict | None:
     Trois formes : `{"v": 1, "etat": "lu", "bandeaux": [{debut, fin, titre, acces}]}`,
     `{"v": 1, "etat": "sans", "raison": …}` et `{"v": 1, "etat": "a-reprendre", "essais": n, "raison": …}`.
     `None` veut dire « hors forme » : l'appelant le dit au journal avec le fichier et la raison (F4). L'étape
-    `lire-bandeaux` le relit comme un fichier absent et l'extraction l'attend (F-5) ; les lecteurs (relecture, banc)
+    `lire-bandeaux` le relit comme un fichier absent et l'extraction l'attend ; les lecteurs (relecture, banc)
     le lisent comme sans bandeaux ; un défaut muet laisserait croire qu'il n'y a pas de bandeau."""
     if not isinstance(donnees, dict) or type(donnees.get("v")) is not int or donnees["v"] != 1:
         return None

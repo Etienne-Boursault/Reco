@@ -1,4 +1,4 @@
-"""Tests du résumé que `verifier_liens.py` écrit pour le tableau de bord (tranche 3c).
+"""Tests du résumé que `verifier_liens.py` écrit pour le tableau de bord.
 
 Décision : tableau de bord, R2 B du 27/11/2026 ; TB-1 C du 28/11/2026. Le résumé vit sous
 `RECO_BORD_DIR` (un dossier temporaire ici) : aucun test n'écrit dans `tools/output/`.

@@ -1,15 +1,14 @@
 """review_routes_bord.py — les routes du tableau de bord d'admin de Reco V1.
 
-Décision : tableau de bord, R2 B du 27/11/2026 ; TB-1 C du 28/11/2026 (plan
-`pr-tableau-de-bord.md`, § 1, § 5 et § 6, tranche 1e). Sur le modèle de
+Décision : tableau de bord, R2 B du 27/11/2026 ; TB-1 C du 28/11/2026. Sur le modèle de
 `review_routes_table` : `BordRoutesMixin` porte les handlers,
 `review_routes.Handler` en hérite et garde le dispatch.
 
 - `GET  /bord`          — la page (`bord_rendu.rendre_bord`), avec le message
   d'une redirection (`?flash=…&kind=…`) ; l'audience vient du cache de
-  `bord_distant.lire()` (tranche 2c), jamais d'un appel réseau pendant le rendu ; de
-  même GitHub (`bord_github.lire()`) ; coûts, modèles et image par `bord_systeme.lire()`
-  (tranche 3d-1) ; sorties, graphies et liens morts par `bord_contenu.lire()` (3d-2) ;
+  `bord_distant.lire()`, jamais d'un appel réseau pendant le rendu ; de
+  même GitHub (`bord_github.lire()`) ; coûts, modèles et image par `bord_systeme.lire()` ;
+   sorties, graphies et liens morts par `bord_contenu.lire()` ;
 - `POST /bord/reseau`   — coche ou décoche une case des réseaux
   (`bord_reseaux.cocher`) ; JSON `{kind, message}` pour le script de la page,
   sinon une redirection 303 vers `/bord` ;
@@ -71,7 +70,7 @@ class BordRoutesMixin:
         kind = qs.get("kind", [""])[0]
         source, episodes, groups = review_render._load_groups(self.source_id)
         etat = review_render_page._pipeline_state(self.source_id)
-        # Revue globale, E1 : la publication regarde 10 épisodes, les cases les 3 derniers.
+        # La publication regarde 10 épisodes, les cases les 3 derniers.
         publies = bord_reseaux.episodes_recents(
             self.source_id, etat, episodes, bord_reseaux.N_PUBLICATION)
         recents = None if publies is None else publies[:bord_reseaux.N_RECENTS]

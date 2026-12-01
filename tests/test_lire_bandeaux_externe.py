@@ -2,7 +2,7 @@
 
 Ni réseau ni binaire : la bibliothèque yt-dlp, `subprocess.Popen` et `subprocess.run` sont remplacés par des
 doublures. Les erreurs de yt-dlp sont les vraies (`yt_dlp.utils.DownloadError`), avec les messages que YouTube
-donne (PR-BANDEAUX, B2 ; D5 : un refus définitif écrit `sans`, tout le reste est passager).
+donne (D5 : un refus définitif écrit `sans`, tout le reste est passager).
 """
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ NOIR = bytes(OCTETS)
 EN_TETE = f"P5\n{lb.LARGEUR} {lb.HAUTEUR}\n255\n".encode()
 # Le gris vient de ffmpeg, sous l'image en couleur, chaque valeur répétée trois fois (R = V = B). Les valeurs
 # sont choisies loin de la luminance de l'image du haut (le rose donnerait 100) : un gris recalculé depuis la
-# couleur ne passerait pas (après fusion de PR-BANDEAUX : S6-E10 lisait 22 bandeaux sur 29).
+# couleur ne passerait pas (S6-E10 lisait 22 bandeaux sur 29).
 GRIS_ROSE, GRIS_NOIR = 123, 7
 
 
@@ -94,7 +94,7 @@ def _video(format_id: str, hauteur: int, codec: str, plage: str | None = "SDR") 
     ([_video("395", 480, "av01.0.04M.08"), _video("136", 720, "avc1.4d401f")], "136"),
     # Ni AV1 en 720p ni H.264 : tout format en 720p au plus.
     ([_video("244", 480, "vp9"), _video("247", 720, "vp9")], "247"),
-    # Ménage de PR-BANDEAUX : l'AV1 en 720p n'existe qu'en HDR (plus pâle une fois décodé) : le H.264 en 720p SDR passe avant.
+    # L'AV1 en 720p n'existe qu'en HDR (plus pâle une fois décodé) : le H.264 en 720p SDR passe avant.
     ([_video("136", 720, "avc1.4d401f"), _video("698", 720, "av01.0.08M.10", "HDR10")], "136"),
     # Un format qui ne dit pas sa plage passe comme le SDR (la forme `=?`).
     ([_video("136", 720, "avc1.4d401f"), _video("398", 720, "av01.0.05M.08", None)], "398"),
@@ -134,7 +134,7 @@ def test_un_refus_definitif_de_yt_dlp_est_definitif(ydl, tmp_path, message):
     "ERROR: unable to download video data: HTTP Error 429: Too Many Requests",
     "ERROR: [youtube] abc: Unable to download webpage: <urlopen error timed out>",
     "ERROR: quelque chose que personne n'a prévu",
-    # M1 (tour 1) : YouTube limite le débit de la session avec ces mots, « Video unavailable » compris : passager.
+    # YouTube limite le débit de la session avec ces mots, « Video unavailable » compris : passager.
     "ERROR: [youtube] abc: Video unavailable. This content isn't available, try again later.",
     ("ERROR: [youtube] abc: Video unavailable. This content isn't available, try again later. "
      "The current session has been rate-limited by YouTube for up to an hour."),

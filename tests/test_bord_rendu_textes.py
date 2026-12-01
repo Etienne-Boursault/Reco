@@ -1,6 +1,6 @@
-"""Tests des textes du tableau de bord (revue globale, tranche B2).
+"""Tests des textes du tableau de bord.
 
-Décision : tableau de bord, R2 B du 27/11/2026 ; revue globale du 28/11/2026. Chaque test
+Décision : tableau de bord, R2 B du 27/11/2026. Chaque test
 vient d'un défaut de libellé vu sur la page : accord, « 1er », durées en jours, jour des
 passages, majuscule d'un réseau, bouton d'une PR qui n'existe pas encore.
 
@@ -115,7 +115,7 @@ def test_un_passage_d_hier_porte_son_jour_et_celui_d_aujourd_hui_non():
 
 
 def test_au_dela_de_6_jours_un_passage_porte_sa_date_et_non_son_nom_de_jour():
-    """Tour 2, T2-6 : « dim. » seul serait ambigu entre deux dimanches."""
+    """« dim. » seul serait ambigu entre deux dimanches."""
     contenu = bb.bloc_chaine(_chaine("2026-11-22T10:00:00+00:00", "2026-11-01T10:05:00+00:00"),
                              MAINTENANT)
     assert _textes_passages(contenu) == ["22/11 10 h 00", "01/11 10 h 05"]

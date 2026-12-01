@@ -1,8 +1,6 @@
 """bord_systeme.py — coûts, modèles et image de la chaîne pour le tableau de bord.
 
-Décision : tableau de bord, R2 B du 27/11/2026 ; TB-1 C du 28/11/2026 (plan
-`pr-tableau-de-bord.md`, § 2 lignes « Coûts », « Modèles » et « Santé : image », tranche 3b,
-relecture R20 : « inconnu » au lieu de 0 $).
+Décision : tableau de bord, R2 B du 27/11/2026 ; TB-1 C du 28/11/2026 (« inconnu » au lieu de 0 $).
 
 Tout se lit sur le disque local, sans réseau : la base de télémétrie (en `mode=ro`, jamais créée),
 le `compose.yml` du clone et l'environnement du processus. Le serveur de relecture n'a qu'un fil :

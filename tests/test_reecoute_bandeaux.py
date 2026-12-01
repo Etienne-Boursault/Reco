@@ -294,7 +294,7 @@ def test_entre_deux_morceaux_communs_le_plus_long_l_emporte(depot):
     assert resultats[0].refusees == [("Folamour", "une autre reco ressemble davantage")]
 
 
-# ===== la citation nomme l'œuvre (revue du tour 1, T1-2) ========================
+# ===== la citation nomme l'œuvre ========================
 def test_une_citation_qui_ne_nomme_pas_l_oeuvre_ne_cree_pas_de_carte(depot, caplog):
     """Le bandeau est « DOCTEUR FOLAMOUR 7 », le modèle recopie le titre de l'écran et cite une phrase sur Rumours."""
     _bandeaux(FOLAMOUR)
@@ -350,7 +350,7 @@ def test_l_indication_dit_que_la_citation_est_la_phrase_ou_l_oeuvre_est_nommee()
     assert "La citation est la phrase où l'œuvre est nommée." in ce.INDICATION_REECOUTE
 
 
-# ===== la citation se cherche dans toutes les fenêtres de l'appel (T1-14, T1-11) ===
+# ===== la citation se cherche dans toutes les fenêtres de l'appel ===
 def _lignes_de(debut: int, fin: int, pas: int = 10, **speciales: str) -> str:
     return "".join(f"[{s // 3600:02d}:{s % 3600 // 60:02d}:{s % 60:02d}] {speciales.get(str(s), f'ligne {s}')}\n"
                    for s in range(debut, fin, pas))

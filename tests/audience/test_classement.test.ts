@@ -115,7 +115,7 @@ describe('le signal ne confirme qu’avec sa page (R-5)', () => {
   });
 });
 
-describe('les lignes d’avant la tranche A (sans champ hebergeur) : ancien tri', () => {
+describe('les lignes d’avant le champ hebergeur : ancien tri', () => {
   it('un humain d’avant reste compté, jamais confirmé ni hébergeur', () => {
     const ancienne = visite();
     delete (ancienne as { hebergeur?: boolean }).hebergeur;

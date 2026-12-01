@@ -1,6 +1,6 @@
-"""Tests de la saisie de la date de sortie annoncée (R4 B, 27/11/2026, tranche B).
+"""Tests de la saisie de la date de sortie annoncée (R4 B, 27/11/2026).
 
-Plan : `_shared/docs/reco-v1/plans/pr-sorties-annoncees.md`, § 2. Le suivi par git est éprouvé
+Le suivi par git est éprouvé
 avec le vrai git, sur un dépôt temporaire ; l'horloge est toujours injectée.
 """
 from __future__ import annotations

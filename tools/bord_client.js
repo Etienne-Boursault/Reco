@@ -2,7 +2,7 @@
  * bord_client.js — le script de `/bord`, le tableau de bord d'admin de Reco V1.
  *
  * Décision : tableau de bord, R2 B du 27/11/2026 ; TB-1 C du 28/11/2026, vue
- * 39 pouces par défaut (plan `pr-tableau-de-bord.md`, § 5, tranche 1d-2).
+ * 39 pouces par défaut.
  *
  * Recopié en ligne dans la page par `bord_rendu.py` (la CSP n'admet que du
  * script en ligne). Sans lui, tout marche encore : la vue suit la largeur, et
@@ -15,7 +15,7 @@
  *   la case change sans recharger. Si `fetch` est rejeté (panne réseau), le
  *   formulaire repart à l'ancienne : sans risque, `fait` porte la valeur
  *   voulue, pas une bascule. Une réponse qui n'est pas du JSON (403, 413)
- *   laisse la case telle quelle et affiche une erreur (tour 1, F4).
+ *   laisse la case telle quelle et affiche une erreur.
  */
 (() => {
   const racine = document.documentElement;
@@ -56,7 +56,7 @@
     b.setAttribute('data-fait', fait ? '1' : '0');
     b.textContent = fait ? '✓' : 'À faire';
     const action = fait ? 'décocher' : 'marquer comme fait';
-    // Le nom vient de `data-nom` (tour 1, F5) : pas de regex sur l'ancien libellé.
+    // Le nom vient de `data-nom` : pas de regex sur l'ancien libellé.
     b.setAttribute('aria-label', b.getAttribute('data-nom') + ' : ' + action);
     if (fait) {
       const d = new Date();
@@ -80,7 +80,7 @@
         body: new URLSearchParams(new FormData(form)),
       });
     } catch (e) {
-      // Seule une panne du réseau relance le formulaire classique (tour 1, F4).
+      // Seule une panne du réseau relance le formulaire classique.
       console.warn('bord : envoi de la case en direct impossible, envoi classique', e);
       form.submit();
       b.disabled = false;

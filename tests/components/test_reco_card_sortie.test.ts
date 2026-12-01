@@ -1,5 +1,5 @@
 /**
- * RecoCard — la mention « Sortie annoncée le … » (R4 B, 27/11/2026, tranche F).
+ * RecoCard — la mention « Sortie annoncée le … » (R4 B, 27/11/2026).
  *
  * Les dates sont très lointaines (2099) ou très anciennes (2001) : le test ne
  * vire pas au rouge avec le temps.

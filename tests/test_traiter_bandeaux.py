@@ -1,4 +1,4 @@
-"""Tests de `tools/bandeaux_v1.py` — l'interrupteur, la sonde et l'attente bornée de `a_extraire` (tranche B3a).
+"""Tests de `tools/bandeaux_v1.py` — l'interrupteur, la sonde et l'attente bornée de `a_extraire`.
 
 Demande d'Étienne du 1/12/2026 (« Tu peux ajouter la lecture des bandeaux à la v1 aussi ? »), consigne : « j'ai toujours
 vu les bandeaux comme un complément pas comme un remplacement ». Une ligne de la table d'états par cas, attendus écrits
@@ -197,7 +197,7 @@ def test_a_extraire_n_attend_plus_une_transcription_de_plus_de_30_min(contenu, m
 
 # ===== la sonde et les étapes ===============================================
 def test_sonde_interrupteur_coupe_repond_3_meme_avec_un_episode_a_lire(contenu, monkeypatch):
-    """T1-3 : « rien à lire » est 3, un code que `docker compose run` ne rend pas (il rend 1 quand le démon ne répond pas)."""
+    """« rien à lire » est 3, un code que `docker compose run` ne rend pas (il rend 1 quand le démon ne répond pas)."""
     monkeypatch.delenv("RECO_BANDEAUX", raising=False)
     _transcrit(contenu)
 
@@ -205,7 +205,7 @@ def test_sonde_interrupteur_coupe_repond_3_meme_avec_un_episode_a_lire(contenu, 
 
 
 def test_sonde_interrupteur_coupe_ne_lit_pas_les_fiches_d_episode(contenu, monkeypatch):
-    """T1-4 : une fiche illisible ne fait pas rendre 2 à la sonde d'une fonction éteinte."""
+    """Une fiche illisible ne fait pas rendre 2 à la sonde d'une fonction éteinte."""
     monkeypatch.delenv("RECO_BANDEAUX", raising=False)
     _episode(contenu, "yt-a").write_text("{pas du json", encoding="utf-8")
 
@@ -317,7 +317,7 @@ def test_remede_guid_relit_un_episode_deja_extrait_dont_le_fichier_a_ete_efface(
 
 
 def test_etape_ne_reecrit_pas_l_etat_de_la_chaine_qu_un_passage_a_change_pendant_la_lecture(contenu, monkeypatch):
-    """T1-1 : la lecture manuelle dure des minutes sans verrou ; elle ne touche pas à l'état, donc ne le sauve pas."""
+    """La lecture manuelle dure des minutes sans verrou ; elle ne touche pas à l'état, donc ne le sauve pas."""
     monkeypatch.setenv("RECO_BANDEAUX", "1")
     _transcrit(contenu)
     appels: list = []
@@ -339,7 +339,7 @@ def test_etape_ne_reecrit_pas_l_etat_de_la_chaine_qu_un_passage_a_change_pendant
 
 
 def test_une_a_la_fois_la_transcription_la_plus_ancienne_est_lue_d_abord(contenu, monkeypatch):
-    """T1-5 : au-delà de 30 min la transcription part sans bandeaux ; l'épisode le plus proche de la borne passe avant
+    """Au-delà de 30 min la transcription part sans bandeaux ; l'épisode le plus proche de la borne passe avant
     celui qui a le moins d'échecs, et avant l'ordre des noms de fichier."""
     monkeypatch.setenv("RECO_BANDEAUX", "1")
     monkeypatch.setattr(bv, "_maintenant", lambda: T0 + timedelta(minutes=20))

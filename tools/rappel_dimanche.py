@@ -1,7 +1,6 @@
 """rappel_dimanche.py — le message Matrix du dimanche soir : ce qu'il reste à faire.
 
-Décision : tableau de bord, R2 B du 27/11/2026 ; TB-1 C et TB-2 B du 28/11/2026 (plan
-`pr-tableau-de-bord.md`, § 7 ; PR 4). Appelé par `deploy/venus/tick.sh`
+Décision : tableau de bord, R2 B du 27/11/2026 ; TB-1 C et TB-2 B du 28/11/2026. Appelé par `deploy/venus/tick.sh`
 (`python rappel_dimanche.py --notifier matrix`) le dimanche à partir de 20 h ; le script
 revérifie lui-même le jour et l'heure (Paris), et reste inerte sans `RECO_RAPPEL_DIMANCHE=1`.
 
@@ -14,10 +13,10 @@ revérifie lui-même le jour et l'heure (Paris), et reste inerte sans `RECO_RAPP
   envoyée. Un état illisible n'envoie rien, n'écrit rien et sort en erreur. Rien à dire, ou
   un envoi raté : la semaine n'est pas marquée, le passage suivant revérifie.
 - Des lignes « inconnu » seules partent quand même, sous une autre forme (« Rien de sûr cette
-  semaine : … ») : se taire se lirait « rien à faire » (revue de la PR 4, M1). Seule une
+  semaine : … ») : se taire se lirait « rien à faire ». Seule une
   liste vide reste silencieuse.
 - `--apercu` affiche le texte à partir du cache, sans appel réseau, sans envoi ni écriture
-  (ni de l'état, ni du cache : revue de la PR 4, F1), et ignore le jour, l'heure et
+  (ni de l'état, ni du cache), et ignore le jour, l'heure et
   l'interrupteur.
 - L'envoi passe par le `MatrixSender` de la chaîne (`poll_rss._build_sender`) et non par
   `build_notify`, qui avale l'échec d'un envoi ; non configuré, il compte comme raté.
@@ -87,7 +86,7 @@ def _lignes(source_id: str, fuseau) -> tuple[list[str], int]:
     """
     _, episodes, groups = review_render._load_groups(source_id)
     etat = review_render_page._pipeline_state(source_id)
-    # Revue globale, E1 : la publication regarde 10 épisodes, les cases les 3 derniers.
+    # La publication regarde 10 épisodes, les cases les 3 derniers.
     publies = bord_reseaux.episodes_recents(source_id, etat, episodes, bord_reseaux.N_PUBLICATION)
     recents = None if publies is None else publies[:bord_reseaux.N_RECENTS]
     try:

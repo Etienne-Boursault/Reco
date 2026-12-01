@@ -150,7 +150,7 @@ def _appeler(client: Any, source_id: str, source: dict, episode: dict, extrait: 
 
     def essayer(m: str) -> list[dict[str, Any]]:
         champs = _mesures.champs_etape(provider, m, "sync")
-        # l'indication est hors des gabarits de l'extraction : son texte entre dans l'empreinte de l'étape (T1-15)
+        # l'indication est hors des gabarits de l'extraction : son texte entre dans l'empreinte de l'étape
         empreinte = telemetry.llm.prompt_sha256(SYSTEM_PROMPT, USER_TEMPLATE, INDICATION_REECOUTE)
         champs = {**champs, "prompt_sha256": empreinte, "config": {**champs["config"], "prompt_sha256": empreinte}}
         with telemetry.stage("banner_relisten", source_id=source_id, command="reecoute_bandeaux",

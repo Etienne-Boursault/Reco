@@ -1,6 +1,6 @@
 """Tests de `tools/branche_de_contenu.py` : une branche de contenu sans toucher au clone vivant.
 
-R4 B, 27/11/2026 (PR « sorties annoncées », tranche C). Le git est RÉEL : un dépôt
+R4 B, 27/11/2026 (PR « sorties annoncées »). Le git est RÉEL : un dépôt
 temporaire, son `origin` nu, une vraie poussée. Aucun test ne touche au dépôt Reco ni
 au réseau : l'ouverture de PR passe par un poseur injecté.
 

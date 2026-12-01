@@ -1,7 +1,6 @@
-"""Tests de `tools/bord_systeme.py` : coûts, modèles et image du tableau de bord (tranche 3b).
+"""Tests de `tools/bord_systeme.py` : coûts, modèles et image du tableau de bord.
 
-Décision : tableau de bord, R2 B du 27/11/2026 ; TB-1 C du 28/11/2026 (relecture du plan R20 :
-« inconnu » au lieu de 0 $). La base de test a le vrai schéma de la télémétrie (`MIGRATIONS`),
+Décision : tableau de bord, R2 B du 27/11/2026 ; TB-1 C du 28/11/2026 (« inconnu » au lieu de 0 $). La base de test a le vrai schéma de la télémétrie (`MIGRATIONS`),
 dans un dossier temporaire ; aucun réseau. Un champ illisible se dit « inconnu » (`None`), les
 autres restent lus.
 """

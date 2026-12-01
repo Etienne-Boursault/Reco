@@ -111,7 +111,7 @@ describe('ce qui compte comme une visite', () => {
     expect(a.provenances).toEqual([{ cle: 'unebonnereco.fr', n: 1 }]);
   });
 
-  it('garde 12 pages et 12 provenances, mais dit combien il y en avait avant la coupe (tableau de bord, revue globale, M4)', () => {
+  it('garde 12 pages et 12 provenances, mais dit combien il y en avait avant la coupe (tableau de bord)', () => {
     // Sans ce total, la page du bord disait « + 7 autres » pour 40 pages vues.
     ecrire('audience', '2026-08-25', Array.from({ length: 40 }, (_, i) =>
       visite({ chemin: `/un-bon-moment/page-${i}`, provenance: `site-${i % 15}.test` })));
@@ -123,7 +123,7 @@ describe('ce qui compte comme une visite', () => {
   });
 });
 
-// ===== Le tri en trois colonnes (AU-1 A, tranche B3) =======================
+// ===== Le tri en trois colonnes (AU-1 A) =======================
 describe('signaux « page vue » et tri en trois colonnes', () => {
   const NOW = new Date('2026-11-30T12:00:00Z');
   const lireTrois = () => agreger({ racine, sourceId: SOURCE, nbJours: 30, aujourdhui: NOW });
@@ -202,7 +202,7 @@ describe('signaux « page vue » et tri en trois colonnes', () => {
   });
 });
 
-// ===== Revenants et chemin (AU-2 B, tranche D2) ============================
+// ===== Revenants et chemin (AU-2 B) ============================
 describe('parcours : revenants et chemin épisode → fiche → clic', () => {
   const NOW = new Date('2026-11-30T12:00:00Z');
   const JOUR = '2026-11-28';

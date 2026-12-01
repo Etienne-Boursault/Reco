@@ -1,7 +1,6 @@
 """Tests de `tools/bord_rendu_systeme.py` : « Santé et versions » et « Coûts et modèles ».
 
-Décision : tableau de bord, R2 B du 27/11/2026 ; TB-1 C du 28/11/2026 (plan
-`pr-tableau-de-bord.md`, § 6, § 9 et § 14, tranche 3d-1).
+Décision : tableau de bord, R2 B du 27/11/2026 ; TB-1 C du 28/11/2026.
 
 Le rendu est pur : chaque test lui donne l'état de `bord_github.lire()` et de
 `bord_systeme.lire()` en dictionnaires (formes des notes 3a et 3b du journal),
@@ -106,7 +105,7 @@ def test_des_donnees_gardees_apres_une_panne_restent_avec_leur_age():
 
 
 def test_des_donnees_trop_vieilles_ne_sont_plus_dites_a_jour():
-    """Tour 1, F9 : au-delà de 2 fois la fraîcheur de la source, « Périmé », pas « À jour »."""
+    """Au-delà de 2 fois la fraîcheur de la source, « Périmé », pas « À jour »."""
     limite = int(2 * bord_distant.FRAICHEUR.total_seconds())
     assert "À jour · lu il y a 20 min" in brs.bloc_sante(_github(age=limite), _systeme())
     bloc = brs.bloc_sante(_github(age=limite + 1), _systeme())
@@ -115,7 +114,7 @@ def test_des_donnees_trop_vieilles_ne_sont_plus_dites_a_jour():
 
 
 def test_une_panne_de_la_ci_ou_du_deploiement_est_dite_et_echappee():
-    """Tour 1, lot A : `pannes` dit pourquoi un bloc est inconnu."""
+    """`pannes` dit pourquoi un bloc est inconnu."""
     donnees = {"ci": None, "deploiement": None, "jeton": None,
                "pannes": {"ci": {"etat": "panne", "detail": "HTTP 500"},
                           "deploiement": {"etat": "limite", "detail": CHARGE}}}

@@ -1,6 +1,5 @@
 """Tests des routes du tableau de bord : `GET /bord`, `POST /bord/reseau`,
-`GET /polices/…` (tableau de bord, R2 B du 27/11/2026 ; TB-1 C du 28/11/2026 ;
-plan `pr-tableau-de-bord.md`, tranche 1e).
+`GET /polices/…` (tableau de bord, R2 B du 27/11/2026 ; TB-1 C du 28/11/2026).
 
 La requête brute passe par le vrai `handle_one_request` du `Handler` de la
 relecture (sans socket), comme dans `test_review_hotes.py` : la garde des
@@ -153,7 +152,7 @@ def test_get_bord_lit_l_audience_et_compte_les_signalements(corpus, monkeypatch)
 ])
 def test_get_bord_une_forme_inattendue_de_signalements_reste_inconnue(corpus, monkeypatch,
                                                                        signalements):
-    """Tour 1, M3 : un site qui répond de travers ne fait pas tomber `/bord` en 500."""
+    """Un site qui répond de travers ne fait pas tomber `/bord` en 500."""
     from datetime import UTC, datetime
 
     monkeypatch.setenv("RECO_AUDIENCE_KEY", "fausse-cle-audience-123")
@@ -213,7 +212,7 @@ def test_get_bord_lit_le_contenu_une_seule_fois_et_remplit_les_lignes_d_a_faire(
 
 
 def test_get_bord_passe_les_prs_fusionnees_a_la_chaine_et_a_la_publication(monkeypatch):
-    """Tour 1, M2 : une seule lecture de GitHub, partagée par la chaîne et « À faire d'abord »."""
+    """Une seule lecture de GitHub, partagée par la chaîne et « À faire d'abord »."""
     vus = []
     original = bord_chaine.etat_chaine
     monkeypatch.setattr(bord_chaine, "etat_chaine",
@@ -239,7 +238,7 @@ def test_get_bord_passe_les_prs_fusionnees_a_la_chaine_et_a_la_publication(monke
 
 def test_get_bord_une_panne_des_pr_fermees_ne_fait_pas_perdre_la_publication_a_la_chaine(
         monkeypatch):
-    """Tour 2, T2-3 : « À faire » dit « inconnu » (D4), mais la chaîne garde la fusion connue."""
+    """« À faire » dit « inconnu » (D4), mais la chaîne garde la fusion connue."""
     vus = []
     original = bord_chaine.etat_chaine
     monkeypatch.setattr(bord_chaine, "etat_chaine",
@@ -260,7 +259,7 @@ def test_get_bord_une_panne_des_pr_fermees_ne_fait_pas_perdre_la_publication_a_l
 
 def test_get_bord_verifie_la_publication_sur_dix_episodes_et_les_cases_sur_trois(
         corpus, monkeypatch):
-    """Revue globale, E1 : la chaîne ne crée pas de PR ; un épisode non fusionné au-delà des 3
+    """La chaîne ne crée pas de PR ; un épisode non fusionné au-delà des 3
     derniers reste signalé, et les publiés plus anciens que la fenêtre sont comptés."""
     chemin = corpus / "output_dir" / "pipeline" / f"{SOURCE}.json"
     chemin.write_text(json.dumps({"published": ["old-1", "old-2", *[f"x{i}" for i in range(10)]]}),
@@ -332,7 +331,7 @@ def test_get_bord_sans_etat_de_chaine(corpus):
 
 @pytest.mark.parametrize("contenu", ["[]", '["published"]', '"texte"', "3"])
 def test_get_bord_etat_de_chaine_qui_n_est_pas_un_objet(corpus, contenu):
-    # Tour 1, F1 : un JSON valide mais pas un objet ne fait pas tomber la connexion.
+    # Un JSON valide mais pas un objet ne fait pas tomber la connexion.
     (corpus / "output_dir" / "pipeline" / f"{SOURCE}.json").write_text(contenu, encoding="utf-8")
     code, _, corps = _requete("GET", "/bord")
     assert code == 200

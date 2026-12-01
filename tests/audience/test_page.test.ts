@@ -314,7 +314,7 @@ describe('graphes par jour', () => {
   });
 });
 
-// ===== Le tri en trois colonnes (AU-1 A / AU-2 B, tranche E1) ==============
+// ===== Le tri en trois colonnes (AU-1 A / AU-2 B) ==============
 describe('tri en trois colonnes', () => {
   const jourRel = (n: number) =>
     new Date(Date.now() - n * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);

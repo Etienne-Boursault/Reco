@@ -271,14 +271,14 @@ page se recharge toute seule toutes les 5 minutes.
   gardées). Les étapes suivies sont l'extraction, la recherche de liens, la finalisation, la
   publication, le commentaire YouTube et le message du dimanche ; la détection et la
   transcription n'y sont pas (elles tournent à chaque passage), ni la relance des sorties
-  annoncées (`sorties_annoncees.py` n'appelle pas `lance`, revue globale, tour 2, T2-7), donc un passage qui n'a fait
+  annoncées (`sorties_annoncees.py` n'appelle pas `lance`), donc un passage qui n'a fait
   qu'elles s'affiche « aucune étape suivie » (et non « rien de neuf », faux pour une
-  transcription de 45 min : revue globale, M5). Une écriture ratée est journalisée et n'arrête pas la chaîne. L'en-tête dit « en
+  transcription de 45 min). Une écriture ratée est journalisée et n'arrête pas la chaîne. L'en-tête dit « en
   retard » au-delà de 2 h 30 sans passage terminé, le seuil de Kuma. Comme `tick.sh` ne note un
   passage qu'à sa fin, il écrit le début du passage dans `tools/output/bord/en-cours` dès qu'il
   tient le verrou, et l'efface en notant la fin : tant que le fichier est plus récent que le
-  dernier passage noté, l'en-tête dit « passage en cours depuis … » au lieu de « en retard »
-  (tour 1, F8, 28/11/2026). Au-delà de 2 h 30, le passage est dit « bloqué » ; un fichier resté
+  dernier passage noté, l'en-tête dit « passage en cours depuis … » au lieu de « en retard ».
+  Au-delà de 2 h 30, le passage est dit « bloqué » ; un fichier resté
   après une note ratée finit de même par le dire. Les échecs du dernier passage terminé
   passent avant.
 - **Réseaux** : une case par réseau (Instagram, Threads, Spotify, Deezer, SensCritique,
@@ -286,7 +286,7 @@ page se recharge toute seule toutes les 5 minutes.
   recharger la page ; sans script, le formulaire part et la page revient avec un message. Les
   cases vivent dans `tools/output/bord/reseaux.json`. Un fichier abîmé n'est jamais réécrit :
   la page le signale, et aucune case ne s'enregistre tant qu'il n'est pas réparé ou retiré.
-- **Audience** (tranche 2c, 28/11/2026), la colonne la plus large : confirmés, incertains et
+- **Audience** (28/11/2026), la colonne la plus large : confirmés, incertains et
   robots en visiteurs-jours sur 7 jours en grand, ceux de 30 jours en dessous ; 7 barres
   empilées (un jour sans fichier de mesure est « pas de mesure », jamais zéro), doublées d'un
   tableau pour le lecteur d'écran ; les 5 premières pages et provenances, en texte seul ; les
@@ -304,7 +304,7 @@ page se recharge toute seule toutes les 5 minutes.
   Le site n'envoie que ces 5 et le nombre total en attente (`total`) : « + N autres » et la
   ligne de « À faire » comptent d'après ce total, ou d'après la liste pour un cache qui n'a pas
   ce champ. Comme l'audience, la carte dit « Périmé » au-delà de 20 minutes de données.
-- **Sorties à venir**, dans la colonne des réseaux (tranche 3d-2, 28/11/2026) : titre, date et
+- **Sorties à venir**, dans la colonne des réseaux (28/11/2026) : titre, date et
   jours restants des recos validées qui sortent dans les 30 jours ; jusqu'à 30 jours après la
   date : « déjà sortie, en relance », « déjà sortie, pas de relance » ou « déjà sortie, relance :
   inconnu », selon ce que dit le registre des relances.

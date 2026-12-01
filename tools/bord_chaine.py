@@ -5,7 +5,7 @@ Décision : tableau de bord, R2 B du 27/11/2026 et TB-1 C du 28/11/2026.
 
 Rend, sans rien écrire :
   - l'épisode en cours : le plus récent des épisodes `yt-…` pas encore publiés
-    et plus récent que le dernier publié (tour 1, M2) ; à défaut, le dernier
+    et plus récent que le dernier publié ; à défaut, le dernier
     publié, par date de fiche (sa fiche peut manquer : la publication la retire
     du clone jusqu'à la fusion de la PR, on n'a alors que son guid) ;
   - ses étapes, chacune avec son état, son heure et la source qui le dit ;
@@ -13,12 +13,11 @@ Rend, sans rien écrire :
   - pour un épisode transcrit qui attend ses bandeaux de l'écran, la cause (« BV1 B », 1/12/2026 ;
     la règle est celle de `bandeaux_v1.attente`, rien n'est écrit) ;
   - les derniers passages de `deploy/venus/tick.sh`, lus dans `passages.jsonl`, et le
-    début du passage qui tourne, lu dans `en-cours` (tour 1, F8 repris, 28/11/2026 :
-    `tick.sh` ne note un passage qu'à sa fin).
+    début du passage qui tourne, lu dans `en-cours` (`tick.sh` ne note un passage qu'à sa fin).
 
 Relecture du plan, R7 (28/11/2026) : l'étape `detecter` n'est pas mesurée, donc
 « Détecté » n'a jamais d'heure ; « Publié » vient de `published`, puis de la PR fusionnée
-(`merged_at`, tour 1 de la PR 3, M2) : la route passe `fusionnees` (`{branche: date}`, lue une
+(`merged_at`) : la route passe `fusionnees` (`{branche: date}`, lue une
 seule fois dans `bord_github`), et un épisode dont la branche `contenu/<slug>` y figure est
 publié à la date de fusion, même si l'état de la chaîne ou le clone ne le disent pas. Une
 donnée absente donne « inconnu », jamais
@@ -75,7 +74,7 @@ def _episodes_yt(source_id: str) -> tuple[list[dict[str, Any]], int]:
             continue
         if isinstance(episode, dict) and str(episode.get("guid", "")).startswith("yt-"):
             out.append(episode)
-        else:  # tour 2, T2-5 : un fichier `yt-*` qui n'est pas une fiche d'épisode YouTube se compte
+        else:  # un fichier `yt-*` qui n'est pas une fiche d'épisode YouTube se compte
             common.log.warning("bord_chaine : fiche d'épisode mal formée (%s)", path)
             illisibles += 1
     return out, illisibles
@@ -94,7 +93,7 @@ def _episode_en_cours(episodes: list[dict[str, Any]], etat: dict[str, Any] | Non
     def date(e: dict[str, Any]) -> str:
         return str(e.get("date") or "")
 
-    # Tour 1, M2 : n'est « en cours » qu'un épisode plus récent que le dernier
+    # N'est « en cours » qu'un épisode plus récent que le dernier
     # publié connu ; un vieil épisode resté hors de `published` n'en est pas un.
     dernier = max((date(fiches[g]) for g in publies if g in fiches), default=None)
     en_cours = sorted((e for e in episodes if e["guid"] not in publies
@@ -158,7 +157,7 @@ def etapes(guid: str, fiche: dict[str, Any] | None, etat: dict[str, Any] | None,
         detecte = _etape("detecte", "Détecté", "fait", None, _ETAT)
         transcription = _etape("transcrit", "Transcrit", "fait", heures.get("transcribe"), _ETAT)
     publie = _selon_etat("publie", "Publié", "published", guid, etat, None)
-    if fusion and publie["etat"] != "fait":  # tour 1, M2 : la PR fusionnée suffit
+    if fusion and publie["etat"] != "fait":  # la PR fusionnée suffit
         publie = _etape("publie", "Publié", "fait", fusion, _PR_FUSIONNEE)
     return [
         detecte,
@@ -229,10 +228,10 @@ def etat_chaine(source_id: str, *, db_path: Path | None = None, nb_passages: int
             attente = bandeaux_v1.attente(source_id, guid)
     signalees = (etat or {}).get("lastErrors")
     # Toutes : l'état est écrit trié par clé, un plafond garderait les premières
-    # par ordre alphabétique et cacherait la dernière (tour 1, M1).
+    # par ordre alphabétique et cacherait la dernière.
     erreurs = [str(m) for m in signalees.values()] if isinstance(signalees, dict) else []
-    # `etat_lu` : l'état a été lu, même sans épisode à montrer (tour 1, F3).
-    # Revue globale, D9 : sans le compte des fiches illisibles, un épisode plus ancien passerait
+    # `etat_lu` : l'état a été lu, même sans épisode à montrer.
+    # Sans le compte des fiches illisibles, un épisode plus ancien passerait
     # pour « l'épisode de la semaine ».
     return {"episode": episode, "etapes": liste, "erreurs": erreurs, "etat_lu": etat is not None,
             "fiches_illisibles": illisibles, "attente_bandeaux": attente,

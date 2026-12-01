@@ -1,6 +1,6 @@
-"""Bloc « Chaîne » du tableau de bord (R2 B du 27/11/2026 et TB-1 C du 28/11/2026 ;
-relecture du plan R7 : « Détecté » sans heure, « Publié » par `published`, sinon
-« inconnu » — jamais « tout va bien » faute de donnée)."""
+"""Bloc « Chaîne » du tableau de bord (R2 B du 27/11/2026 et TB-1 C du 28/11/2026) :
+« Détecté » sans heure, « Publié » par `published`, sinon
+« inconnu » — jamais « tout va bien » faute de donnée."""
 from __future__ import annotations
 
 import json
@@ -67,7 +67,7 @@ def test_l_episode_en_cours_est_le_plus_recent_non_publie(corpus):
 
 
 def test_un_vieil_episode_hors_de_published_n_est_pas_en_cours(corpus):
-    # Tour 1, M2 : seul un épisode plus récent que le dernier publié est « en cours ».
+    # Seul un épisode plus récent que le dernier publié est « en cours ».
     _episode(corpus, "yt-Vieux", "2026-10-01")
     _episode(corpus, "yt-Publie", "2026-11-25")
     _etat(corpus, published=["yt-Publie"])
@@ -169,7 +169,7 @@ MERGE = "2026-11-27T10:00:00Z"
 
 
 def test_une_pr_fusionnee_suffit_a_dire_publie_meme_si_le_clone_n_est_pas_a_jour(corpus):
-    """Tour 1, M2 : `published` ne dit pas la fusion ; `merged_at` de la PR la dit, avec son heure."""
+    """`published` ne dit pas la fusion ; `merged_at` de la PR la dit, avec son heure."""
     _episode(corpus, "yt-DNoUz4FJ_Z8", "2026-11-20")
     _etat(corpus, extracted=["yt-DNoUz4FJ_Z8"])
     sans = bord_chaine.etat_chaine(SOURCE)
@@ -212,13 +212,13 @@ def test_les_erreurs_de_la_chaine_sont_rendues(corpus):
     _episode(corpus, "yt-A", "2026-11-20")
     _etat(corpus, lastErrors={"a": "⚠️ un", "b": "⚠️ deux", "c": "trois",
                               "transcription:yt-A": "⚠️ la transcription a échoué"})
-    # Tour 1, M1 : l'état est écrit trié par clé, un plafond cacherait la dernière.
+    # L'état est écrit trié par clé, un plafond cacherait la dernière.
     assert bord_chaine.etat_chaine(SOURCE)["erreurs"] == [
         "⚠️ un", "⚠️ deux", "trois", "⚠️ la transcription a échoué"]
 
 
 def test_une_fiche_illisible_est_comptee_et_pas_seulement_sautee(corpus):
-    """Revue globale, D9 (F22) : sans ce compte, un épisode plus ancien passe pour « l'épisode de la semaine »."""
+    """F22 : sans ce compte, un épisode plus ancien passe pour « l'épisode de la semaine »."""
     _episode(corpus, "yt-Vieux", "2026-11-01")
     (corpus / "episodes" / SOURCE / "yt-abime.json").write_text("{", encoding="utf-8")
     (corpus / "episodes" / SOURCE / "yt-autre.json").write_bytes(bytes([0xFF, 0xFE]))
@@ -228,7 +228,7 @@ def test_une_fiche_illisible_est_comptee_et_pas_seulement_sautee(corpus):
 
 
 def test_une_fiche_lisible_mais_mal_formee_est_comptee_comme_illisible(corpus):
-    """Tour 2, T2-5 (F22) : un fichier `yt-*` est une fiche d'épisode ; s'il n'en est pas une, il se compte."""
+    """F22 : un fichier `yt-*` est une fiche d'épisode ; s'il n'en est pas une, il se compte."""
     _episode(corpus, "yt-A", "2026-11-20")
     dossier = corpus / "episodes" / SOURCE
     (dossier / "yt-liste.json").write_text("[1, 2]", encoding="utf-8")
@@ -245,7 +245,7 @@ def test_sans_fiche_abimee_le_compte_est_zero(corpus):
 
 
 def test_etat_lu_se_dit_sans_dependre_d_un_episode(corpus):
-    # Tour 1, F3 : sans épisode, un état lu reste lu.
+    # Sans épisode, un état lu reste lu.
     assert bord_chaine.etat_chaine(SOURCE)["etat_lu"] is False
     _etat(corpus)
     etat = bord_chaine.etat_chaine(SOURCE)
@@ -337,7 +337,7 @@ def test_la_base_se_choisit_a_l_appel(corpus):
     assert etapes["transcrit"]["heure"] is None
 
 
-# ---- Les bandeaux de l'écran (« BV1 B », 1/12/2026, tranche B3b) -----------------------------
+# ---- Les bandeaux de l'écran (« BV1 B », 1/12/2026) -----------------------------
 # Un épisode transcrit qui attend ses bandeaux le dit, avec la cause. La règle est celle de
 # `bandeaux_v1` (interrupteur, fichier absent, à reprendre ou abîmé, 30 min au plus) ; le bloc
 # ne l'écrit pas une seconde fois et n'écrit rien (aucun fichier, aucun journal).

@@ -1,4 +1,4 @@
-"""Tests de `tools/bord_contenu.py` : sorties à venir, graphies et liens morts (tranche 3c).
+"""Tests de `tools/bord_contenu.py` : sorties à venir, graphies et liens morts.
 
 Décision : tableau de bord, R2 B du 27/11/2026 ; TB-1 C du 28/11/2026. Tout se passe dans des
 dossiers temporaires : les chemins se résolvent à l'appel (`common.RECOS_DIR`, `common.OUTPUT_DIR`,
@@ -74,7 +74,7 @@ def test_la_liste_est_coupee_par_date_et_dit_son_total(monde):
 
 
 def test_les_sorties_a_venir_passent_avant_les_sorties_passees_meme_apres_la_coupe(monde):
-    """Tour 1, F4 : douze sorties passées ne noient pas les deux à venir ; les passées, récentes d'abord."""
+    """Douze sorties passées ne noient pas les deux à venir ; les passées, récentes d'abord."""
     for k in range(12):
         _reco(monde, f"p{k:02d}", releaseDate=f"2026-11-{k + 1:02d}")
     _reco(monde, "loin", releaseDate="2026-12-20")
@@ -187,7 +187,7 @@ def test_le_resume_des_liens_avec_son_age(monde):
 
 
 def test_l_age_du_rapport_se_compte_en_jours_de_paris(monde, monkeypatch):
-    """Revue globale, D7 : à 23 h 30 UTC il est déjà le lendemain à Paris (fuseau simulé : le
+    """À 23 h 30 UTC il est déjà le lendemain à Paris (fuseau simulé : le
     poste Windows n'a pas `tzdata`, comme dans `test_date_sortie.py`)."""
     monkeypatch.setattr(date_sortie, "ZoneInfo", lambda _nom: timezone(timedelta(hours=1)))
     _liens(monde, RESUME)

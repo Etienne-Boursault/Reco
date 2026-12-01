@@ -6,8 +6,7 @@ L'appel synchrone et le lot (`extract_recos._request_params`), l'adaptateur Open
 (`eval_local_llm`) et l'empreinte de télémétrie (`extraction_mesures.empreinte_prompt`) passent
 tous par ce module : une règle ajoutée ici atteint les quatre, et l'empreinte la voit.
 
-Déplacée de `extract_recos.py` (à son plafond de lignes) à l'identique, le 1/12/2026 (décision « BV1 B », PR-BANDEAUX-V1,
-B4a) : mêmes octets, même empreinte, même version (`tests/test_consigne_extraction.py`).
+Déplacée de `extract_recos.py` (à son plafond de lignes) à l'identique, le 1/12/2026 (décision « BV1 B ») : mêmes octets, même empreinte, même version (`tests/test_consigne_extraction.py`).
 
 Le modèle ne reçoit jamais les bandeaux de l'écran (1/12/2026, « au lieu d'être en séquentielle, elles sont en
 parallèle et se complètent ») : la mesure au banc de la consigne qui les joignait perdait 5 recos validées. La consigne

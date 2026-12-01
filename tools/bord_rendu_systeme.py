@@ -1,7 +1,6 @@
 """bord_rendu_systeme.py — les blocs « Système » et « Sorties à venir » de la page `/bord`.
 
-Décision : tableau de bord, R2 B du 27/11/2026 ; TB-1 C du 28/11/2026 (plan
-`pr-tableau-de-bord.md`, § 5, § 6, § 9 et § 14, tranches 3d-1 et 3d-2).
+Décision : tableau de bord, R2 B du 27/11/2026 ; TB-1 C du 28/11/2026.
 
 Rendu pur : il reçoit l'état de `bord_github.lire()` (le cache, jamais le réseau) et
 celui de `bord_systeme.lire(source_id)`, tous deux en dictionnaires, et rend du HTML.
@@ -10,16 +9,16 @@ La route les lit une fois chacun ; `None` vaut « inconnu ».
 CE QUE DIT « SANTÉ ET VERSIONS »
 --------------------------------
 - L'état du dernier essai auprès de GitHub et l'âge des données ; après une panne, les
-  dernières données restent, marquées par leur âge (même conduite que l'audience). Tour 1, F9 :
+  dernières données restent, marquées par leur âge (même conduite que l'audience) :
   au-delà de 2 fois `bord_distant.FRAICHEUR`, un essai réussi dit « Périmé », pas « À jour ».
-- Tour 1, lot A : `pannes` dit « inconnu (panne : <type>) » pour la CI et le déploiement ;
+- `pannes` dit « inconnu (panne : <type>) » pour la CI et le déploiement ;
   `jeton: "refuse"` donne « Jeton GitHub refusé : lecture anonyme ». Les anciens caches n'ont
   ni l'un ni l'autre : tout se lit avec `.get`. Les pannes des PR vont dans « À faire d'abord »,
   qui dit « inconnu » sans en donner la cause (le plus simple).
 - La CI de `main` et le dernier déploiement : conclusion, date (heure de Paris) et lien
   vers l'exécution. Un bloc absent est « inconnu », jamais « verte ».
 - L'image du conteneur, « selon compose.yml » : le conteneur ne voit pas ce qui tourne.
-- Les PR ouvertes (publication) vont dans « À faire d'abord » (3d-2) ; les PR fusionnées
+- Les PR ouvertes (publication) vont dans « À faire d'abord » ; les PR fusionnées
   ne servent qu'à savoir si un épisode publié est fusionné : le plan ne les met pas ici.
 
 CE QUE DIT « COÛTS ET MODÈLES »
@@ -29,7 +28,7 @@ CE QUE DIT « COÛTS ET MODÈLES »
   jamais 0 $ ; des appels sans coût connu font un minimum (« au moins », R20, F12).
 - Le modèle d'extraction (mesuré, ou « .env au démarrage ») et le modèle de secours.
 
-CE QUE DISENT « SORTIES À VENIR », « GRAPHIES APPRISES » ET « LIENS MORTS » (3d-2)
+CE QUE DISENT « SORTIES À VENIR », « GRAPHIES APPRISES » ET « LIENS MORTS »
 -------------------------------------------------------------------------------
 Ils viennent de `bord_contenu.lire(source_id)` ; une partie `None` s'affiche « inconnu »,
 jamais « aucun » (F22). Chaque liste coupée dit « + N autres » (F23). Les liens morts disent
@@ -238,7 +237,7 @@ def bloc_couts(systeme: dict | None) -> str:
                      f'<p>{_modele("Secours", modeles.get("secours"))}</p>'))
 
 
-# ---- Sorties à venir, graphies apprises, liens morts (3d-2) -------------------
+# ---- Sorties à venir, graphies apprises, liens morts -------------------
 
 def _partie(contenu: Any, nom: str) -> dict | None:
     """Une partie de `bord_contenu.lire()`, ou None (inconnu) : absente ou de forme fausse."""
@@ -271,7 +270,7 @@ def _nombre(n: int, singulier: str, pluriel: str) -> str:
 
 
 def _echeance(jours: Any, relancee: Any = None) -> str:
-    """Tour 1, F7 : « en relance » n'est dit que si le registre le dit (`relancee` : True, False, None)."""
+    """« en relance » n'est dit que si le registre le dit (`relancee` : True, False, None)."""
     if not _entier(jours):
         return "jours inconnus"
     if jours <= 0:

@@ -1,7 +1,6 @@
 """Tests de `tools/rappel_dimanche.py` : le message Matrix du dimanche soir.
 
-Tableau de bord, R2 B du 27/11/2026 ; TB-1 C et TB-2 B du 28/11/2026 (plan
-`pr-tableau-de-bord.md`, § 7 ; PR 4, tranche 4a). L'horloge est injectée, le fuseau
+Tableau de bord, R2 B du 27/11/2026 ; TB-1 C et TB-2 B du 28/11/2026. L'horloge est injectée, le fuseau
 est fixé à UTC+1 (le poste Windows n'a pas `tzdata`), Matrix est un faux, et
 `rafraichir` est remplacé : aucun appel réseau, aucune écriture hors du dossier temporaire.
 """
@@ -102,7 +101,7 @@ def test_le_texte_reprend_les_lignes_de_la_colonne_a_faire(monde):
 
 def test_le_message_dit_les_reseaux_a_cocher_et_la_publication_au_dela_des_trois_derniers(
         monde, monkeypatch):
-    """Revue globale, E1 : 4 épisodes publiés sans PR, le plus ancien reste dit ; les cases
+    """4 épisodes publiés sans PR, le plus ancien reste dit ; les cases
     ne portent que sur les 3 derniers ; les publiés hors fenêtre sont comptés."""
     entrees = [{"guid": f"yt-{n}", "fusionne": False, "episode": {"season": 6, "number": n}}
                for n in (14, 13, 12, 11)]
@@ -347,7 +346,7 @@ def test_l_envoi_passe_par_matrix_et_dit_non_configure_sans_ses_variables(monkey
 
 
 def test_une_ligne_d_une_source_ok_perimee_porte_la_date_des_donnees(monde):
-    # Revue globale, M2 : « ok » mais plus réécrite depuis 72 h : la ligne reste, datée.
+    # « ok » mais plus réécrite depuis 72 h : la ligne reste, datée.
     monde.audience = {**AUDIENCE, "lu": "2026-11-26T12:00:00+00:00", "age": 72 * 3600}
     monde.github = {**GITHUB, "lu": "2026-11-26T08:00:00+00:00", "age": 72 * 3600}
     assert _lancer() == 0

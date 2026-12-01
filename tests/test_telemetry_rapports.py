@@ -394,7 +394,7 @@ def test_le_chargement_tolere_une_base_ancienne_et_des_restes_abimes(tmp_path, c
 
 
 def test_les_appels_reels_de_la_reecoute_comptent_tous_dans_le_cout_d_un_episode(metrics_db, tmp_path, monkeypatch):
-    """Chemin réel (revue du tour 1, T1-1) : le modèle introuvable puis le secours, puis une seconde grappe. La
+    """Chemin réel : le modèle introuvable puis le secours, puis une seconde grappe. La
     qualification automatique des étapes donne `standard_first_pass`, `retry`, `unknown` : les deux appels payés
     comptent, pas seulement le premier."""
     import _reecoute_fakes as f

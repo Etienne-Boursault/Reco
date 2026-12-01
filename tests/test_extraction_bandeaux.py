@@ -169,7 +169,7 @@ def test_la_telemetrie_note_la_v1_et_aucune_ligne_de_bandeau_meme_interrupteur_m
 
 @pytest.mark.parametrize("mis", [False, True], ids=["coupe", "mis"])
 def test_t1_6_une_transcription_illisible_laisse_sa_tentative_en_echec_comme_avant(depot, monkeypatch, metrics_db, mis):
-    """La lecture de la transcription reste dans l'étape de télémétrie : son erreur y laisse sa trace (T1-6)."""
+    """La lecture de la transcription reste dans l'étape de télémétrie : son erreur y laisse sa trace."""
     if mis:
         monkeypatch.setenv(bandeaux_v1.VARIABLE, "1")
         _poser("yt-1", LU)

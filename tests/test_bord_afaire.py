@@ -107,7 +107,7 @@ def test_des_cases_illisibles_rendent_les_reseaux_inconnus_pas_la_publication():
     assert items[1]["texte"] == "réseaux : inconnu"
 
 
-# ---- Les signalements, lus par l'audience (tranche 2c) --------------------
+# ---- Les signalements, lus par l'audience --------------------
 
 def _audience(etat="ok", signalements=None):
     sig = {"etat": "lu", "enAttente": []} if signalements is None else signalements
@@ -148,7 +148,7 @@ def test_les_signalements_restent_inconnus_si_l_audience_n_est_pas_a_jour():
     "texte",
 ])
 def test_une_forme_inattendue_de_signalements_reste_inconnue(sig):
-    """Tour 1, M3 : jamais une exception, jamais un compte inventé."""
+    """Jamais une exception, jamais un compte inventé."""
     assert ba.lignes_signalements(_audience(signalements=sig)) is None
     assert ba.signalements_en_attente(_audience(signalements=sig)) is None
 
@@ -159,7 +159,7 @@ def test_signalements_en_attente_rend_la_liste_lue():
     assert ba.signalements_en_attente(None) is None
 
 
-# ---- Publication, sorties et liens morts (tranche 3d-2) ---------------------
+# ---- Publication, sorties et liens morts ---------------------
 
 PR_URL = "https://github.com/Etienne-Boursault/Reco/pull/"
 
@@ -196,7 +196,7 @@ def test_la_ligne_de_publication_passe_d_inconnu_a_un_nombre_depuis_github():
 
 
 def test_la_pr_se_cherche_sous_le_slug_du_guid_pas_sous_le_guid_brut():
-    """Tour 1, F1 : `publication.py` pousse `contenu/<slugify(guid)>`, le guid brut garde ses majuscules."""
+    """`publication.py` pousse `contenu/<slugify(guid)>`, le guid brut garde ses majuscules."""
     ep = {**EP11, "guid": "yt-DNoUz4FJ_Z8"}
     recents = [_recent("yt-DNoUz4FJ_Z8", ep)]
     github = _github(episodes=[_pr(41, "contenu/yt-dnouz4fj-z8", "Titre de la PR")])
@@ -205,7 +205,7 @@ def test_la_pr_se_cherche_sous_le_slug_du_guid_pas_sous_le_guid_brut():
 
 
 def test_un_episode_pousse_sans_pr_ouverte_dit_d_ouvrir_la_pr_avec_le_lien_de_comparaison():
-    """Tour 1, E2 : venus pousse la branche sans ouvrir de PR (pas de jeton)."""
+    """Venus pousse la branche sans ouvrir de PR (pas de jeton)."""
     recents = [_recent("yt-DNoUz4FJ_Z8", {**EP11, "guid": "yt-DNoUz4FJ_Z8"})]
     lignes = ba.lignes_publication(_github(), recents)
     compare = "https://github.com/Etienne-Boursault/Reco/compare/main...contenu/yt-dnouz4fj-z8"
@@ -223,7 +223,7 @@ def test_le_lien_de_comparaison_n_existe_que_pour_un_depot_sur(depot):
 
 
 def test_un_episode_dont_la_pr_est_fusionnee_ne_donne_aucune_ligne_meme_si_le_clone_est_en_retard():
-    """Tour 1, E2 : l'épisode est publié, seul le clone n'a pas encore tiré."""
+    """L'épisode est publié, seul le clone n'a pas encore tiré."""
     recents = [_recent("yt-11", EP11)]
     github = _github(fusionnees=[_pr(40, "contenu/yt-11"), "pas une PR", {"numero": 3}])
     assert ba.lignes_publication(github, recents) == []
@@ -232,7 +232,7 @@ def test_un_episode_dont_la_pr_est_fusionnee_ne_donne_aucune_ligne_meme_si_le_cl
 
 
 def test_une_pr_de_contenu_faite_a_la_main_est_une_vraie_tache():
-    """Tour 2, M-2 : une PR ouverte reste à fusionner ou à fermer ; elle compte, avec son lien."""
+    """Une PR ouverte reste à fusionner ou à fermer ; elle compte, avec son lien."""
     import bord_rendu_blocs as bb
     github = _github(episodes=[_pr(41, "contenu/yt-11"),
                                _pr(60, "contenu/liens-rebelle", "Liens de Rebelle"),
@@ -261,7 +261,7 @@ def test_une_pr_ouverte_n_affiche_jamais_rien_a_faire():
 
 
 def test_sans_etat_de_la_chaine_les_pr_ouvertes_se_listent_et_la_publication_est_inconnue():
-    """Tour 2, M-2 : `recents` illisible. Aucun « ouvrir puis fusionner », une note grisée qui ne compte pas."""
+    """`recents` illisible. Aucun « ouvrir puis fusionner », une note grisée qui ne compte pas."""
     import bord_rendu_blocs as bb
     lignes = ba.lignes_publication(_github(episodes=[_pr(41, "contenu/yt-11")]), None)
     assert lignes == [ba.Note("publication des épisodes : inconnu"),
@@ -274,7 +274,7 @@ def test_sans_etat_de_la_chaine_les_pr_ouvertes_se_listent_et_la_publication_est
 
 
 def test_les_pr_fusionnees_non_lues_ne_font_jamais_dire_d_ouvrir_la_pr():
-    """Tour 2, M-1 : « inconnu » n'est pas « aucune » ; une PR peut déjà être fusionnée."""
+    """« inconnu » n'est pas « aucune » ; une PR peut déjà être fusionnée."""
     import bord_rendu_blocs as bb
     recents = [_recent("yt-11", EP11), _recent("yt-12", EP12, fusionne=True)]
     lignes = ba.lignes_publication(_github(fusionnees=None), recents)
@@ -309,7 +309,7 @@ def test_sans_github_lisible_la_publication_retombe_sur_l_etat_de_la_chaine():
 
 
 def test_une_liste_de_pr_coupee_le_dit():
-    """Tour 1, F6 : le nombre manquant est inconnu ; la ligne est grisée et ne compte pas."""
+    """Le nombre manquant est inconnu ; la ligne est grisée et ne compte pas."""
     import bord_rendu_blocs as bb
     lignes = ba.lignes_publication(_github(coupee=True), [_recent("yt-11", EP11)])
     assert lignes[-1] == "d'autres PR ouvertes ne sont pas listées"
@@ -332,14 +332,14 @@ def _publies(*numeros):
 
 
 def test_un_episode_publie_sans_pr_au_dela_des_trois_derniers_reste_signale():
-    """Revue globale, E1 : la chaîne ne crée pas de PR ; le plus ancien de 4 ne doit pas disparaître."""
+    """La chaîne ne crée pas de PR ; le plus ancien de 4 ne doit pas disparaître."""
     lignes = ba.lignes_publication(_github(), _publies(14, 13, 12, 11))
     assert [t for t, _ in lignes] == [f"ouvrir puis fusionner la PR de S6·E{n}"
                                       for n in (14, 13, 12, 11)]
 
 
 def test_au_dela_de_la_fenetre_une_note_grisee_dit_combien_ne_sont_pas_verifies():
-    """Revue globale, E1 (F23) : la liste coupée le dit ; la note ne compte pas comme tâche."""
+    """F23 : la liste coupée le dit ; la note ne compte pas comme tâche."""
     import bord_rendu_blocs as bb
     lignes = ba.lignes_publication(_github(), [], non_verifies=2)
     assert lignes == [ba.Note("2 épisodes plus anciens non vérifiés (hors des 10 derniers publiés)")]
@@ -367,7 +367,7 @@ def test_a_faire_depuis_regarde_la_fenetre_pour_la_publication_et_trois_pour_les
 
 
 def test_sans_github_lisible_la_note_des_plus_anciens_non_verifies_apparait_aussi():
-    """Tour 2, T2-4 (F23) : le repli sur l'état de la chaîne ne tait pas les épisodes hors fenêtre."""
+    """F23 : le repli sur l'état de la chaîne ne tait pas les épisodes hors fenêtre."""
     items = ba.a_faire_depuis(episodes={}, groups={}, recents=_publies(14, 13), coches={},
                               audience=None, github=None, contenu=None, non_verifies=2)
     note = [i for i in items if i["bloc"] == "publication"][-1]
@@ -376,11 +376,11 @@ def test_sans_github_lisible_la_note_des_plus_anciens_non_verifies_apparait_auss
 
 
 def test_une_panne_isolee_des_pr_fermees_rend_les_fusionnees_inconnues():
-    """Revue globale, D4 : la liste gardée d'avant ne dit pas que la dernière lecture est complète."""
+    """La liste gardée d'avant ne dit pas que la dernière lecture est complète."""
     github = _github(fusionnees=[_pr(40, "contenu/yt-11")])
     github["donnees"]["pannes"] = {"fusionnees": {"etat": "panne", "detail": "HTTP 500"}}
     assert ba.branches_fusionnees(github) is None
-    # Tour 2, T2-3 : une PR fusionnée le reste ; la chaîne lit la liste gardée malgré la panne.
+    # Une PR fusionnée le reste ; la chaîne lit la liste gardée malgré la panne.
     assert ba.branches_fusionnees(github, meme_en_panne=True) == {
         "contenu/yt-11": "2026-11-28T08:00:00Z"}
     assert ba.branches_fusionnees({"donnees": {}}, meme_en_panne=True) is None
@@ -417,7 +417,7 @@ def test_la_ligne_des_liens_morts_passe_d_inconnu_a_un_nombre():
 
 
 def test_des_liens_morts_d_un_rapport_ancien_le_disent():
-    """Tour 1, F8 : une ligne grisée qui ne compte pas, même si le rapport disait 0."""
+    """Une ligne grisée qui ne compte pas, même si le rapport disait 0."""
     import bord_rendu_blocs as bb
     liens = {"date": "2026-11-10", "age": 19, "ancien": True, "morts": 2, "liste": []}
     assert ba.lignes_liens({"liens": liens}) == ["liens morts : rapport ancien du 10/11"]
@@ -454,7 +454,7 @@ def test_le_lien_d_une_pr_ne_vaut_que_pour_github():
     assert f'href="{PR_URL}1"' in contenu and "Ouvrir la PR" in contenu
 
 
-# ---- Revue globale, M2 : une source « ok » périmée date ses lignes ----------
+# ---- Une source « ok » périmée date ses lignes ----------
 
 def _vieille(source: dict, age: int = 72 * 3600) -> dict:
     """La source telle que `lire()` la rend quand rien n'a été réécrit depuis `age` secondes."""

@@ -268,7 +268,7 @@ def _reco_card(r: dict, ep: dict, hosts: list, source_id: str,
                ecrans: dict | None = None) -> str:
     """Carte d'une reco : assembleur pur des helpers _reco_* (#16).
 
-    `ecrans` (`titres_ecran`, PR-BANDEAUX-V1 B6b) : calculé une fois par page ; `None` (carte rendue seule, par une
+    `ecrans` (`titres_ecran`) : calculé une fois par page ; `None` (carte rendue seule, par une
     route), il se calcule ici sur `siblings`.
 
     L3 — `parsed` (invités parsés du titre) est optionnel : quand
