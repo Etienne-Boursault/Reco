@@ -32,6 +32,7 @@ EMPREINTES = {
     "titres.py": "a1002d70a0cd6017096f07df0cf322baddbe3034d5155c4c298fab6338219371",
     "bandeaux.py": "58d3b63a50d4554497ceda968a6678b3596f5065720196fcf01f59981a1afba1",
     "lire_bandeaux.py": "ff4e1e067b9507090e3ea3b96530ef68d367f9f4bb83bfc26b3cc7af08523e84",
+    "review_bandeaux.py": "bc807d8bedad9b60b32bf89a524d20cb18f56d9e4cb9bc036fe226d29dc44694",
 }
 
 EMPREINTE_TEMOIN = "d473356206b0e5f98854bc92d1d9f2b177a27df74d44478e013c81a0d9b0c903"

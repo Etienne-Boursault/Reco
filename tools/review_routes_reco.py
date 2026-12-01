@@ -17,6 +17,7 @@ import json as _json
 import urllib.parse
 from pathlib import Path
 
+import bandeaux_v1
 from common import (
     atomic_write_text,
     log,
@@ -26,6 +27,7 @@ from common import (
     write_json_if_changed,
 )
 from reco_dedup_merge import BACKUP_DIR
+from review_bandeaux import champs_carte
 from review_handler_base import (
     _RE_GUID,
     _RE_RECO_ID,
@@ -34,12 +36,14 @@ from review_handler_base import (
 from review_render import _load_groups, refresh_reco_in_cache
 
 
-def _allocate_new_reco(source_id: str, episode_guid: str) -> tuple[str, Path]:
+def _allocate_new_reco(source_id: str, episode_guid: str,
+                       champs: dict | None = None) -> tuple[str, Path]:
     """Crée un fichier reco stub minimal pour une saisie manuelle.
 
     Calcule le prochain ID (max ubm-NNNN + 1), écrit un JSON draft minimal
     et retourne (id, path). Le statut reste `draft` : l'utilisateur·rice
-    devra explicitement Valider après l'avoir complétée.
+    devra explicitement Valider après l'avoir complétée. `champs` prime sur
+    le stub (carte créée depuis un bandeau : titre, minutage, `extractors`).
 
     Single-threaded : pas de race ID-collision possible (cf. docs/yagni.md).
     """
@@ -68,6 +72,7 @@ def _allocate_new_reco(source_id: str, episode_guid: str) -> tuple[str, Path]:
         "types": ["autre"],
         "status": "draft",
         "extractors": ["manual"],
+        **(champs or {}),
     }
     # #atomic — passe par atomic_write_text pour qu'un lecteur concurrent
     # (le pipeline ou un autre handler) ne voie jamais un fichier tronqué.
@@ -103,26 +108,63 @@ class RecoCrudRoutesMixin:
     source_id: str
 
     def _handle_add_reco(self, data: dict) -> None:
-        """POST /add-reco : crée un stub de reco vide rattaché à un épisode.
+        """POST /add-reco : crée un stub de reco vide rattaché à un épisode."""
+        guid = self._guid_connu(data, "/add-reco")
+        if guid is not None:
+            self._creer_reco(guid, None, "Reco créée — complète les champs puis Sauvegarder.")
+
+    def _handle_add_bandeau(self, data: dict) -> None:
+        """POST /add-bandeau : crée la carte brouillon d'un bandeau lu à l'écran.
+
+        Refusée tant que `RECO_BANDEAUX=1` n'est pas posé (décision du 1/12/2026 : la page ne montre alors
+        aucun bouton). Le formulaire n'envoie que `guid`, `rang` et `debut` (un contrôle : la page périmée est
+        refusée) : titre, minutage et `extractors` viennent du fichier des bandeaux, relu ici
+        (`review_bandeaux.champs_carte`). Un refus revient sur l'épisode avec son message.
+        """
+        guid = self._guid_connu(data, "/add-bandeau")
+        if guid is None:
+            return
+        if bandeaux_v1.actif():
+            champs, refus = champs_carte(self.source_id, guid, _load_groups(self.source_id)[2].get(guid, []),
+                                         (data.get("rang") or [""])[0], (data.get("debut") or [""])[0])
+        else:
+            champs, refus = None, "Les bandeaux de l'écran ne sont pas activés."
+        if champs is None:
+            log.warning("POST /add-bandeau : refus (épisode %s) : %s", guid, refus)
+            self._send_redirect(f"/ep?guid={urllib.parse.quote(guid)}"
+                                f"&flash={urllib.parse.quote(refus)}&kind=error")
+            return
+        self._creer_reco(guid, champs, "Carte créée depuis le bandeau — complète les champs puis Sauvegarder.")
+
+    def _guid_connu(self, data: dict, route: str) -> str | None:
+        """Le guid du formulaire s'il est valide ET celui d'un épisode connu, sinon `None` après la redirection
+        vers l'accueil.
 
         #6 sécu — `guid` validé via `_RE_GUID` AVANT toute lecture épisode.
-        Seul le fichier créé entre dans le cache (`refresh_reco_in_cache`) ;
-        les sorties anticipées n'ont rien écrit dans le dossier des recos.
         """
         guid = (data.get("guid") or [""])[0].strip()
         if not guid or not _RE_GUID.match(guid):
-            log.warning("POST /add-reco : guid manquant ou invalide « %s »", guid)
+            log.warning("POST %s : guid manquant ou invalide « %s »", route, guid)
             self._send_redirect("/")
-            return
+            return None
         _source, episodes, _g = _load_groups(self.source_id)
         if guid not in episodes:
             self._send_redirect("/")
-            return
+            return None
+        return guid
+
+    def _creer_reco(self, guid: str, champs: dict | None, message: str) -> None:
+        """Alloue la reco (`champs` prime sur le stub), la range dans le cache et redirige vers son édition.
+
+        Seul le fichier créé entre dans le cache (`refresh_reco_in_cache`) ;
+        les sorties anticipées n'ont rien écrit dans le dossier des recos.
+        """
         # m2 (revue 2026-07-19) : reco_prefix() lève FileNotFoundError si la
         # config source est absente. Sans garde, /add-reco renvoyait un 500 +
         # stacktrace brute. On flashe un message actionnable à la place.
         try:
-            new_id, new_path = _allocate_new_reco(self.source_id, guid)
+            # `champs` seulement s'il y en a : l'appel de /add-reco reste celui d'avant (ses tests l'espionnent).
+            new_id, new_path = _allocate_new_reco(self.source_id, guid, *([champs] if champs else []))
         except FileNotFoundError as exc:
             log.warning("add-reco : config source introuvable — %s", exc)
             self._send_redirect(
@@ -142,10 +184,11 @@ class RecoCrudRoutesMixin:
             self._send_redirect("/")
             return
         refresh_reco_in_cache(self.source_id, new_path)
-        log.info("Reco manuelle créée : %s (episode %s)", new_id, guid)
+        log.info("Reco créée : %s (episode %s, extracteurs %s)", new_id, guid,
+                 (champs or {}).get("extractors", ["manual"]))
         loc = (f"/ep?guid={urllib.parse.quote(guid)}"
                f"&edit={urllib.parse.quote(new_id)}"
-               f"&flash={urllib.parse.quote('Reco créée — complète les champs puis Sauvegarder.')}"
+               f"&flash={urllib.parse.quote(message)}"
                f"&kind=info")
         self._send_redirect(loc)
 

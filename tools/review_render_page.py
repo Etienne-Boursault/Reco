@@ -16,8 +16,10 @@ import functools
 import html
 import urllib.parse
 
+import bandeaux_v1
 import review_render as _rr
 import review_render_focus as _focus
+from review_bandeaux import render_panel
 
 __all__ = [
     "render_episode",
@@ -346,9 +348,11 @@ def _render_episode(
     next_guid_todo = _focus.next_to_review(ordered, guid, groups)
     end = _focus.render_end(entries, ep, episodes.get(next_guid_todo or ""))
     banner = _rr._flash_banner(flash, flash_kind)
+    # Les bandeaux de l'écran : ni liste ni bouton sans `RECO_BANDEAUX=1`, même avec un fichier lu.
+    bandeaux = render_panel(source_id, guid, ep, recs) if bandeaux_v1.actif() else ""
     # Mode focus : la liste à gauche, UNE carte à droite (le client masque les
     # autres une fois prêt — sans JS, toutes les cartes restent visibles).
-    inner = (f'{back}{banner}{_PLAYER_WRAP_HTML}{_render_merge_bar(guid)}'
+    inner = (f'{back}{banner}{bandeaux}{_PLAYER_WRAP_HTML}{_render_merge_bar(guid)}'
              f'<div class="focus" data-focus>'
              f'{_ep_header(ep, recs, prev_guid=prev_guid, next_guid=next_guid)}'
              f'{_focus.render_progress(entries)}'

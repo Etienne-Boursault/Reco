@@ -93,7 +93,7 @@ class Handler(MergeRoutesMixin, RecoCrudRoutesMixin, LienRoutesMixin,
 
     Hérite de :
     - `MergeRoutesMixin` (routes /merge-recos et /undo-merge — review_routes_merge) ;
-    - `RecoCrudRoutesMixin` (routes /add-reco et /delete-reco — review_routes_reco) ;
+    - `RecoCrudRoutesMixin` (routes /add-reco, /add-bandeau, /delete-reco — review_routes_reco) ;
     - `TableRoutesMixin` (routes /tableau, /curation, /accept-type —
       review_routes_table) ;
     - `BaseHandler` (plomberie : sécurité, réponses, cache).
@@ -256,11 +256,11 @@ class Handler(MergeRoutesMixin, RecoCrudRoutesMixin, LienRoutesMixin,
             self._handle_rename_guest(data)
             return
         if route == "/add-reco":
-            self._handle_add_reco(data)
-            return
+            return self._handle_add_reco(data)
+        if route == "/add-bandeau":
+            return self._handle_add_bandeau(data)
         if route == "/delete-reco":
-            self._handle_delete_reco(data)
-            return
+            return self._handle_delete_reco(data)
         if route == "/retirer-lien":
             self._handle_retirer_lien(data)
             return
