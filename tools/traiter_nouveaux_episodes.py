@@ -322,7 +322,7 @@ def _extract_one(source_id: str, path: Path, episode: dict[str, Any],
     except Exception as exc:  # noqa: BLE001
         log.warning("Citations non calées pour %s : %s", guid, exc)
     graphies.garder_brouillons_episode(source_id, guid)  # R6 A (2026-11-27) : après réécoute et calage
-    bandeaux = nouvelle_reco.cartes_des_bandeaux(source_id, guid)  # 1/12/2026 : après le calage, qui lit les cartes de l'audio
+    bandeaux = nouvelle_reco.cartes_des_bandeaux(source_id, guid, kwargs["client"], kwargs["model"], kwargs.get("secours"))  # 1/12 : réécoute après le calage
     suite = (f" {citations} citation(s) précisée(s)." if citations else "") + (f"\n{calage}" if calage else "")
     link = f"{kwargs['review_url'].rstrip('/')}/ep?guid={urllib.parse.quote(guid, safe='')}"
     notify(f"✅ {_title(episode)} : {count} reco(s) à valider{bandeaux}.{suite}\n{link}")
