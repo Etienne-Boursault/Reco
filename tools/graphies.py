@@ -368,9 +368,9 @@ def rattraper() -> tuple[int, int]:
     Rattrapage (2026-12-01) : un nom corrigé après la finalisation, par un commit
     de contenu direct, n'entrait jamais au registre. Lancé à chaque passage de la
     chaîne ; idempotent. Bornes (revue de la PR #260) : épisode finalisé, brouillon
-    de moins de `JOURS_RATTRAPAGE` jours. Une reco absente est ignorée ; un registre,
-    un état, une reco ou un brouillon illisible est sauté avec un avertissement et
-    compté. Renvoie (nombre de nouveautés, nombre de lectures ratées).
+    de moins de `JOURS_RATTRAPAGE` jours. Une reco absente est ignorée (un avertissement
+    si aucune ne l'est pour une source) ; un registre, un état, une reco ou un brouillon
+    illisible, ou un fichier qui porte une autre reco, est sauté, dit et compté. Renvoie (nombre de nouveautés, nombre de lectures ratées).
     """
     import traiter_nouveaux_episodes as chaine  # ici : la chaîne importe ce module
 
@@ -388,6 +388,7 @@ def rattraper() -> tuple[int, int]:
         source_id = dossier.name
         finalises: set[str] | None = None
         par_guid: dict[str, list[dict[str, Any]]] = {}
+        recents = 0
         for brouillon in sorted(dossier.glob("*.json")):
             # shortcut: la date du fichier est celle de sa dernière modification (un
             # nouveau passage d'extraction la renouvelle), pas celle de la finalisation ;
@@ -404,6 +405,7 @@ def rattraper() -> tuple[int, int]:
                 continue
             # Le brouillon porte l'identifiant (`ubm-3389.json`), la reco son numéro
             # (`3389.json`, comme l'écrit l'extraction).
+            recents += 1
             chemin = common.recos_dir_for(source_id) / f"{brouillon.stem.rsplit('-', 1)[-1]}.json"
             if not chemin.exists():
                 continue
@@ -423,6 +425,9 @@ def rattraper() -> tuple[int, int]:
             if isinstance(guid, str) and guid:
                 par_guid.setdefault(guid, []).append(reco)
         if not par_guid:
+            if recents:
+                log.warning("Source %s : %d brouillon(s) récent(s), aucune reco retrouvée "
+                            "par le rattrapage des graphies.", source_id, recents)
             continue
         try:
             finalises = set(chaine.load_state(source_id)["finalized"])

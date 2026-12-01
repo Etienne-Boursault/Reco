@@ -178,3 +178,12 @@ def test_un_fichier_qui_porte_une_autre_reco_n_est_pas_compare(clone):
     _poser(clone, _reco(id="xyz-0001", creator="Pierre Hillairet"))
     assert graphies.rattraper() == (0, 1)
     assert graphies.charger() == []
+
+
+def test_des_brouillons_sans_aucune_reco_retrouvee_le_disent(clone, caplog):
+    """Aucune reco trouvée pour des brouillons récents : un avertissement, pas un silence (F22)."""
+    _finaliser()
+    graphies.garder_brouillon(SOURCE, _reco(status="draft", creator="Pierre Hilleret"))
+    with caplog.at_level(logging.WARNING):
+        assert graphies.rattraper() == (0, 0)
+    assert "aucune reco retrouvée" in caplog.text
