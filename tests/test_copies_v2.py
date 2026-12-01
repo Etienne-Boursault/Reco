@@ -131,7 +131,6 @@ def test_la_copie_n_a_pas_derive_de_la_v2(module):
         "dépôt (pour une copie adaptée, sa table de remplacements), puis changer la valeur dans les deux")
 
 
-@pytest.mark.skipif(sys.version_info < (3, 12), reason="les copies sont comparées sous 3.12 seulement")
 def test_l_indication_de_reecoute_n_a_pas_derive_de_la_v2():
     assert hashlib.sha256(consigne_extraction.INDICATION_REECOUTE.encode("utf-8")).hexdigest() == (
         EMPREINTE_INDICATION_REECOUTE), (
