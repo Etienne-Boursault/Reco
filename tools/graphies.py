@@ -383,10 +383,6 @@ def rattraper() -> int:
     return total
 
 
-if __name__ == "__main__":  # pragma: no cover
-    rattraper()
-
-
 # ----- 3. les propositions de la relecture ----------------------------------
 
 def _contient(texte: str, forme: str, *, casse: bool = False) -> bool:
@@ -421,3 +417,7 @@ def propositions(reco: dict[str, Any],
         if any(_contient(t, fausse, casse=casse) for t in textes):
             trouvees.append((fausse, juste, int(entree.get("vu") or 0)))
     return trouvees
+
+
+if __name__ == "__main__":  # pragma: no cover
+    rattraper()
