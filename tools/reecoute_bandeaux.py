@@ -27,7 +27,7 @@ qu'on n'a pas pu lire ferait dire « sans transcription ». Une panne à la cré
 
 `reecouter` appelle le modèle et choisit, sans rien écrire. `creer` écrit, par `nouvelle_reco.allouer` : jamais par
 `extract_recos._persist_recos`, donc une carte de l'audio n'est jamais modifiée ni retirée. Un appel en échec n'est jamais
-relancé de lui-même : le groupe reste dans la liste de la relecture, avec son bouton. La chaîne l'appelle par `nouvelle_reco.cartes_des_bandeaux`.
+relancé de lui-même : le groupe reste dans la liste de la relecture, avec son bouton. La chaîne l'appelle par l'étape `rapprocher` (`rapprochement_bandeaux`).
 """
 from __future__ import annotations
 

@@ -1,21 +1,22 @@
 #!/bin/sh
 # Un passage de la chaîne Reco sur venus. Lancé par cron (cf. README.md).
 #
-# Ordre : mise à jour du dépôt, détection, transcription, lecture des bandeaux de
-# l'écran, extraction, puis finalisation des épisodes que l'humain vient de relire. Chaque étape tourne
-# dans un conteneur jetable (`docker compose run --rm`).
+# Ordre : mise à jour du dépôt, détection, transcription, extraction, lecture des bandeaux de
+# l'écran, rapprochement de ces bandeaux avec l'audio, puis finalisation des épisodes que l'humain vient de
+# relire. Chaque étape tourne dans un conteneur jetable (`docker compose run --rm`).
 #
-# L'extraction et la finalisation prennent le verrou pipeline que la page de
+# L'extraction, le rapprochement et la finalisation prennent le verrou pipeline que la page de
 # validation tient tant qu'elle tourne (tools/review_lock.py). On n'arrête donc
 # `reco-review` que le temps de ces étapes — une à deux minutes — et seulement
-# si `a-extraire` ou `a-finaliser` répond qu'il y a du travail.
+# si `a-extraire`, `a-rapprocher` ou `a-finaliser` répond qu'il y a du travail.
 #
-# Avec RECO_BANDEAUX=1 dans le .env (coupé, rien de ce qui suit n'a lieu) : les bandeaux de l'écran sont lus
-# (étape lire-bandeaux, sans verrou) ; la fusion par plages range chaque bandeau face aux cartes de l'audio ;
-# les bandeaux sans carte sont réécoutés dans l'audio, ce qui ajoute à l'extraction, sous le verrou, quelques
-# appels du modèle de 10 à 30 s chacun (la page de validation reste arrêtée jusqu'à 2 min de plus). Le modèle de
-# l'extraction complète ne reçoit jamais les bandeaux (décision du 1/12/2026 : l'audio et l'écran vont en parallèle,
-# et un bandeau sans carte n'en reçoit une que si l'audio dit l'œuvre).
+# Avec RECO_BANDEAUX=1 dans le .env (coupé, rien de ce qui suit n'a lieu) : l'extraction inscrit l'épisode au
+# rapprochement, puis les bandeaux de l'écran sont lus (étape lire-bandeaux, sans verrou, que l'extraction
+# n'attend jamais) ; l'étape rapprocher, sous le verrou, range chaque bandeau lu face aux cartes de l'audio et
+# réécoute l'audio autour de ceux qu'elle n'a jamais vus : quelques appels du modèle de 10 à 30 s chacun (la page
+# de validation reste arrêtée jusqu'à 2 min de plus). Elle repasse à chaque passage, pour un bandeau lu après
+# l'extraction. Le modèle de l'extraction complète ne reçoit jamais les bandeaux (décision du 1/12/2026 :
+# l'audio et l'écran vont en parallèle, et un bandeau sans carte n'en reçoit une que si l'audio dit l'œuvre).
 set -u
 cd /home/etienne/docker/reco || exit 1
 mkdir -p logs
@@ -63,14 +64,20 @@ git -C depot pull --ff-only --quiet \
   || echec git-pull "git pull impossible : passage sur la copie locale"
 outil detecter   || echec detecter "détection en échec"
 outil transcrire || echec transcrire "transcription en échec"
+if outil a-extraire; then
+  lance extraire
+  horodater "extraction : arrêt de la page de validation"
+  docker compose stop review
+  outil extraire || echec extraire "extraction en échec"
+  docker compose start review
+fi
 # Les bandeaux de l'écran (« BV1 B », 1/12/2026) : un complément de la transcription, jamais une condition.
 # La sonde rend 0 (un épisode à lire) ou 3 (rien, ou RECO_BANDEAUX absent du .env) ; tout autre code est un
 # échec, noté, puis la chaîne continue : 1 est ce que rend `docker compose run` quand le démon ne répond pas,
 # ou Python sur une exception avant `main`, d'où ce code propre à « rien » (tools/bandeaux_v1.py). Sans verrou
 # ni arrêt de la page de validation : l'étape n'écrit que sous output/bandeaux/ (jamais l'état de la chaîne). Le conteneur porte un nom propre au passage (le
 # service a déjà son `container_name`). Sur 124 (borne) ou 137 (tué), `timeout` n'a coupé que le client
-# Docker : `docker stop` arrête le conteneur. Quelle que soit la panne, l'extraction n'attend pas ses
-# bandeaux plus de 30 min après la transcription (tools/bandeaux_v1.py).
+# Docker : `docker stop` arrête le conteneur. Quelle que soit la panne, l'extraction ne l'attend pas.
 outil a-lire-bandeaux
 SONDE=$?
 if [ "${SONDE}" -eq 0 ]; then
@@ -86,12 +93,19 @@ if [ "${SONDE}" -eq 0 ]; then
 elif [ "${SONDE}" -ne 3 ]; then
   echec a-lire-bandeaux "sonde des bandeaux en échec (code ${SONDE})"
 fi
-if outil a-extraire; then
-  lance extraire
-  horodater "extraction : arrêt de la page de validation"
+# Le rapprochement des bandeaux lus avec l'audio (« R1 A », 1/12/2026) : même sonde à trois codes (0 : un appel ou
+# une écriture à faire ; 3 : rien, ou RECO_BANDEAUX absent du .env ; tout autre code est un échec, noté, puis la
+# chaîne continue). Il écrit sous le verrou, d'où l'arrêt de la page de validation, comme pour l'extraction.
+outil a-rapprocher
+SONDE=$?
+if [ "${SONDE}" -eq 0 ]; then
+  lance rapprocher
+  horodater "rapprochement des bandeaux : arrêt de la page de validation"
   docker compose stop review
-  outil extraire || echec extraire "extraction en échec"
+  outil rapprocher || echec rapprocher "rapprochement des bandeaux en échec"
   docker compose start review
+elif [ "${SONDE}" -ne 3 ]; then
+  echec a-rapprocher "sonde du rapprochement en échec (code ${SONDE})"
 fi
 # Les liens sont cherchés AVANT la relecture, pour que la page les montre. Sans
 # verrou : l'étape n'écrit que les liens nouveaux, dans la reco relue à

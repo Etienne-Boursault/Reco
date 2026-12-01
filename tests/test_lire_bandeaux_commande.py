@@ -111,10 +111,11 @@ def test_un_episode_acast_est_lu_en_un_tour_et_n_est_plus_a_lire(contenu):
 
 # ===== la ligne de commande =================================================
 def test_les_etapes_sont_dans_l_ordre_de_la_chaine():
-    etapes = list(tne.STEPS)
-    assert etapes.index("transcrire") < etapes.index("a-lire-bandeaux") < etapes.index("lire-bandeaux")
-    assert etapes.index("lire-bandeaux") < etapes.index("a-extraire") < etapes.index("extraire")
-    assert "a-lire-bandeaux" in tne.SONDES
+    ordre = ["transcrire", "a-extraire", "extraire", "a-lire-bandeaux", "lire-bandeaux", "a-rapprocher", "rapprocher",
+             "a-chercher-liens"]
+    rangs = [tne.STEPS.index(etape) for etape in ordre]
+    assert rangs == sorted(rangs)
+    assert "a-lire-bandeaux" in bv.SONDES
 
 
 def test_la_sonde_repond_par_son_code_de_sortie(contenu):

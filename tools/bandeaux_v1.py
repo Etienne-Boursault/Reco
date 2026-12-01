@@ -18,7 +18,7 @@ suivant, et le tableau de bord le dit.
 from __future__ import annotations
 
 import os
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -30,6 +30,9 @@ VARIABLE = "RECO_BANDEAUX"
 #: Le code de la sonde `a-lire-bandeaux` quand il n'y a rien à lire (0 : un épisode à lire). Ni 1, que `docker compose run`
 #: rend quand le démon ne répond pas, ni 2, celui d'une panne de la sonde : tout autre code est un échec.
 RIEN_A_LIRE = 3
+PANNE = 2  # le code d'une sonde en panne : l'état de la chaîne ou la source est illisible
+#: Les sondes à trois codes (0 : du travail ; 3 : rien ; 2 : la sonde est en panne), `sonder` les rend.
+SONDES = ("a-lire-bandeaux", "a-rapprocher")
 
 
 def actif(env: Mapping[str, str] = os.environ) -> bool:
@@ -106,3 +109,21 @@ def lire(source_id: str, state: dict[str, Any], episodes: list[tuple[Path, dict[
         return 0
     voulus = episodes if guid else a_lire(source_id, episodes, state, env=env)
     return lire_bandeaux.lire(source_id, {**state, "extracted": []}, voulus, une=une, guid=guid)
+
+
+def sonder(etape: str, source_id: str, charger_etat: Callable[[str], dict[str, Any]],
+           transcrits: Callable[[str], list[tuple[Path, dict[str, Any]]]],
+           episodes: Callable[[str], list[tuple[Path, dict[str, Any]]]]) -> int:
+    """`a-lire-bandeaux` et `a-rapprocher` : 0 s'il y a du travail, 3 sinon, 2 en panne (dite au journal, jamais levée : une
+    exception rendrait 1, le code de Docker quand le démon ne répond pas). Interrupteur coupé : rien n'est lu."""
+    try:
+        etat = charger_etat(source_id)
+        if etape == "a-rapprocher":
+            from rapprochement_bandeaux import sonde
+            return sonde(source_id, etat, episodes(source_id) if actif() else [])
+        a_lire_ = a_lire(source_id, transcrits(source_id), etat) if actif() else []
+        log.info("%d épisode(s) à lire (bandeaux).", len(a_lire_))
+        return 0 if a_lire_ else RIEN_A_LIRE
+    except Exception as exc:  # noqa: BLE001
+        log.error("Sonde %s en panne pour %s : %s: %s", etape, source_id, type(exc).__name__, exc)
+        return PANNE
