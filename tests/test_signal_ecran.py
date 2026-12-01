@@ -5,7 +5,9 @@ Demande d'Étienne du 30/11/2026 : les bandeaux « complètent très bien l'extr
 bandeau d'un autre titre (la carte dit « Pierre Hilleret », l'écran « Pierre Hillairet ») doit le lui montrer.
 
 Dans la V1, fusionner met en service : le signal est sous `RECO_BANDEAUX=1`, comme la liste et le bouton. Interrupteur
-coupé, aucun signal, même avec un fichier `lu`, et l'appariement n'est pas même calculé.
+coupé, aucun signal, même avec un fichier `lu`, et le classement n'est pas même calculé. Le signal suit les
+fusions de `cartes_bandeaux` (décision du 1/12/2026, 14 h 38) : un titre différent, y compris une fusion par morceau commun
+(`tests/test_review_bandeaux_v1.py`).
 
 Pas de signal de confirmation : une carte dont le titre est celui de l'écran n'a rien à vérifier.
 
@@ -17,7 +19,7 @@ from __future__ import annotations
 
 import pytest
 
-import bandeaux
+import cartes_bandeaux
 import common
 import review_render as rr
 import review_render_focus as rf
@@ -106,7 +108,7 @@ def test_interrupteur_coupe_l_accueil_ne_compte_pas_le_signal(depot, monkeypatch
 def test_interrupteur_coupe_l_appariement_n_est_pas_calcule(depot, monkeypatch):
     ecrire(depot, LU)
     monkeypatch.delenv("RECO_BANDEAUX")
-    monkeypatch.setattr(bandeaux, "apparier", lambda *a: pytest.fail("appariement calculé interrupteur coupé"))
+    monkeypatch.setattr(cartes_bandeaux, "classer", lambda *a: pytest.fail("classement calculé interrupteur coupé"))
     rp.render_episode(depot, GUID)
 
 
@@ -172,10 +174,10 @@ def test_la_page_sans_fichier_n_a_aucun_signal_d_ecran(depot):
 def test_l_appariement_se_calcule_une_fois_par_page(depot, monkeypatch):
     ecrire(depot, LU)
     appels = []
-    vrai = bandeaux.apparier
-    monkeypatch.setattr(bandeaux, "apparier", lambda *a: appels.append(1) or vrai(*a))
+    vrai = cartes_bandeaux.classer
+    monkeypatch.setattr(cartes_bandeaux, "classer", lambda *a: appels.append(1) or vrai(*a))
     rp.render_episode(depot, GUID)
-    # Une fois pour la liste de B6a, une fois pour les signaux : pas une fois par carte (trois cartes).
+    # Une fois pour la liste de B6a, une fois pour les signaux : pas une fois par carte (quatre cartes).
     assert len(appels) == 2
 
 

@@ -19,7 +19,7 @@ import urllib.parse
 import bandeaux_v1
 import review_render as _rr
 import review_render_focus as _focus
-from review_bandeaux import render_panel
+from review_bandeaux_v1 import render_panel
 from review_signals import titres_ecran
 
 __all__ = [

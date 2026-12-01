@@ -11,9 +11,10 @@ vient d'une erreur réellement rencontrée en relecture :
 - numéro différent entre le titre et la citation (« Bref » contre « la
   saison 2 de Bref ») ;
 - citation absente, minutage absent ou au-delà de la fin de l'épisode ;
-- bandeau lu à l'écran, apparié à la carte, d'un titre différent du sien (PR-BANDEAUX-V1, B6b, 1/12/2026 :
-  « Écran : … », sans bouton) ; aucun signal de confirmation quand les titres sont égaux. Sous `RECO_BANDEAUX=1`
-  seulement : interrupteur coupé, `titres_ecran` rend `{}`, même avec un fichier `lu`.
+- bandeau lu à l'écran, fondu dans la carte par la règle de `cartes_bandeaux` (décision du 1/12/2026, 14 h 38 :
+  l'écran complète l'audio) avec un titre différent du sien : « Écran : … », sans bouton ; aucun signal quand les
+  titres sont égaux. Sous `RECO_BANDEAUX=1` seulement : interrupteur coupé, `titres_ecran` rend `{}` et ne lit ni
+  bandeaux ni transcription, même avec un fichier `lu`.
 
 Fonctions pures, sans I/O, sauf `titres_ecran`, qui lit le fichier des bandeaux : la page appelle les signaux pour
 chaque carte, et `titres_ecran` une fois.
@@ -24,7 +25,6 @@ import html
 import re
 from typing import NamedTuple
 
-import bandeaux
 import bandeaux_v1
 import lire_bandeaux
 from common import format_timestamp
@@ -33,11 +33,11 @@ from common import format_timestamp
 # des personnes de l'épisode et du prénom seul vit dans review_guests, partagé
 # avec `collect_guests` (review_guests ne peut pas importer ce module : cycle).
 from graphies import propositions
+from review_bandeaux_v1 import classement
 from review_guests import episode_people, split_names
 from review_guests import fold_name as _fold
 from review_guests import partial_match as _partial_match
 from review_render_common import _safe_int, _ts_seconds
-from titres import meme_titre
 
 
 class Signal(NamedTuple):
@@ -145,15 +145,15 @@ def _number_signal(r: dict) -> list[Signal]:
 
 
 def titres_ecran(source_id: str, guid: str, recs: list[dict]) -> dict[str, dict]:
-    """Id de carte -> bandeau lu à l'écran qui lui est apparié, quand son titre diffère de celui de la carte
-    (PR-BANDEAUX-V1, B6b : « Écran : … »). `recs` : toutes les cartes de l'épisode, dans l'ordre de la liste (le rang
-    de `bandeaux.apparier`). L'appelant le calcule une fois par page et le passe à `reco_signals`.
-    Interrupteur coupé : `{}`, le fichier n'est même pas lu."""
+    """Id de carte -> bandeau lu à l'écran qui s'y fond, quand son titre diffère de celui de la carte (« Écran : … »).
+    `recs` : toutes les cartes de l'épisode, écartées comprises, dans l'ordre de la liste (le rang de `cartes_bandeaux`).
+    L'appelant le calcule une fois par page et le passe à `reco_signals`.
+    Interrupteur coupé : `{}`, ni le fichier ni la transcription ne sont lus."""
     lus = lire_bandeaux.bandeaux_lus(source_id, guid) if bandeaux_v1.actif() and source_id and guid else []
     if not lus:
         return {}
-    return {recs[j].get("id", ""): lus[i] for i, j in bandeaux.apparier(lus, recs).items()
-            if not any(meme_titre(lus[i]["titre"], nom, exact=True) for nom in bandeaux.noms_carte(recs[j]))}
+    fusions = classement(source_id, guid, lus, recs).fusions()
+    return {recs[j].get("id", ""): lus[i] for i, (j, differe) in fusions.items() if differe}
 
 
 def _ecran_signal(r: dict, ecrans: dict[str, dict] | None) -> list[Signal]:

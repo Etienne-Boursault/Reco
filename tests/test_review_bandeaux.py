@@ -25,7 +25,7 @@ import common
 import extract_recos
 import review_render_page as rp
 from _html_helpers import find_form, parse, text_of
-from review_bandeaux import render_panel
+from review_bandeaux_v1 import render_panel
 from test_review_server import (  # noqa: F401 — fixtures réutilisées
     _clear_review_server_caches,
     _FakeHandler,
@@ -295,6 +295,8 @@ def test_un_fichier_absent_sans_a_reprendre_ou_hors_forme_est_refuse(depot, cont
 
 def test_un_bandeau_deja_couvert_est_refuse(depot):
     ecrire(depot, LU)
+    with common.transcript_path_for(depot, GUID).open("a", encoding="utf-8") as f:
+        f.write("[00:25:00] Voici Fiascorama.\n")  # la phrase de la carte créée plus bas est dans la transcription
     avant = fichiers_recos(depot)
     h = post(depot, "guid=ep-001&rang=0&debut=631")  # « Mortel » a déjà sa carte
     verifier_refus(depot, h, avant, "déjà une carte")

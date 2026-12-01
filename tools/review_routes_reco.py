@@ -27,7 +27,7 @@ from common import (
     write_json_if_changed,
 )
 from reco_dedup_merge import BACKUP_DIR
-from review_bandeaux import champs_carte
+from review_bandeaux_v1 import champs_carte
 from review_handler_base import (
     _RE_GUID,
     _RE_RECO_ID,
@@ -119,7 +119,7 @@ class RecoCrudRoutesMixin:
         Refusée tant que `RECO_BANDEAUX=1` n'est pas posé (décision du 1/12/2026 : la page ne montre alors
         aucun bouton). Le formulaire n'envoie que `guid`, `rang` et `debut` (un contrôle : la page périmée est
         refusée) : titre, minutage et `extractors` viennent du fichier des bandeaux, relu ici
-        (`review_bandeaux.champs_carte`). Un refus revient sur l'épisode avec son message.
+        (`review_bandeaux_v1.champs_carte`, qui refuse un bandeau fondu ou rappelé). Un refus revient sur l'épisode avec son message.
         """
         guid = self._guid_connu(data, "/add-bandeau")
         if guid is None:
