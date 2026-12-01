@@ -305,3 +305,18 @@ def test_aucune_carte_ni_bandeau_n_est_modifie_et_chaque_bandeau_a_un_sort():
 
 def test_un_fichier_sans_bandeau_ou_sans_carte():
     assert cb.classer([], [_c("Zorro", "00:01:40")], []) == cb.Classement([], [])
+
+
+# --- une carte minutée après la dernière ligne (tranche E) --------------------------------------------
+def test_plage_apres_la_derniere_ligne_est_l_instant_du_minutage():
+    lignes = _l((100, "a b"), (110, "c d"))
+    # la dernière ligne finit à 113 s : 112 s est encore sur elle, 113 s et au-delà n'y est plus
+    assert cb.plage_carte(_c("Zorro", "00:01:52"), lignes) == ((110, 113), "ligne")
+    assert cb.plage_carte(_c("Zorro", "00:01:53"), lignes) == ((113, 113), "instant")
+    assert cb.plage_carte(_c("Zorro", "00:03:20"), lignes) == ((200, 200), "instant")
+
+
+def test_un_bandeau_voisin_d_une_carte_apres_la_transcription_se_fond():
+    lignes = _l((100, "a b"), (110, "c d"))
+    c = cb.classer([_b(1500, "ZORRO", fin=1502)], [_c("Zorro", "00:25:00")], lignes)
+    assert c.sorts == [cb.Sort("fondu", 0, 0, "egal", "instant")]

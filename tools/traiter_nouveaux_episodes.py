@@ -55,6 +55,7 @@ import common
 import graphies
 import liens_avant_relecture as _liens_avant
 import modeles_llm
+import nouvelle_reco
 import telemetry
 from caler_citations import resume as _resume_calage
 from combler_trous import signaler_trous as _signaler_trous
@@ -321,10 +322,10 @@ def _extract_one(source_id: str, path: Path, episode: dict[str, Any],
     except Exception as exc:  # noqa: BLE001
         log.warning("Citations non calées pour %s : %s", guid, exc)
     graphies.garder_brouillons_episode(source_id, guid)  # R6 A (2026-11-27) : après réécoute et calage
-    precisees =f" {citations} citation(s) précisée(s)." if citations else ""
-    calage = f"\n{calage}" if calage else ""
+    bandeaux = nouvelle_reco.cartes_des_bandeaux(source_id, guid)  # 1/12/2026 : après le calage, qui lit les cartes de l'audio
+    suite = (f" {citations} citation(s) précisée(s)." if citations else "") + (f"\n{calage}" if calage else "")
     link = f"{kwargs['review_url'].rstrip('/')}/ep?guid={urllib.parse.quote(guid, safe='')}"
-    notify(f"✅ {_title(episode)} : {count} reco(s) à valider.{precisees}{calage}\n{link}")
+    notify(f"✅ {_title(episode)} : {count} reco(s) à valider{bandeaux}.{suite}\n{link}")
 
 
 def _extraire_ou_secourir(source_id: str, path: Path, episode: dict[str, Any],
@@ -370,7 +371,6 @@ def veiller_modeles(source_id: str, notify: Notify, state: dict[str, Any], *,
 
 
 # ===== finalisation ==========================================================
-
 
 def _recos_de(source_id: str, guid: str) -> list[dict[str, Any]]:
     from publier_episode import _episode_recos

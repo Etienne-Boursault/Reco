@@ -96,12 +96,13 @@ def _contient(seq: list[str], sous: list[str]) -> bool:
 
 def plage_carte(carte: dict, lignes: list[Ligne]) -> tuple[Plage | None, str]:
     """La plage de la phrase de la carte, et comment elle a été trouvée (`illisible`, `instant`,
-    `ligne`, `citation`, avec `+titre` quand le titre dit élargit la plage). `None` si le minutage est
+    `ligne`, `citation`, avec `+titre` quand le titre dit élargit la plage ; `instant` aussi quand le minutage tombe
+    après la dernière ligne de la transcription). `None` si le minutage est
     illisible : la carte ne se fond alors avec rien."""
     t = secondes(carte.get("timestamp"))
     if t is None:
         return None, "illisible"
-    if not lignes:
+    if not lignes or t >= lignes[-1][0] + FIN_DERNIERE_LIGNE_S:  # sans transcription, ou minutée après sa dernière ligne
         return (t, t), "instant"
     i = max((k for k, (d, _) in enumerate(lignes) if d <= t), default=0)
     pris, quoi = {i}, "ligne"

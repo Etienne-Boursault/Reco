@@ -134,14 +134,18 @@ un interrupteur.
   1. **l'étape** `lire-bandeaux`, entre la transcription et l'extraction : elle télécharge la
      vidéo, lit les bandeaux (environ 75 s) et écrit `tools/output/bandeaux/<source>/<guid>.json`,
      hors de Git, comme les transcriptions. Seuls les épisodes transcrits depuis YouTube en ont ;
-  2. **la consigne v2** : le modèle reçoit les bandeaux sur des lignes `[À L'ÉCRAN]`, à leur place
-     dans la transcription, avec le paragraphe qui dit qu'ils complètent l'audio (`prompt_version`
-     `recos-extraction-v2`, `docs/workflow-metrics.md`) ; sans bandeau lu, la consigne reste la v1 ;
-  3. **la liste** des bandeaux qu'aucune carte ne couvre, en tête de l'épisode dans la relecture ;
+  2. **les cartes des bandeaux à l'extraction** : le modèle ne reçoit jamais les bandeaux (l'extraction
+     reste celle d'avant, `prompt_version` `recos-extraction-v1`, `docs/workflow-metrics.md`). L'écran et
+     l'audio vont en parallèle (décision du 1/12/2026) : juste après le calage des citations, la chaîne crée
+     en brouillon une carte par œuvre que seul l'écran a vue (« + k carte(s) des bandeaux de l'écran » dans
+     son message), et ne touche jamais une carte de l'audio ;
+  3. **la liste** des bandeaux libres et du bruit, en tête de l'épisode dans la relecture, et **la section
+     « Rappels à l'écran »** (sans bouton) des bandeaux qui rappellent une œuvre déjà là ;
   4. **le bouton** « Créer la carte » de cette liste (un brouillon rempli depuis le fichier lu ; la
-     route refuse tant que l'interrupteur est coupé) ;
+     route refuse tant que l'interrupteur est coupé, et refuse un bandeau déjà fondu dans une carte ou
+     rappelé) ;
   5. **le signal** « Écran : … » dans « À vérifier » d'une carte dont le titre diffère de celui du
-     bandeau apparié, que l'accueil et la liste comptent.
+     bandeau fondu, que l'accueil et la liste comptent.
 
   La relecture lit l'interrupteur dans l'environnement du service : après un changement du `.env`,
   `docker compose up -d --force-recreate review`, sous le verrou du passage.
@@ -172,6 +176,9 @@ un interrupteur.
 
   `--guid` passe outre l'interrupteur et « pas encore extrait ». Pour la mesure au banc :
   `tools/README.md`.
+- **Une panne des cartes** : si leur création échoue, le journal et le message de la chaîne disent pourquoi, l'épisode
+  reste extrait et relisible, et la liste de la relecture propose ses bandeaux. Elle relit toutes les fiches de la
+  source pour chaque carte créée : à mesurer au premier épisode.
 - **Ce qui change même interrupteur coupé** : une sonde de plus par passage (un conteneur de
   quelques secondes, qui répond 3), l'image qui gagne Tesseract, la route « Créer la carte » qui
   refuse, et un fichier JSON qui n'est pas en UTF-8 qui est réécrit au lieu de faire échouer l'écriture.
@@ -371,7 +378,7 @@ SPOTIFY_CLIENT_SECRET=…
 RECO_SPOTIFY=0                 # sans Premium, l'API répond 403 : liens posés à la publication (docs/reseaux-episode.md)
 RECO_GITHUB_TOKEN=…            # ouvre la PR de publication ; absent, le message porte le lien de comparaison ; /bord lit GitHub sans lui (appels anonymes, 60 par heure)
 RECO_SORTIES_ANNONCEES=1       # relance quotidienne des liens à la sortie annoncée ; absent, l'étape ne fait rien
-RECO_BANDEAUX=1                # lecture des bandeaux de l'écran (étape, consigne v2, liste, bouton, signal) ; absent, rien ne change
+RECO_BANDEAUX=1                # bandeaux de l'écran (étape, cartes, liste, rappels, signal) ; absent, rien ne change
 RECO_RAPPEL_DIMANCHE=1        # message Matrix du dimanche soir à partir de 20 h ; absent, l'étape ne fait rien
 RECO_KUMA_PUSH_URL=…           # moniteur « push » Uptime Kuma ; absent, aucun ping n'est envoyé
 RECO_AUDIENCE_KEY=…            # la même clé que chez l'hébergeur : /bord lit l'audience par GET /api/bord ; absente, la page dit « clé absente »

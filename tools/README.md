@@ -189,7 +189,9 @@ variable, bornes et exploitation : `../deploy/venus/README.md`. Le fichier lu es
 - `bandeaux.py` : les règles pures (rose, regroupement, appariement d'un bandeau à une carte, forme du fichier) ;
 - `lire_bandeaux.py` : l'étape (yt-dlp, un passage ffmpeg, Tesseract, le fichier et sa table d'états `lu` / `sans` /
   `a-reprendre`) ;
-- `review_bandeaux.py` : la liste en tête de l'épisode et le bouton « Créer la carte ».
+- `review_bandeaux.py` : les états du panneau (fichier absent, `sans`, `a-reprendre`, liste vide), la ligne d'un
+  bandeau avec son bouton « Créer la carte », et les contrôles de la route `/add-bandeau`. Il ne juge plus la
+  couverture d'un bandeau : c'est `cartes_bandeaux.py` (voir « L'audio et l'écran en parallèle »).
 
 `tests/test_copies_v2.py` compare l'empreinte des jetons de chacune à une valeur écrite en dur, la même que dans
 la V2 ; les tests des règles pures et leur fixture sont copiés à l'octet près. Une correction se porte dans les
@@ -197,11 +199,58 @@ deux dépôts, et les deux empreintes changent ensemble.
 
 **Propres à la V1** :
 - `bandeaux_v1.py` : l'interrupteur, la sonde (`a_lire`), l'étape (`lire`), l'attente bornée de l'extraction (30 min
-  après la fin de la transcription ; au-delà, ou âge inconnu, l'épisode part sans bandeaux), le texte remis au modèle
-  (`texte_remis`) et la cause d'attente du tableau de bord (`attente`) ;
+  après la fin de la transcription ; au-delà, ou âge inconnu, l'épisode part sans bandeaux) et la cause d'attente
+  du tableau de bord (`attente`) ;
 - `consigne_extraction.py` : la consigne d'extraction (le gabarit de la v1, déplacé d'`extract_recos.py` à
-  l'identique) et le paragraphe des bandeaux, posé seulement pour un extrait qui porte des lignes `[À L'ÉCRAN]` ;
-  `version()` rend `recos-extraction-v1` ou `-v2`.
+  l'identique) ; le modèle ne reçoit jamais les bandeaux, et `version()` rend toujours `recos-extraction-v1` ;
+- `cartes_bandeaux.py`, `review_bandeaux_v1.py`, `nouvelle_reco.py` et `mesure_bandeaux.py` : la règle qui range
+  les bandeaux face aux cartes de l'audio, la relecture qui s'en sert, les cartes créées à l'extraction et l'outil
+  de mesure (section suivante).
+
+### L'audio et l'écran en parallèle
+
+Décisions d'Étienne du 1/12/2026 : à 14 h 38, l'audio et l'écran ne se suivent plus, ils vont « en parallèle et se
+complètent » ; à 14 h 47, ils se comparent par leurs **plages** (celle où le bandeau est affiché, celle de la phrase
+de la carte) : « voir s'ils se superposent ou s'ils sont très proches ». Un bandeau est un complément de détection :
+ne pas en avoir ne veut pas dire qu'une œuvre n'est pas citée. Le modèle ne reçoit donc jamais les bandeaux
+(l'extraction lit la transcription seule, comme avant l'ajout des bandeaux), et chaque bandeau d'un fichier `lu` est
+rangé après coup, par `cartes_bandeaux.py`, face à **toutes** les cartes de l'épisode (écartées et cartes de
+bandeau comprises). La règle n'écrit rien et ne modifie jamais une carte de l'audio.
+
+- **La plage d'une carte** : la ligne de son minutage (déjà calé sur la citation), les lignes de sa citation
+  (8 au plus) et les lignes où son titre est dit mot pour mot à 60 s au plus. Sans transcription lisible, ou pour
+  un minutage tombé après la dernière ligne, la plage se réduit à l'instant du minutage. **L'écart** est 0 si les
+  deux plages se recouvrent ou se touchent, sinon la distance qui les sépare ; **la borne est de 30 s**, et la
+  ressemblance reste exigée : jamais le temps seul (« LES FILS DE L'HOMME » recouvre la phrase de « Birdman »).
+- **Les passes**, dans cet ordre, sur tous les bandeaux : 1. *fondu*, titre égal à une carte, écart de 30 s au
+  plus ; 2. *fondu*, titre ressemblant (`meme_titre`, ou un morceau commun de 5 lettres avec le **titre** de la carte,
+  jamais son créateur), écart de 30 s au plus ; 3. *rappel* : l'œuvre d'une carte est montrée de nouveau, à toute
+  distance, rattaché à la carte ; 4. *bruit* : aucun mot de 4 lettres, ou résidu d'un fondu (lu une seconde, juste
+  après un autre bandeau) ; 5. *libre* : une œuvre sans carte, les bandeaux libres de la même œuvre formant un groupe.
+- **Ce qu'Étienne voit en relecture** : la liste « Bandeaux lus à l'écran, sans carte » ne montre que les libres et le
+  bruit, avec « Créer la carte » ; une section « Rappels à l'écran », sans bouton, donne pour chaque rappel le titre,
+  le minutage, l'accès et la carte de rattachement ; le signal « Écran : … » de « À vérifier » sort quand un bandeau
+  fondu a un titre différent de sa carte ; la route `/add-bandeau` refuse un bandeau fondu (« déjà une carte ») ou
+  rappelé (« rappel de … »).
+- **Les cartes créées à l'extraction** : juste après la réécoute et le calage des citations, la chaîne
+  (`_extract_one`) crée en brouillon **une carte par groupe de bandeaux libres** (`nouvelle_reco.cartes_des_bandeaux` :
+  titre et minutage du premier bandeau, `extractors == ["bandeau"]`, les champs de « Créer la carte »), seulement
+  avec `RECO_BANDEAUX=1` et un fichier `lu`. Leur titre est celui de l'écran, souvent abîmé (« AHOUSE OF DYNAMITE ») :
+  Étienne le corrige, ou écarte la carte. Le message de la chaîne ajoute « + k carte(s) des bandeaux de l'écran ».
+  Un second passage ne crée rien (la carte créée se fond avec son bandeau), une ré-extraction (`extract_recos --guid`)
+  n'en crée aucune et ne verse jamais une reco de l'audio dans une carte de bandeau. Un échec est dit au journal et
+  dans le message, et la chaîne continue : la liste de la relecture propose alors ces bandeaux. Un bandeau lu après
+  l'attente de 30 min reste dans la liste, avec son bouton : créer sa carte plus tard rouvrirait un épisode relu.
+- **Les liens** : `liens_avant_relecture.py` saute les cartes de bandeau, comme celles du bouton : leur titre lu à
+  l'écran chercherait de faux liens, Étienne les ajoute après avoir corrigé le titre.
+- **L'allocation** (`nouvelle_reco.allouer`, aussi celle de `/add-reco`) : le numéro est le plus grand de l'`id` et du
+  nom de fichier, plus un (une fiche illisible ne fausse pas le numéro), et le fichier est créé sans jamais en
+  remplacer un ; s'il existe déjà, le numéro suivant est pris et le journal le dit.
+- **Mesurer sans écrire** : `python tools/mesure_bandeaux.py --source un-bon-moment --guids yt-AAA,yt-BBB [--sortie DOSSIER]`
+  imprime chaque bandeau avec son sort, sa carte, l'écart, les deux plages, les deux titres et la raison, puis les cartes
+  proposées et les totaux par sort. Il ne fait aucun appel réseau et n'écrit rien (son test compare le dossier avant
+  et après) ; `--sortie` lit les fichiers d'un autre dossier que `tools/output`. Code 1 si un épisode n'a pas de fichier `lu`.
+- **La V2** reste en série (le modèle y reçoit encore les bandeaux) : une PR jumelle lui portera la même règle.
 
 **Étapes** de `traiter_nouveaux_episodes.py`, appelées par `deploy/venus/tick.sh` :
 
@@ -214,18 +263,10 @@ python traiter_nouveaux_episodes.py --source un-bon-moment lire-bandeaux --guid 
 `--guid` passe outre l'interrupteur et « pas encore extrait » (un épisode déjà extrait se relit, pour la mesure ;
 effacer son fichier avant). L'étape rend 0 même quand l'épisode échoue : l'échec est dans le fichier et au journal.
 
-**Le banc de modèles** (`banc_modeles.py`) mesure avec et sans les bandeaux, sur des épisodes choisis, même
-interrupteur coupé :
-- `--guids <GUID>…` : ces épisodes-là, relus ou non, dans l'ordre donné (un épisode inconnu, sans transcription ou
-  nommé deux fois refuse tout) ;
-- `--bandeaux oui|non` (défaut `non`) : `oui` joint les lignes `[À L'ÉCRAN]` du fichier lu et pose la consigne v2 ;
-  `non` laisse la transcription seule (consigne v1), même avec un fichier lu. Un épisode dont le fichier n'est pas
-  `lu` arrête un passage `oui` avant tout appel.
-
-Le rapport (`tools/output/banc_modeles/`) ajoute `bandeaux_joints` (oui ou non) et, par épisode, `lignes_jointes`
-(le nombre de lignes parties au modèle) et `bandeaux_sans_validee` (`null` sans fichier lu ; les bandeaux qu'aucune carte validée
-n'apparie : la borne de la hausse des « autres »). On lance un passage par option, avec un seul modèle
-(`--modeles`), sans quoi le banc lance aussi le secours.
+**Le banc de modèles** (`banc_modeles.py`) ne joint plus les bandeaux : le modèle ne les reçoit jamais (décision du
+1/12/2026, voir plus haut). L'option `--guids <GUID>…` reste : ces épisodes-là, relus ou non, dans l'ordre donné (un
+épisode inconnu, sans transcription ou nommé deux fois refuse tout). Le banc des bandeaux joints (consigne v2) a
+perdu 5 recos validées : c'est ce qui a fait passer l'écran en parallèle.
 
 ## Tableau de bord `/bord` (R2 B du 27/11/2026, TB-1 C du 28/11/2026)
 

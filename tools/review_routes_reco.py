@@ -3,9 +3,10 @@
 Extrait de review_routes.py (#M4 : garder chaque fichier sous 500 lignes).
 `RecoCrudRoutesMixin` regroupe les routes /add-reco et /delete-reco (+ le
 garde-fou backup) ; `review_routes.Handler` en hérite. Les deux fonctions
-module `_allocate_new_reco` / `_assert_under_recos` vivent ici (utilisées par
-/add-reco) ; `_allocate_new_reco` reste ré-exporté par review_routes pour la
-compat des tests et de review_server.
+module `_allocate_new_reco` (importée de `nouvelle_reco.allouer`, qui l'a durcie le
+1/12/2026 : numéro sur l'id et le nom de fichier, jamais de remplacement) et
+`_assert_under_recos` servent /add-reco ; `_allocate_new_reco` reste ré-exporté par
+review_routes pour la compat des tests et de review_server.
 
 Mixin pur : les méthodes s'appuient sur `self.source_id` + les helpers de
 réponse de `BaseHandler` (`_send`, `_send_redirect`). Aucun état propre.
@@ -19,13 +20,12 @@ from pathlib import Path
 
 import bandeaux_v1
 from common import (
-    atomic_write_text,
     log,
     read_json,
-    reco_prefix,
     recos_dir_for,
     write_json_if_changed,
 )
+from nouvelle_reco import allouer as _allocate_new_reco
 from reco_dedup_merge import BACKUP_DIR
 from review_bandeaux_v1 import champs_carte
 from review_handler_base import (
@@ -34,53 +34,6 @@ from review_handler_base import (
     _reco_path,
 )
 from review_render import _load_groups, refresh_reco_in_cache
-
-
-def _allocate_new_reco(source_id: str, episode_guid: str,
-                       champs: dict | None = None) -> tuple[str, Path]:
-    """Crée un fichier reco stub minimal pour une saisie manuelle.
-
-    Calcule le prochain ID (max ubm-NNNN + 1), écrit un JSON draft minimal
-    et retourne (id, path). Le statut reste `draft` : l'utilisateur·rice
-    devra explicitement Valider après l'avoir complétée. `champs` prime sur
-    le stub (carte créée depuis un bandeau : titre, minutage, `extractors`).
-
-    Single-threaded : pas de race ID-collision possible (cf. docs/yagni.md).
-    """
-    d = recos_dir_for(source_id)
-    d.mkdir(parents=True, exist_ok=True)
-    prefix = reco_prefix(source_id)
-    max_n = 0
-    for p in d.glob("*.json"):
-        try:
-            rid = read_json(p).get("id", "")
-        except (OSError, ValueError):
-            continue
-        if rid.startswith(f"{prefix}-"):
-            try:
-                max_n = max(max_n, int(rid[len(prefix) + 1:]))
-            except ValueError:
-                pass
-    new_n = max_n + 1
-    new_id = f"{prefix}-{new_n:04d}"
-    new_file = d / f"{new_n:04d}.json"
-    stub = {
-        "id": new_id,
-        "sourceId": source_id,
-        "episodeGuid": episode_guid,
-        "title": "Nouvelle reco",
-        "types": ["autre"],
-        "status": "draft",
-        "extractors": ["manual"],
-        **(champs or {}),
-    }
-    # #atomic — passe par atomic_write_text pour qu'un lecteur concurrent
-    # (le pipeline ou un autre handler) ne voie jamais un fichier tronqué.
-    atomic_write_text(
-        new_file,
-        _json.dumps(stub, ensure_ascii=False, indent=2),
-    )
-    return new_id, new_file
 
 
 def _assert_under_recos(path: Path, source_id: str) -> bool:
