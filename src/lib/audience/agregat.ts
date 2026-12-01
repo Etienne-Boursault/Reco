@@ -41,7 +41,10 @@ export interface Visite {
   robot: boolean;
   /** Absent des mesures d'avant le 2026-10-21 : elles restent comptées. */
   prechargement?: boolean;
+  /** `telephone`, `tablette`, `ordinateur`, `inconnu` ; `mobile` sur les lignes d'avant le 2026-12-01. */
   appareil: string;
+  /** `ios`, `android`, `windows`, `mac`, `linux`, `autre`, `inconnu` ; absent avant le 2026-12-01. */
+  systeme?: string;
   provenance: string | null;
   langue: string | null;
   pays: string | null;
@@ -126,7 +129,10 @@ export interface Agregat {
   provenances: Compte[];
   /** Les provenances distinctes avant la coupe de `provenances` (même raison). */
   provenancesDistinctes: number;
+  /** Les anciennes lignes `mobile` y figurent sous « mobile (avant) », jamais comme téléphone. */
   appareils: Compte[];
+  /** Absent des lignes d'avant le 2026-12-01 : comptées « inconnu ». */
+  systemes: Compte[];
   langues: Compte[];
   paysConnus: Compte[];
   /** `true` si aucune visite ne porte de pays : la mesure est absente. */
@@ -408,7 +414,8 @@ export function agreger({
     pagesDistinctes: toutesPages.length,
     provenances: toutesProvenances.slice(0, 12),
     provenancesDistinctes: toutesProvenances.length,
-    appareils: compter(consultees.map((v) => v.appareil), 4),
+    appareils: compter(consultees.map((v) => (v.appareil === 'mobile' ? 'mobile (avant)' : v.appareil)), 5),
+    systemes: compter(consultees.map((v) => v.systeme ?? 'inconnu'), 7),
     langues: compter(consultees.map((v) => v.langue), 8),
     paysConnus: compter(consultees.map((v) => v.pays), 12),
     paysIndisponible: consultees.length > 0 && consultees.every((v) => !v.pays),

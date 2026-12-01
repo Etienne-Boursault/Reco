@@ -91,9 +91,6 @@ const MARQUEURS_ROBOT = [
   'monitor', 'curl', 'wget', 'python-requests', 'headless', 'lighthouse',
 ];
 
-/** Marqueurs de mobile. Deux catégories, jamais le modèle : voir plus haut. */
-const MARQUEURS_MOBILE = ['mobile', 'android', 'iphone', 'ipad', 'ipod'];
-
 /** Une requête vaut-elle d'être comptée comme page vue ? */
 export function estUnePage(chemin, methode = 'GET') {
   if (methode !== 'GET') return false;
@@ -167,11 +164,41 @@ export function estRobot(userAgent) {
   return MARQUEURS_ROBOT.some((m) => ua.includes(m));
 }
 
-/** `mobile` ou `ordinateur`. Deux valeurs : au-delà, ce serait une empreinte. */
+/**
+ * `telephone`, `tablette`, `ordinateur` ou `inconnu` (BORD B, AUD-3 B,
+ * 2026-12-01). Quatre catégories, jamais le modèle : au-delà, ce serait une
+ * empreinte. Avant cette date la ligne portait `mobile` : l'agrégat les compte
+ * à part (« mobile (avant) »), jamais comme téléphone.
+ *
+ * shortcut : un iPad en « site pour ordinateur » se présente comme un Mac et
+ * compte comme `ordinateur` (système `mac`) ; l'agent ne permet pas de le
+ * distinguer, à revoir seulement si l'éditeur le demande.
+ */
 export function appareil(userAgent) {
   if (!userAgent) return 'inconnu';
   const ua = userAgent.toLowerCase();
-  return MARQUEURS_MOBILE.some((m) => ua.includes(m)) ? 'mobile' : 'ordinateur';
+  if (ua.includes('ipad') || ua.includes('tablet')) return 'tablette';
+  if (ua.includes('iphone') || ua.includes('ipod')) return 'telephone';
+  // Android : « Mobile » dans l'agent pour un téléphone, absent pour une tablette.
+  if (ua.includes('android')) return ua.includes('mobile') ? 'telephone' : 'tablette';
+  return ua.includes('mobile') ? 'telephone' : 'ordinateur';
+}
+
+/**
+ * `ios`, `android`, `windows`, `mac`, `linux`, `autre` ou `inconnu` : la famille
+ * du système, sans version. L'ordre compte : un agent iOS dit « like Mac OS X »
+ * et un agent Android dit « Linux ».
+ */
+export function systeme(userAgent) {
+  if (!userAgent) return 'inconnu';
+  const ua = userAgent.toLowerCase();
+  if (/iphone|ipad|ipod/.test(ua)) return 'ios';
+  if (ua.includes('android')) return 'android';
+  if (ua.includes('windows')) return 'windows';
+  if (ua.includes('macintosh') || ua.includes('mac os x')) return 'mac';
+  if (ua.includes('cros')) return 'autre';
+  if (ua.includes('linux') || ua.includes('x11')) return 'linux';
+  return 'autre';
 }
 
 /**
@@ -276,6 +303,7 @@ export function evenementDeVisite({
     robot: estRobot(entetes['user-agent']),
     prechargement: estPrechargement(entetes),
     appareil: appareil(entetes['user-agent']),
+    systeme: systeme(entetes['user-agent']),
     provenance: provenance(entetes.referer, hoteDuSite),
     langue: langue(entetes['accept-language']),
     pays: pays(entetes, ip),
