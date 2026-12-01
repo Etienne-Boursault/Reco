@@ -1,8 +1,8 @@
-"""Tests des cas de `lire_bandeaux.py` qui passent par la chaîne : `a_extraire`, la commande, `--une` et `--guid`.
+"""Tests des cas de `lire_bandeaux.py` qui passent par la chaîne : la sonde, la commande, `--une` et `--guid`.
 
 Demande d'Étienne du 1/12/2026 (lecture des bandeaux dans la V1), cas copiés de la V2 et adaptés : la
-fixture `contenu` met l'interrupteur `RECO_BANDEAUX=1` (sans lui, `a_extraire` n'attend rien), et `_en_attente` joue
-`traiter_nouveaux_episodes.a_extraire` de la V1. Les cas qui n'en ont pas besoin sont dans `test_lire_bandeaux.py`.
+fixture `contenu` met l'interrupteur `RECO_BANDEAUX=1` (sans lui, la sonde ne lit rien), et `_en_attente` joue
+`bandeaux_v1.a_lire` : la lecture de l'épisode reste à faire. Les cas qui n'en ont pas besoin sont dans `test_lire_bandeaux.py`.
 """
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ import json
 
 import pytest
 
+import bandeaux_v1 as bv
 import common
 import lire_bandeaux as lb
 import traiter_nouveaux_episodes as tne
@@ -31,7 +32,7 @@ def contenu(tmp_path, monkeypatch):
 
 
 def _en_attente(guid: str = "yt-a") -> bool:
-    return guid not in [e["guid"] for _, e in tne.a_extraire(SOURCE, tne.load_state(SOURCE))]
+    return guid in [e["guid"] for _, e in bv.a_lire(SOURCE, tne._transcrits(SOURCE), tne.load_state(SOURCE))]
 
 
 @pytest.mark.parametrize(("coupure", "raison", "troisieme"), [
@@ -44,7 +45,7 @@ def _en_attente(guid: str = "yt-a") -> bool:
      {"v": 1, "etat": "sans", "raison": "3 essais : lecture interrompue par ZeroDivisionError : bogue"}),
 ], ids=["interruption", "borne", "memoire", "exception"])
 def test_e1_une_lecture_coupee_compte_comme_un_essai_et_le_troisieme_donne_sans(contenu, coupure, raison, troisieme):
-    """Une coupure ou une exception ne laissait aucun fichier, donc aucun essai ; l'épisode bloquait l'extraction sans fin."""
+    """Une coupure ou une exception ne laissait aucun fichier, donc aucun essai ; l'épisode restait à lire sans fin."""
     _episode(contenu, "yt-a")
 
     for essais in (1, 2):
@@ -72,8 +73,8 @@ def test_e1_apres_deux_coupures_un_succes_donne_lu_et_le_troisieme_essai_n_est_p
     assert not _en_attente()
 
 
-# ===== l'attente de l'extraction ===========================================
-def test_l_extraction_attend_tant_que_le_fichier_manque_ou_est_a_reprendre(contenu):
+# ===== la lecture qui reste à faire ===========================================
+def test_la_lecture_reste_a_faire_tant_que_le_fichier_manque_ou_est_a_reprendre(contenu):
     _episode(contenu, "yt-a")
     assert _en_attente()
 
@@ -83,7 +84,7 @@ def test_l_extraction_attend_tant_que_le_fichier_manque_ou_est_a_reprendre(conte
 
 @pytest.mark.parametrize("fichier", [{"v": 1, "etat": "lu", "bandeaux": []},
                                      {"v": 1, "etat": "sans", "raison": "pas de vidéo"}])
-def test_l_extraction_part_quand_le_fichier_est_lu_ou_sans(contenu, fichier):
+def test_plus_rien_a_lire_quand_le_fichier_est_lu_ou_sans(contenu, fichier):
     _episode(contenu, "yt-a")
     _poser("yt-a", fichier)
 
@@ -99,7 +100,7 @@ def test_un_episode_deja_extrait_n_est_ni_a_lire_ni_a_extraire(contenu):
     assert tne.a_extraire(SOURCE, state) == [] and lb.a_lire(SOURCE, tne._transcrits(SOURCE), state) == []
 
 
-def test_de_la_lecture_a_l_extraction_un_episode_acast_ne_perd_pas_un_tour(contenu):
+def test_un_episode_acast_est_lu_en_un_tour_et_n_est_plus_a_lire(contenu):
     _episode(contenu, "yt-a", transcriptSource="acast")
     assert _en_attente()
 

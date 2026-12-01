@@ -35,7 +35,7 @@ Usage :
     python traiter_nouveaux_episodes.py --source un-bon-moment finaliser
 
 Bandeaux de l'écran (1/12/2026, « BV1 B ») : `a-lire-bandeaux` et `lire-bandeaux` entre `transcrire` et
-`a-extraire` ; `a_extraire` attend les bandeaux 30 min au plus (`bandeaux_v1`). Sans `RECO_BANDEAUX=1`, rien ne change.
+`a-extraire` ; `a_extraire` n'attend jamais les bandeaux (`bandeaux_v1`). Sans `RECO_BANDEAUX=1`, rien ne change.
 """
 
 from __future__ import annotations
@@ -65,7 +65,6 @@ from common import (
     log,
     read_json,
     slugify,
-    transcript_path_for,
     write_json_if_changed,
 )
 from fetch_youtube_episodes import GUID_PREFIX, fetch_youtube_episodes
@@ -220,15 +219,12 @@ def transcrire(source_id: str, notify: Notify, state: dict[str, Any],
 
 def _transcrits(source_id: str) -> list[tuple[Path, dict[str, Any]]]:
     """Les épisodes `yt-…` transcrits (état et fichier) : le point de départ de `lire-bandeaux` et de `a_extraire`."""
-    return [(path, episode) for path, episode in _youtube_episodes(source_id)
-            if episode.get("transcriptStatus") in {"auto", "validated"}
-            and transcript_path_for(source_id, episode["guid"]).exists()]
+    return [(path, episode) for path, episode in _youtube_episodes(source_id) if bandeaux_v1.transcrit(source_id, episode)]
 
 
 def a_extraire(source_id: str, state: dict[str, Any]) -> list[tuple[Path, dict[str, Any]]]:
-    """Transcrits, pas encore extraits, et qui n'attendent plus leurs bandeaux (`bandeaux_v1.attend`, interrupteur mis seulement)."""
-    return [(path, episode) for path, episode in _transcrits(source_id)
-            if episode["guid"] not in state["extracted"] and not bandeaux_v1.attend(source_id, episode["guid"])]
+    """Transcrits et pas encore extraits : l'extraction n'attend jamais les bandeaux de l'écran."""
+    return [(path, episode) for path, episode in _transcrits(source_id) if episode["guid"] not in state["extracted"]]
 
 
 def _pipeline_lock() -> contextlib.AbstractContextManager[None]:

@@ -16,11 +16,9 @@ from __future__ import annotations
 import json
 import logging
 import urllib.parse
-from datetime import UTC, datetime, timedelta
 
 import pytest
 
-import bandeaux_v1 as bv
 import common
 import extract_recos
 import review_render_page as rp
@@ -380,58 +378,80 @@ def test_une_carte_sans_historique_reextraite_a_un_fournisseur_que_le_schema_adm
 
 
 # ===== La lecture que la chaîne n'enverra plus ========================
+YT = "yt-ep-001"
 ABANDON = [
     pytest.param({"v": 1, "etat": "a-reprendre", "essais": 2, "raison": "429 yt-dlp"}, "429 yt-dlp", id="a-reprendre"),
     pytest.param("{pas du json", "illisible", id="abime"),
 ]
+COMMANDE = ("pour la relancer, arrêter la page, puis lancer lire-bandeaux --guid yt-ep-001 puis rapprocher --guid "
+            "yt-ep-001 (section « Relire un épisode » de deploy/venus/README.md).")
 
 
 def _episode_youtube(source: str) -> None:
-    chemin = common.EPISODES_DIR / source / "ep-001.json"
-    chemin.write_text(json.dumps({**json.loads(chemin.read_text(encoding="utf-8")), "transcriptSource": "youtube"}),
-                      encoding="utf-8")
+    """Une fiche `yt-…` transcrite depuis YouTube, avec sa transcription."""
+    fiche = {"guid": YT, "title": "Un épisode YouTube", "transcriptSource": "youtube", "transcriptStatus": "auto"}
+    (common.EPISODES_DIR / source / f"{YT}.json").write_text(json.dumps(fiche), encoding="utf-8")
+    transcription = common.transcript_path_for(source, YT)
+    transcription.parent.mkdir(parents=True, exist_ok=True)
+    transcription.write_text("[00:00:01] bonjour\n", encoding="utf-8")
+
+
+def _etat_chaine(source: str, **champs) -> None:
+    chemin = common.OUTPUT_DIR / "pipeline" / f"{common.slugify(source)}.json"
+    chemin.parent.mkdir(parents=True, exist_ok=True)
+    chemin.write_text(json.dumps({"extracted": [], "finalized": [], "published": [], **champs}), encoding="utf-8")
+
+
+def _panneau(source: str) -> str | None:
+    bloc = parse(page(source, YT)).select_one(".bandeaux-etat")
+    return None if bloc is None else text_of(bloc)
 
 
 @pytest.mark.parametrize(("contenu", "raison"), ABANDON)
-def test_t1_2_un_episode_extrait_sans_ses_bandeaux_dit_lecture_abandonnee_et_la_commande(depot, monkeypatch, contenu, raison):
-    """Transcription vieille de plus de 30 min : l'épisode n'attend plus, la chaîne ne relira pas le fichier."""
+@pytest.mark.parametrize("etat", [{"extracted": [YT]}, {"finalized": [YT]}], ids=["extrait-sans-inscription", "finalise"])
+def test_un_episode_que_la_chaine_ne_suit_plus_dit_lecture_abandonnee_et_les_deux_commandes(depot, contenu, raison, etat):
     _episode_youtube(depot)
-    monkeypatch.setattr(bv, "_maintenant", lambda: datetime.now(UTC) + timedelta(minutes=31))
-    if contenu is not None:
-        ecrire(depot, contenu)
-    texte = text_of(parse(page(depot)).select_one(".bandeaux-etat"))
+    _etat_chaine(depot, **etat)
+    ecrire(depot, contenu, YT)
+    texte = _panneau(depot)
     assert texte.startswith(f"Bandeaux lus à l'écran : lecture abandonnée ({raison}")
-    assert texte.endswith(") : la commande pour la relancer est dans la section « Relire un épisode » de "
-                          "deploy/venus/README.md (lire-bandeaux --guid ep-001).")
+    assert texte.endswith(f") : {COMMANDE}")
     assert "à reprendre" not in texte
 
 
-def test_t2_1_un_fichier_absent_ne_dit_pas_lecture_abandonnee(depot, monkeypatch):
+def test_un_fichier_absent_ne_dit_pas_lecture_abandonnee(depot):
     """Aucune tentative n'a laissé de trace (épisode d'avant la mise en service, transcription effacée) : la copie de
-    la V2 ne dit rien, et la V1 non plus ; sinon le vrai cas, un épisode parti sans bandeaux, se noie."""
+    la V2 ne dit rien, et la V1 non plus ; sinon le vrai cas, un épisode que la chaîne ne suit plus, se noie."""
     _episode_youtube(depot)
-    monkeypatch.setattr(bv, "_maintenant", lambda: datetime.now(UTC) + timedelta(minutes=31))
-    assert parse(page(depot)).select_one(".bandeaux-etat") is None
+    _etat_chaine(depot, finalized=[YT])
+    assert _panneau(depot) is None
 
 
-def test_t1_2_tant_que_l_episode_attend_encore_la_page_promet_la_reprise(depot, monkeypatch):
+@pytest.mark.parametrize("etat", [{}, {"extracted": [YT]}], ids=["pas-extrait", "extrait-et-inscrit"])
+def test_tant_que_la_chaine_suit_l_episode_la_page_promet_la_reprise(depot, etat):
+    import rapprochement_bandeaux
     _episode_youtube(depot)
-    ecrire(depot, {"v": 1, "etat": "a-reprendre", "essais": 1, "raison": "réseau coupé"})
-    transcription = common.transcript_path_for(depot, GUID)
-    transcription.parent.mkdir(parents=True, exist_ok=True)
-    transcription.write_text("[00:00:01] bonjour\n", encoding="utf-8")
-    monkeypatch.setattr(bv, "_maintenant", lambda: datetime.fromtimestamp(transcription.stat().st_mtime, UTC) + timedelta(minutes=29))
+    _etat_chaine(depot, **etat)
+    if etat:
+        rapprochement_bandeaux.inscrire(depot, YT)
+    ecrire(depot, {"v": 1, "etat": "a-reprendre", "essais": 1, "raison": "réseau coupé"}, YT)
 
-    texte = text_of(parse(page(depot)).select_one(".bandeaux-etat"))
+    texte = _panneau(depot)
 
     assert "lecture à reprendre (réseau coupé)" in texte and "abandonnée" not in texte
 
 
-@pytest.mark.parametrize(("contenu", "raison"), ABANDON)
-def test_t1_2_interrupteur_coupe_toujours_rien(depot, monkeypatch, contenu, raison):
+def test_sans_etat_de_la_chaine_la_page_ne_dit_pas_lecture_abandonnee(depot):
+    """On ne sait pas si la chaîne suit l'épisode : la page n'affirme pas qu'elle l'a lâché."""
     _episode_youtube(depot)
-    monkeypatch.setattr(bv, "_maintenant", lambda: datetime.now(UTC) + timedelta(minutes=31))
-    if contenu is not None:
-        ecrire(depot, contenu)
+    ecrire(depot, {"v": 1, "etat": "a-reprendre", "essais": 1, "raison": "réseau coupé"}, YT)
+    assert "abandonnée" not in _panneau(depot)
+
+
+@pytest.mark.parametrize(("contenu", "raison"), ABANDON)
+def test_interrupteur_coupe_toujours_rien(depot, monkeypatch, contenu, raison):
+    _episode_youtube(depot)
+    _etat_chaine(depot, finalized=[YT])
+    ecrire(depot, contenu, YT)
     monkeypatch.delenv("RECO_BANDEAUX")
-    assert parse(page(depot)).select_one(".bandeaux-ecran, .bandeaux-etat") is None
+    assert parse(page(depot, YT)).select_one(".bandeaux-ecran, .bandeaux-etat") is None

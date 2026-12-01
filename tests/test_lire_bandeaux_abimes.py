@@ -33,15 +33,16 @@ def _poser_abime(guid: str, abime: str | bytes) -> None:
 
 # ===== Un fichier abîmé est relu comme s'il était absent ===============
 @pytest.mark.parametrize("abime", ABIMES)
-def test_f5_un_fichier_illisible_ou_hors_forme_fait_attendre_l_extraction_et_le_dit(contenu, caplog, abime):
-    """Il part pour toujours sans bandeaux s'il n'est jamais relu."""
+def test_f5_un_fichier_illisible_ou_hors_forme_reste_a_lire_et_la_lecture_le_dit(contenu, caplog, abime):
+    """Il resterait pour toujours sans bandeaux s'il n'était jamais relu."""
     _episode(contenu, "yt-a")
     _poser_abime("yt-a", abime)
+    assert _en_attente()
 
     with caplog.at_level("WARNING"):
-        assert _en_attente()
+        _lire(contenu, une=True)
 
-    assert "yt-a" in caplog.text and "sera relu" in caplog.text
+    assert "yt-a" in caplog.text and "on repart à 0 essai" in caplog.text
 
 
 @pytest.mark.parametrize("abime", ABIMES)
@@ -56,8 +57,8 @@ def test_f5_un_fichier_abime_est_relu_comme_un_fichier_absent_et_remplace(conten
 
 
 @pytest.mark.parametrize("abime", ["{pas du json", LATIN1], ids=["json", "latin1"])
-def test_f5_un_fichier_abime_ne_bloque_pas_l_extraction_plus_de_trois_tours(contenu, abime):
-    """La propriété de la table : aucun épisode ne bloque l'extraction plus de trois tours, même abîmé au départ."""
+def test_f5_un_fichier_abime_n_est_pas_lu_plus_de_trois_tours(contenu, abime):
+    """La propriété de la table : aucun épisode n'est lu plus de trois tours, même abîmé au départ."""
     _episode(contenu, "yt-a")
     _poser_abime("yt-a", abime)
 
@@ -71,17 +72,14 @@ def test_f5_un_fichier_abime_ne_bloque_pas_l_extraction_plus_de_trois_tours(cont
     assert _fichier("yt-a")["etat"] == "sans" and not _en_attente()
 
 
-def test_f5_une_erreur_d_acces_a_la_lecture_n_est_pas_relue_et_laisse_partir_l_extraction(contenu, caplog, monkeypatch):
-    """Si on la relisait et que l'écriture échoue aussi, l'extraction attendrait sans fin : cas gardé comme avant."""
+def test_f5_une_erreur_d_acces_a_la_lecture_n_est_pas_relue(contenu, monkeypatch):
+    """Si on la relisait et que l'écriture échoue aussi, l'épisode resterait à lire sans fin : cas gardé comme avant."""
     _episode(contenu, "yt-a")
     _poser("yt-a", {"v": 1, "etat": "lu", "bandeaux": []})
     monkeypatch.setattr(common, "read_json", _echoue(PermissionError("refusé")))
 
-    with caplog.at_level("WARNING"):
-        assert not _en_attente()
-        assert lb.a_lire(SOURCE, tne._transcrits(SOURCE), tne.load_state(SOURCE)) == []
-
-    assert "yt-a" in caplog.text and "extrait sans bandeaux" in caplog.text and "refusé" in caplog.text
+    assert not _en_attente()
+    assert lb.a_lire(SOURCE, tne._transcrits(SOURCE), tne.load_state(SOURCE)) == []
 
 
 # ===== La relecture le dit une fois par état du fichier ================

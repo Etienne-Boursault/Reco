@@ -171,13 +171,13 @@ def test_le_texte_de_la_ligne_vient_toujours_de_bord_afaire():
     assert lignes and lignes[0][0].startswith(ba.A_CREER)
 
 
-def test_l_episode_qui_attend_ses_bandeaux_le_dit_avec_sa_cause():
-    """« BV1 B », 1/12/2026 : sans cette ligne, un épisode transcrit qui n'avance pas semble perdu."""
+def test_l_episode_dont_les_bandeaux_restent_a_lire_le_dit_avec_sa_cause():
+    """« BV1 B », 1/12/2026 : sans cette ligne, un épisode transcrit dont l'écran n'est pas lu semble perdu."""
     chaine = {"episode": {"guid": "yt-11", "titre": "Onze", "date": "2026-11-29"}, "etapes": [],
               "erreurs": [], "etat_lu": True, "passages": []}
     assert "bandeaux" not in bb.bloc_chaine(chaine)
     assert "bandeaux" not in bb.bloc_chaine({**chaine, "attente_bandeaux": None})
     dit = bb.bloc_chaine({**chaine, "attente_bandeaux": "à reprendre après 2 essais"})
-    assert "Attend ses bandeaux de l'écran : à reprendre après 2 essais" in dit
+    assert "Bandeaux de l'écran à lire : à reprendre après 2 essais" in dit
     piege = bb.bloc_chaine({**chaine, "attente_bandeaux": '"><script>alert(1)</script>'})
     assert "<script>" not in piege and "&lt;script&gt;" in piege
