@@ -62,6 +62,9 @@ horodater "passage"
   || horodater "suivi du passage en cours impossible" || true
 git -C depot pull --ff-only --quiet \
   || echec git-pull "git pull impossible : passage sur la copie locale"
+# Rattrapage des graphies (2026-12-01) : un nom corrigé après la finalisation, par un commit
+# de contenu direct, entre au registre ici ; idempotent, sans verrou (tools/graphies.py).
+docker compose run --rm -T pipeline python graphies.py   || echec graphies "rattrapage des graphies en échec"
 outil detecter   || echec detecter "détection en échec"
 outil transcrire || echec transcrire "transcription en échec"
 if outil a-extraire; then

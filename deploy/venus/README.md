@@ -31,6 +31,16 @@ Git. Les petits mots courants (« Le » → « Les ») n'y entrent pas, et un br
 reco n'est pas validée et que la bonne graphie n'est dans aucun de ses champs. Elle ne fait que
 proposer : la correction reste à faire dans « Corriger ». Seuls les épisodes traités après la mise
 en service y entrent, et une reco écartée n'y entre pas.
+Rattrapage (2026-12-01) : un nom corrigé APRÈS la finalisation, par un commit de contenu direct
+(S6-E11), n'entrait jamais au registre, brouillon et reco étant alors identiques. Chaque passage de
+`tick.sh`, après le `git pull`, lance `python graphies.py` : il compare les brouillons gardés aux
+recos actuelles du clone. Sans effet de bord au second passage ; un épisode sans brouillon (avant le
+27/11, comme S6-E10) ne peut rien apprendre. Deux bornes (revue de la PR #260) : seuls les épisodes
+déjà finalisés comptent (la relecture écrit « validated » dès le clic, une faute de frappe recorrigée
+n'est pas une graphie de Whisper), et seulement pendant 30 jours après l'écriture du brouillon
+(date du fichier ; au-delà, une fusion de fiches ou d'alias n'est plus une correction de
+transcription). Un registre, un état, une reco ou un brouillon illisible, ou un fichier de reco qui
+porte une autre reco que son brouillon, fait sortir `python graphies.py` en code 1 : `tick.sh` le note au lieu de dire « 0 nouveauté ».
 
 La relecture reste humaine : la page de validation est le serveur de relecture
 habituel, sur <http://192.168.1.59:8000> depuis le réseau local, ou

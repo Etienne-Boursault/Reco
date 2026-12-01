@@ -359,3 +359,15 @@ def test_une_lecture_qui_depasse_la_borne_est_coupee_et_son_conteneur_arrete(tmp
     assert f"stop {nom}" in appels
     assert ligne["echecs"] == ["lire-bandeaux"]
     assert _rang(appels, "extraire") is not None
+
+
+@pytest.mark.skipif(_SANS_ESSAI, reason="sh ou flock absent, ou Windows")
+def test_le_rattrapage_des_graphies_part_a_chaque_passage_et_son_echec_est_note(tmp_path):
+    script, env = _preparer(tmp_path)
+    bord = tmp_path / "bord"
+    env.update(RECO_BORD_DIR=str(bord), FAUX_ECHEC="graphies.py")
+    res = _lancer(script, env)
+    assert res.returncode == 0, res.stderr
+    [ligne] = _lignes(bord / "passages.jsonl")
+    assert ligne["echecs"] == ["graphies"]
+    assert "python graphies.py" in (tmp_path / "appels.txt").read_text(encoding="utf-8")
