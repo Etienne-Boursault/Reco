@@ -134,11 +134,15 @@ un interrupteur.
   1. **l'étape** `lire-bandeaux`, entre la transcription et l'extraction : elle télécharge la
      vidéo, lit les bandeaux (environ 75 s) et écrit `tools/output/bandeaux/<source>/<guid>.json`,
      hors de Git, comme les transcriptions. Seuls les épisodes transcrits depuis YouTube en ont ;
-  2. **les cartes des bandeaux à l'extraction** : le modèle ne reçoit jamais les bandeaux (l'extraction
-     reste celle d'avant, `prompt_version` `recos-extraction-v1`, `docs/workflow-metrics.md`). L'écran et
-     l'audio vont en parallèle (décision du 1/12/2026) : juste après le calage des citations, la chaîne crée
-     en brouillon une carte par œuvre que seul l'écran a vue (« + k carte(s) des bandeaux de l'écran » dans
-     son message), et ne touche jamais une carte de l'audio ;
+  2. **la réécoute de l'audio autour des bandeaux sans carte**, à l'extraction : le modèle de l'extraction
+     complète ne reçoit jamais les bandeaux (elle reste celle d'avant, `prompt_version`
+     `recos-extraction-v1`, `docs/workflow-metrics.md`). L'audio et l'écran sont lus en parallèle (décision du
+     1/12/2026), et un bandeau sans carte est réécouté dans l'audio, jamais transformé en carte d'après son
+     texte : juste après le calage des citations, la chaîne relit l'audio autour de chaque bandeau à créer
+     (quelques appels de 10 à 30 s sous le verrou, jusqu'à 2 min de plus par épisode) et crée en brouillon une
+     carte par œuvre que l'audio dit (« + k carte(s) retrouvée(s) à l'audio grâce à l'écran » dans son message,
+     avec les bandeaux restés sans œuvre à l'audio et la cause d'un appel en échec). Elle ne touche jamais une
+     carte de l'audio, et le bandeau sans œuvre reste dans la liste (point 3) ;
   3. **la liste** des bandeaux libres et du bruit, en tête de l'épisode dans la relecture, et **la section
      « Rappels à l'écran »** (sans bouton) des bandeaux qui rappellent une œuvre déjà là ;
   4. **le bouton** « Créer la carte » de cette liste (un brouillon rempli depuis le fichier lu ; la

@@ -198,6 +198,21 @@ def test_l_export_est_conforme_et_ses_sommes_exactes(jeu):
     assert exp["warnings"]
 
 
+def test_la_reecoute_des_bandeaux_compte_dans_le_cout_d_un_episode(metrics_db, corpus):
+    corpus("s6-a", 6, ["validated"])
+    passe("s6-a")  # extraction : 30 000 jetons lus, 3 000 écrits, soit 0,18 $
+    with telemetry.workflow_run(SOURCE, trigger="scheduler", command="chaine",
+                                intent="standard_first_pass") as run,             run.stage("banner_relisten", episode_guid="s6-a", season=6,
+                      intent="standard_first_pass") as etape:
+        _appel(etape, 3)  # 30 000 jetons lus, 3 000 écrits, soit 0,18 $ de plus
+    donnees = _donnees(metrics_db)
+    sel = cohorts.selection(donnees, catalogue(SOURCE), season=6)
+    obs = reports.export(donnees, sel, maintenant=datetime(2026, 11, 1, tzinfo=UTC))["observed"]
+    assert (obs["llmInputTokens"], obs["llmOutputTokens"]) == (60_000, 6_000)
+    assert Decimal(obs["costKnown"]) == Decimal("0.36")
+    assert obs["uniqueCandidates"] == 10  # la réécoute ne compte pas de candidats de l'extraction
+
+
 def test_une_base_vide_n_exporte_que_des_null(tmp_path, corpus):
     corpus("s6-a", 6)
     donnees = Donnees.charger(SOURCE, tmp_path / "absente.sqlite")

@@ -203,19 +203,24 @@ deux dépôts, et les deux empreintes changent ensemble.
   du tableau de bord (`attente`) ;
 - `consigne_extraction.py` : la consigne d'extraction (le gabarit de la v1, déplacé d'`extract_recos.py` à
   l'identique) ; le modèle ne reçoit jamais les bandeaux, et `version()` rend toujours `recos-extraction-v1` ;
-- `cartes_bandeaux.py`, `review_bandeaux_v1.py`, `nouvelle_reco.py` et `mesure_bandeaux.py` : la règle qui range
-  les bandeaux face aux cartes de l'audio, la relecture qui s'en sert, les cartes créées à l'extraction et l'outil
-  de mesure (section suivante).
+- `cartes_bandeaux.py`, `review_bandeaux_v1.py`, `reecoute_bandeaux.py`, `nouvelle_reco.py` et `mesure_bandeaux.py` :
+  la règle qui range les bandeaux face aux cartes de l'audio, la relecture qui s'en sert, la réécoute de l'audio
+  autour d'un bandeau sans carte, l'allocation des cartes créées et l'outil de mesure (section suivante).
 
 ### L'audio et l'écran en parallèle
 
 Décisions d'Étienne du 1/12/2026 : à 14 h 38, l'audio et l'écran ne se suivent plus, ils vont « en parallèle et se
 complètent » ; à 14 h 47, ils se comparent par leurs **plages** (celle où le bandeau est affiché, celle de la phrase
 de la carte) : « voir s'ils se superposent ou s'ils sont très proches ». Un bandeau est un complément de détection :
-ne pas en avoir ne veut pas dire qu'une œuvre n'est pas citée. Le modèle ne reçoit donc jamais les bandeaux
-(l'extraction lit la transcription seule, comme avant l'ajout des bandeaux), et chaque bandeau d'un fichier `lu` est
-rangé après coup, par `cartes_bandeaux.py`, face à **toutes** les cartes de l'épisode (écartées et cartes de
-bandeau comprises). La règle n'écrit rien et ne modifie jamais une carte de l'audio.
+ne pas en avoir ne veut pas dire qu'une œuvre n'est pas citée. Le modèle de l'extraction complète ne reçoit donc
+jamais les bandeaux (il lit la transcription seule, comme avant l'ajout des bandeaux), et chaque bandeau d'un fichier
+`lu` est rangé après coup, par `cartes_bandeaux.py`, face à **toutes** les cartes de l'épisode (écartées et cartes
+de bandeau comprises). La règle n'écrit rien et ne modifie jamais une carte de l'audio.
+
+Un bandeau qui n'a pas de carte n'en reçoit pas non plus d'après son texte (décisions du 1/12/2026, 15 h 48 et
+15 h 50 : « il peut y avoir une oeuvre à l'audio sans bandeau mais pas d'oeuvre au bandeau sans l'audio », et l'œuvre
+peut être dite sous son titre anglais ou sous un titre faux) : la chaîne **réécoute l'audio** autour du bandeau, et
+une carte n'existe que si l'audio dit l'œuvre.
 
 - **La plage d'une carte** : la ligne de son minutage (déjà calé sur la citation), les lignes de sa citation
   (8 au plus) et les lignes où son titre est dit mot pour mot à 60 s au plus. Sans transcription lisible, ou pour
@@ -232,17 +237,37 @@ bandeau comprises). La règle n'écrit rien et ne modifie jamais une carte de l'
   le minutage, l'accès et la carte de rattachement ; le signal « Écran : … » de « À vérifier » sort quand un bandeau
   fondu a un titre différent de sa carte ; la route `/add-bandeau` refuse un bandeau fondu (« déjà une carte ») ou
   rappelé (« rappel de … »).
-- **Les cartes créées à l'extraction** : juste après la réécoute et le calage des citations, la chaîne
-  (`_extract_one`) crée en brouillon **une carte par groupe de bandeaux libres** (`nouvelle_reco.cartes_des_bandeaux` :
-  titre et minutage du premier bandeau, `extractors == ["bandeau"]`, les champs de « Créer la carte »), seulement
-  avec `RECO_BANDEAUX=1` et un fichier `lu`. Leur titre est celui de l'écran, souvent abîmé (« AHOUSE OF DYNAMITE ») :
-  Étienne le corrige, ou écarte la carte. Le message de la chaîne ajoute « + k carte(s) des bandeaux de l'écran ».
-  Un second passage ne crée rien (la carte créée se fond avec son bandeau), une ré-extraction (`extract_recos --guid`)
-  n'en crée aucune et ne verse jamais une reco de l'audio dans une carte de bandeau. Un échec est dit au journal et
-  dans le message, et la chaîne continue : la liste de la relecture propose alors ces bandeaux. Un bandeau lu après
-  l'attente de 30 min reste dans la liste, avec son bouton : créer sa carte plus tard rouvrirait un épisode relu.
-- **Les liens** : `liens_avant_relecture.py` saute les cartes de bandeau, comme celles du bouton : leur titre lu à
-  l'écran chercherait de faux liens, Étienne les ajoute après avoir corrigé le titre.
+- **Les cartes retrouvées à l'audio** : juste après le calage des citations, la chaîne (`_extract_one`) réécoute
+  l'audio autour de chaque groupe de bandeaux libres (`nouvelle_reco.cartes_des_bandeaux`, puis
+  `reecoute_bandeaux.py`), seulement avec `RECO_BANDEAUX=1` et un fichier `lu`.
+  - **L'appel** : le modèle relit les lignes de transcription de la fenêtre du groupe, de 90 s avant le début de
+    chaque bandeau à 30 s après sa fin. La première ligne de l'extrait dit ce que l'écran affiche, et que l'œuvre peut
+    être citée, comparée, dite en anglais ou approximativement. Des fenêtres qui se chevauchent font un seul appel
+    (environ 4 appels par épisode, de 10 à 30 s chacun, sous le verrou de la chaîne : la page de validation reste
+    arrêtée jusqu'à 2 min de plus). Le modèle est celui de l'extraction, puis son secours s'il est introuvable.
+  - **La promo de l'émission** (le bandeau porte le titre de la source, « Un bon moment ») ne fait aucun appel :
+    elle reste dans la liste, avec son bouton.
+  - **Une carte au plus par groupe.** Une reco est refusée si elle porte le titre de la source, si son titre ne
+    ressemble pas strictement à un bandeau du groupe (jamais au créateur), si sa citation n'est pas dite dans la
+    fenêtre, ou si une carte de l'épisode a déjà ce titre. Le minutage de la carte est celui de la ligne où la
+    citation est dite, jamais celui du bandeau ni celui que le modèle annonce.
+  - **La carte** est un brouillon, aux champs d'une carte de l'audio, avec `worker: bandeau` (une trace, qu'aucun
+    code ne lit : la première ré-extraction avec le même modèle l'écrase). Son `extractors` est celui du fournisseur,
+    car le schéma du site n'en admet pas d'autre. La chaîne ne touche jamais une carte de l'audio.
+  - **Le message de la chaîne** : « + k carte(s) retrouvée(s) à l'audio grâce à l'écran », puis
+    « (n bandeau(x) de l'écran sans œuvre à l'audio) », puis « (réécoute impossible pour n bandeau(x) de l'écran :
+    <cause>) ». Rien n'est relancé de soi-même après un échec ; un second passage ne fait aucun appel et ne crée
+    rien (la carte retrouvée se fond avec son bandeau), et une ré-extraction (`extract_recos --guid`) n'en fait
+    aucun non plus. Relancer l'épisode à la main refait toute l'extraction, qui est payante, puis la réécoute.
+  - **Ce qu'Étienne voit** : un bandeau dont l'audio ne dit pas l'œuvre, ou dont l'appel a échoué, reste dans la
+    liste « sans carte » avec son bouton. Le bouton « Créer la carte » est le seul moyen de faire une carte du texte
+    lu à l'écran, et c'est Étienne qui clique. Un bandeau lu après l'attente de 30 min reste aussi dans la liste :
+    créer sa carte plus tard rouvrirait un épisode relu.
+  - **Le coût** de chaque appel est une étape `banner_relisten`, comptée dans le coût de l'épisode
+    (`../docs/workflow-metrics.md`).
+- **Les liens** : `liens_avant_relecture.py` saute les cartes faites par le bouton « Créer la carte » : leur titre lu
+  à l'écran chercherait de faux liens, Étienne les ajoute après avoir corrigé le titre. Les cartes retrouvées à
+  l'audio ont un vrai titre : elles reçoivent leurs liens comme celles de l'audio.
 - **L'allocation** (`nouvelle_reco.allouer`, aussi celle de `/add-reco`) : le numéro est le plus grand de l'`id` et du
   nom de fichier, plus un (une fiche illisible ne fausse pas le numéro), et le fichier est créé sans jamais en
   remplacer un ; s'il existe déjà, le numéro suivant est pris et le journal le dit.
@@ -250,6 +275,12 @@ bandeau comprises). La règle n'écrit rien et ne modifie jamais une carte de l'
   imprime chaque bandeau avec son sort, sa carte, l'écart, les deux plages, les deux titres et la raison, puis les cartes
   proposées et les totaux par sort. Il ne fait aucun appel réseau et n'écrit rien (son test compare le dossier avant
   et après) ; `--sortie` lit les fichiers d'un autre dossier que `tools/output`. Code 1 si un épisode n'a pas de fichier `lu`.
+- **Mesurer la réécoute** : la même commande avec `--reecouter` fait de vrais appels au modèle (payants), un par fenêtre.
+  Pour chaque groupe à créer, elle imprime le bandeau, la carte que le modèle proposerait (titre, créateur, minutage,
+  citation), les recos refusées avec leur raison, les réponses vides et l'état du groupe, puis le coût relevé. Elle ne
+  crée aucune carte et n'écrit aucun fichier de bandeaux ; avec `--sortie`, le rendu est aussi écrit dans
+  `DOSSIER/reecoute.txt`. Son passage de télémétrie (intention `experiment`, une étape `banner_relisten` par appel) va
+  dans la base habituelle, jamais sous `--sortie`.
 - **La V2** reste en série (le modèle y reçoit encore les bandeaux) : une PR jumelle lui portera la même règle.
 
 **Étapes** de `traiter_nouveaux_episodes.py`, appelées par `deploy/venus/tick.sh` :

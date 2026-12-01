@@ -119,10 +119,21 @@ dimanche) pour presque rien. Un run n'est écrit qu'à sa première étape, ou s
 | `fetch` | `run_pipeline` | durée de la collecte RSS |
 | `transcribe` | `transcribe.transcribe_episode` | voir ci-dessous |
 | `extract` | `extract_recos.extract_for_episode`, lot, banc d'essai | voir ci-dessous |
+| `banner_relisten` | chaîne, après le calage des citations ; `mesure_bandeaux.py --reecouter` | un appel du modèle par fenêtre de bandeau sans carte : voir ci-dessous |
 | `quote_relisten` | chaîne, après l'extraction | réécoute ciblée des citations (Whisper) : durée |
 | `quote_align` | chaîne, après l'extraction | calage des citations sur la transcription : durée |
 | `finalize` | chaîne, par épisode | liens, œuvres, mentions : durée, échec si refusée |
 | `link_search`, `publish`, `comment` | chaîne, d'un bloc | durée ; pas de découpe par épisode |
+
+### Réécoute des bandeaux
+
+Décision du 1/12/2026 : l'audio et l'écran sont lus en parallèle, et un bandeau sans carte est réécouté dans l'audio,
+jamais transformé en carte d'après son texte. Chaque appel du modèle qui relit l'audio autour d'un bandeau est une
+étape `banner_relisten`, avec le fournisseur et le modèle de l'appel (le secours, s'il a répondu à la place du modèle
+configuré) et une ligne de `llm_calls`. Un groupe qui ne déclenche aucun appel (la promo de l'émission, une
+transcription absente) n'écrit rien. Le coût de l'étape compte dans le coût d'un épisode (`observed.costKnown` et les
+jetons de l'export), avec celui de l'`extract`, mais pas dans `uniqueCandidates`, qui reste celui de l'extraction. Dans
+`mesure_bandeaux.py --reecouter`, ces étapes sont dans un passage `experiment` : elles vont au surcoût, jamais au nominal.
 
 ### Transcription
 

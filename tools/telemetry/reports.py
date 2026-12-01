@@ -186,7 +186,9 @@ def _observe(donnees: Donnees, cohorte: dict[str, Any]) -> dict[str, Any]:
     nominales = [t for t in donnees.attempts if t.get("episode_guid") in retenus
                  and t["intent"] == "standard_first_pass" and t["status"] == "succeeded"]
     extractions = [t for t in nominales if t["stage"] == "extract"]
-    siens = [a for t in extractions for a in appels.get(t["id"], [])]
+    # Coût d'un épisode : l'extraction et la réécoute de l'audio autour des bandeaux sans carte (1/12/2026).
+    payantes = [t for t in nominales if t["stage"] in ("extract", "banner_relisten")]
+    siens = [a for t in payantes for a in appels.get(t["id"], [])]
     cout = couts(siens)
     devise = next(iter(cout["known"])) if cout["known"] and len(cout["known"]) == 1 else None
     humains = [e for e in donnees.events if e["actor_kind"] == "human"
