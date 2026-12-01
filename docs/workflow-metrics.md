@@ -131,8 +131,12 @@ Décision du 1/12/2026 : l'audio et l'écran sont lus en parallèle, et un bande
 jamais transformé en carte d'après son texte. Chaque appel du modèle qui relit l'audio autour d'un bandeau est une
 étape `banner_relisten`, avec le fournisseur et le modèle de l'appel (le secours, s'il a répondu à la place du modèle
 configuré) et une ligne de `llm_calls`. Un groupe qui ne déclenche aucun appel (la promo de l'émission, une
-transcription absente) n'écrit rien. Le coût de l'étape compte dans le coût d'un épisode (`observed.costKnown` et les
-jetons de l'export), avec celui de l'`extract`, mais pas dans `uniqueCandidates`, qui reste celui de l'extraction. Dans
+transcription absente) n'écrit rien. Le coût de chaque étape réussie compte dans le coût d'un épisode
+(`observed.costKnown` et les jetons de l'export), avec celui de l'`extract`, quelle que soit l'intention que la
+télémétrie lui donne d'elle-même (`standard_first_pass` pour le premier appel de l'épisode, `unknown` pour les suivants,
+`retry` pour le secours après un modèle introuvable) ; un appel en échec, qui n'est pas facturé, n'en fait pas partie. Elles
+ne comptent pas dans `uniqueCandidates`, qui reste celui de l'extraction. L'empreinte de la consigne de l'étape inclut le
+texte de l'indication, hors des gabarits de l'extraction. Dans
 `mesure_bandeaux.py --reecouter`, ces étapes sont dans un passage `experiment` : elles vont au surcoût, jamais au nominal.
 
 ### Transcription

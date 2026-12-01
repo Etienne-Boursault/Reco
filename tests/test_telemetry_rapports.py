@@ -391,3 +391,25 @@ def test_le_chargement_tolere_une_base_ancienne_et_des_restes_abimes(tmp_path, c
     import shutil
     shutil.rmtree(common.RECOS_DIR / SOURCE)
     assert catalogue(SOURCE)["ok"]["recos"] == {}
+
+
+def test_les_appels_reels_de_la_reecoute_comptent_tous_dans_le_cout_d_un_episode(metrics_db, tmp_path, monkeypatch):
+    """Chemin réel (revue du tour 1, T1-1) : le modèle introuvable puis le secours, puis une seconde grappe. La
+    qualification automatique des étapes donne `standard_first_pass`, `retry`, `unknown` : les deux appels payés
+    comptent, pas seulement le premier."""
+    import _reecoute_fakes as f
+    f.monter_depot(tmp_path, monkeypatch)
+    f._bandeaux(f.FOLAMOUR, f.GAULLE)
+    f._carte("0001", "ds-0001", "Dune", "00:40:00", status="validated")
+    passe("yt-a")  # extraction : 30 000 jetons lus, 3 000 écrits
+    client = f.Client(f.Introuvable("404"), [f._reco("Docteur Folamour", f.CITATION_FOLAMOUR)],
+                      [f._reco("La Bataille de Gaulle", f.CITATION_GAULLE)])
+    with telemetry.workflow_run(SOURCE, trigger="scheduler", command="chaine", intent="standard_first_pass"):
+        resultats = f.rb.reecouter_episode(SOURCE, "yt-a", client, f.MODELE, f.SECOURS)
+    assert [r.etat for r in resultats] == ["creee", "creee"]
+    donnees = _donnees(metrics_db)
+    assert [t["intent"] for t in donnees.attempts if t["stage"] == "banner_relisten"] == [
+        "standard_first_pass", "retry", "unknown"]
+    obs = reports.export(donnees, cohorts.selection(donnees, catalogue(SOURCE), season=6),
+                         maintenant=datetime(2026, 11, 1, tzinfo=UTC))["observed"]
+    assert (obs["llmInputTokens"], obs["llmOutputTokens"]) == (30_200, 3_020)
