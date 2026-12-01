@@ -21,6 +21,14 @@ Trois temps :
      remplacé seul : « Navo » et « Bruno Muschio » sont la même personne, un
      remplacement aveugle casserait.
 
+Rattrapage, 2026-12-01 : un nom peut être corrigé APRÈS la finalisation, par un
+commit de contenu direct sur main (S6-E11 : « Hilleret » → « Hillairet »,
+« Dussolier » → « Dussollier »). À la finalisation, brouillon et reco étaient
+alors identiques et le registre restait vide. `rattraper` (lancé à chaque
+passage de la chaîne : `python graphies.py`) rejoue `noter_episode` sur les recos
+actuelles de chaque brouillon gardé. Limite : un épisode sans brouillon (avant
+le 27/11, comme S6-E10) ne peut rien apprendre.
+
 Limites connues, voulues ou hors de portée :
   - une forme fautive de moins de 4 signes, comme « Léa », n'entre pas au
     registre (compromis voulu : elle signalerait presque toutes les cartes) ;
@@ -339,6 +347,44 @@ def noter_episode(source_id: str, guid: str, recos: list[dict[str, Any]]) -> int
     if n:
         log.info("Registre des graphies : %d correction(s) notée(s) pour %s.", n, guid)
     return n
+
+
+def rattraper() -> int:
+    """Rejoue `noter_episode` sur les recos ACTUELLES de chaque brouillon gardé.
+
+    Rattrapage (2026-12-01) : un nom corrigé après la finalisation, par un commit
+    de contenu direct, n'entrait jamais au registre. Lancé à chaque passage de la
+    chaîne ; idempotent, `enregistrer` ne compte qu'une fois un même couple
+    (fausse, juste) pour un même épisode. Une reco absente est ignorée, une
+    illisible est sautée avec un avertissement. Renvoie le nombre de nouveautés.
+    """
+    racine = _dossier() / "brouillons"
+    if not racine.is_dir():
+        return 0
+    total = 0
+    for dossier in sorted(p for p in racine.iterdir() if p.is_dir()):
+        source_id = dossier.name
+        par_guid: dict[str, list[dict[str, Any]]] = {}
+        for brouillon in sorted(dossier.glob("*.json")):
+            chemin = common.recos_dir_for(source_id) / brouillon.name
+            if not chemin.exists():
+                continue
+            try:
+                reco = read_json(chemin)
+            except (OSError, ValueError) as exc:
+                log.warning("Reco %s illisible (source %s : %s) : sautée par le rattrapage "
+                            "du registre des graphies.", chemin, source_id, exc)
+                continue
+            guid = reco.get("episodeGuid") if isinstance(reco, dict) else None
+            if isinstance(guid, str) and guid:
+                par_guid.setdefault(guid, []).append(reco)
+        for guid, recos in par_guid.items():
+            total += noter_episode(source_id, guid, recos)
+    return total
+
+
+if __name__ == "__main__":  # pragma: no cover
+    rattraper()
 
 
 # ----- 3. les propositions de la relecture ----------------------------------
