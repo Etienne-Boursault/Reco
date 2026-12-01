@@ -176,13 +176,36 @@ repropose pas. Ce qui est réellement dans les listes (`ajoutees`) est relu sur 
 ## 6. Enregistrer
 
 ```bash
-python -X utf8 tools/reseaux_episode.py --enregistrer "<dossier>/plan.json"
+python -X utf8 tools/reseaux_episode.py --enregistrer "<dossier>/plan.json" \
+  --instagram https://www.instagram.com/unebonnere.co/p/<code>/ \
+  --threads https://www.threads.com/@unebonnere.co/post/<code>
 ```
 
 Cette commande met à jour les états de Spotify et de SensCritique, et relit en ligne Deezer et les
 huit listes SensCritique. Elle
 affiche ensuite le nombre de titres de chaque playlist sur les deux plateformes, qui doit être le même
 des deux côtés.
+
+Elle ajoute aussi l'épisode à `tools/data/reseaux_publies.json` (décision du 2026-12-01) : l'adresse de chaque post,
+le nombre de titres distincts ajoutés aux playlists (un titre rangé dans sa saison et dans « Toutes les recos
+musicales » compte une fois), le nombre d'œuvres du plan SensCritique et la date de la première fois. Ce fichier
+est ce que lira le tableau de bord pour cocher les réseaux et ouvrir les posts.
+
+- `--instagram` et `--threads` sont **facultatives** : un épisode publié sans Threads s'enregistre quand
+  même, et on peut ajouter l'adresse manquante en relançant la commande plus tard. **Attention** : cette
+  relance refait tout l'enregistrement (états Spotify, relecture de Deezer et des listes SensCritique), pas
+  seulement l'adresse : il faut donc le `plan.json` d'origine et la même commande avec le réseau manquant.
+  Les compteurs déjà écrits ne sont jamais remplacés par zéro.
+- Une adresse donnée doit, une fois sa requête (`?igsh=…`, `?xmt=…`) et son fragment retirés (ils ne sont pas
+  gardés), avoir la forme exacte `https://www.instagram.com/unebonnere.co/p/<code>/` ou
+  `https://www.threads.com/@unebonnere.co/post/<code>` : sinon la commande s'arrête avant toute écriture.
+- Relancer la commande ne change rien (la date de la première fois est gardée ; un épisode déjà présent sans
+  date reste sans date). Un fichier
+  `reseaux_publies.json` illisible n'est jamais réécrit : la commande dit l'erreur et s'arrête avant de
+  toucher aux états des playlists.
+- S6-E09 à S6-E11 y figurent avec leurs deux adresses seulement : les titres, les œuvres et la date de
+  ces épisodes ne se déduisent pas des fichiers de `tools/data/` et restent absents (« inconnu », pas 0).
+- Le fichier n'est à jour **sur le site** qu'après la fusion de la PR de `tools/data/` (étape suivante).
 
 Ensuite, commiter `tools/data/` dans une PR, avec les recos dont on a posé le lien Spotify.
 
