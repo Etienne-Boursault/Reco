@@ -122,6 +122,13 @@ def lire(source_id: str, state: dict[str, Any], episodes: list[tuple[Path, dict[
     return lire_bandeaux.lire(source_id, state, episodes, une=une, guid=guid)
 
 
+def joints(source_id: str, guid: str, *, env: Mapping[str, str] = os.environ) -> bool:
+    """Des lignes `[À L'ÉCRAN]` seront-elles jointes ? Le même oui que `texte_remis`, sans lire la transcription : la
+    version de la consigne se note à l'ouverture de l'étape d'extraction, et la lecture de la transcription (qui peut
+    échouer) reste dans l'étape (T1-6)."""
+    return actif(env) and common.transcript_path_for(source_id, guid).exists() and bool(lire_bandeaux.bandeaux_lus(source_id, guid))
+
+
 def texte_remis(source_id: str, guid: str, *, env: Mapping[str, str] = os.environ) -> tuple[str, str, int | None] | None:
     """(la transcription, le texte que le modèle reçoit, les lignes `[À L'ÉCRAN]` jointes), ou `None` sans transcription.
 

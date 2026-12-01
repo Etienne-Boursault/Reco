@@ -696,23 +696,23 @@ def extract_for_episode(source_id: str, episode_path: Path, client: Any | None,
     """
     episode = read_json(episode_path)
     from transcription_mesures import saison
-    lu = bandeaux_v1.texte_remis(source_id, episode["guid"])  # avant l'étape : la version de la consigne en dépend
     with telemetry.stage("extract", source_id=source_id, command="extract_recos",
                          episode_guid=episode["guid"], season=saison(episode),
-                         **_mesures.champs_etape(provider, model, "sync", bool(lu and lu[2]))):
+                         **_mesures.champs_etape(provider, model, "sync", bandeaux_v1.joints(source_id, episode["guid"]))):
         return _extract_for_episode(source_id, episode, client, dry_run, model, provider,
-                                    source, worker, run_index, lu)
+                                    source, worker, run_index)
 
 
 def _extract_for_episode(source_id: str, episode: dict[str, Any], client: Any | None,
                          dry_run: bool, model: str, provider: str,
                          source: dict[str, Any] | None, worker: str | None,
-                         run_index: _RunIndex | None, lu: tuple[str, str, int | None] | None) -> int:
+                         run_index: _RunIndex | None) -> int:
     if source is None:
         source = load_source(source_id)
     guid = episode["guid"]
     transcript_path = transcript_path_for(source_id, guid)
     etape = telemetry.current_stage()
+    lu = bandeaux_v1.texte_remis(source_id, guid)
 
     if lu is None:
         etape.skip("missing_input")

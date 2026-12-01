@@ -260,3 +260,23 @@ def test_la_fonction_commune_sait_ne_pas_joindre_les_bandeaux_meme_avec_un_fichi
     """`avec_bandeaux=False` : le choix du banc (`--bandeaux non`), qui ne passe pas par l'interrupteur."""
     _poser("yt-1", LU)
     assert lire_bandeaux.texte_a_extraire(SOURCE, "yt-1", TRANSCRIPTION, avec_bandeaux=False) == (TRANSCRIPTION, 0)
+
+
+@pytest.mark.parametrize("mis", [False, True], ids=["coupe", "mis"])
+def test_t1_6_une_transcription_illisible_laisse_sa_tentative_en_echec_comme_avant(depot, monkeypatch, metrics_db, mis):
+    """La lecture de la transcription reste dans l'étape de télémétrie : son erreur y laisse sa trace (T1-6)."""
+    if mis:
+        monkeypatch.setenv(bandeaux_v1.VARIABLE, "1")
+        _poser("yt-1", LU)
+    common.transcript_path_for(SOURCE, "yt-1").write_bytes("[00:00:10] café".encode("latin-1") + bytes([10]))
+    with telemetry.workflow_run(SOURCE, trigger="cli", command="t"), pytest.raises(UnicodeDecodeError):
+        _extraire(depot["yt-1"], Client())
+    assert [e["status"] for e in _etapes(metrics_db).values()] == ["failed"]
+
+
+def test_joints_dit_oui_comme_texte_remis_sans_lire_la_transcription(depot, interrupteur_mis):
+    _poser("yt-1", LU)
+    assert bandeaux_v1.joints(SOURCE, "yt-1") and bandeaux_v1.joints(SOURCE, "yt-1", env={}) is False
+    assert not bandeaux_v1.joints(SOURCE, "yt-2")  # fichier absent
+    common.transcript_path_for(SOURCE, "yt-1").unlink()
+    assert not bandeaux_v1.joints(SOURCE, "yt-1") and bandeaux_v1.texte_remis(SOURCE, "yt-1") is None
