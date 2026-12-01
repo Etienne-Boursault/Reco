@@ -92,11 +92,15 @@ const MISE_A_JOUR = '27 novembre 2026';
         Pour chaque page servie, le serveur écrit une ligne : l’adresse de la
         page, l’heure arrondie à l’heure, le code de réponse, le temps de
         réponse, si le visiteur ressemble à un robot, si la page a seulement été
-        préchargée, le type d’appareil (« mobile » ou « ordinateur »), la langue
-        du navigateur sur deux lettres, le domaine du site d’où vous venez, le
-        pays, et un oui/non : l’adresse IP est-elle celle d’un hébergeur (centre
-        de données ou VPN) ? La ligne porte aussi une empreinte, valable une
-        seule journée.
+        préchargée, le type d’appareil (téléphone, tablette ou ordinateur), le
+        système d’exploitation (iOS, Android, Windows, Mac, Linux ou autre), la
+        langue du navigateur sur deux lettres, le domaine du site d’où vous
+        venez, le pays, et un oui/non : l’adresse IP est-elle celle d’un
+        hébergeur (centre de données ou VPN) ? La ligne porte aussi une
+        empreinte, valable une seule journée. L’appareil et le système sont
+        déduits sur le serveur de l’agent utilisateur de votre navigateur,
+        qui n’est pas écrit : seule la catégorie l’est. Un iPad réglé sur
+        « site pour ordinateur » se présente comme un Mac et compte comme tel.
       </p>
       <p>
         Cette empreinte est calculée à partir de votre adresse IP, d’un secret
@@ -123,6 +127,26 @@ const MISE_A_JOUR = '27 novembre 2026';
         ligne : l’heure arrondie, l’adresse de la page, le oui/non d’hébergeur,
         l’empreinte du jour et ces trois réponses. Le tableau d’audience n’en
         tire que des parts, jamais le parcours d’une personne.
+      </p>
+
+      <h3>Le signal de fin de visite</h3>
+      <p>
+        Quand vous quittez la page des yeux (autre onglet, autre application,
+        écran verrouillé), votre navigateur envoie un second petit signal, une
+        seule fois par page affichée. Il porte l’adresse de la page et deux
+        informations : la tranche de temps pendant laquelle la page est restée
+        visible (moins de 10 secondes, de 10 secondes à 1 minute, de 1 à 5
+        minutes, plus de 5 minutes) et un oui/non : avez-vous touché, défilé ou
+        tapé sur la page ? Le serveur en fait une ligne : l’heure arrondie,
+        l’adresse de la page, la tranche, le oui/non et l’empreinte du jour,
+        la même que pour la page vue. Cette empreinte ne dure toujours qu’une
+        journée et il n’y a aucun identifiant nouveau.
+      </p>
+      <p>
+        Le navigateur ne calcule et n’envoie jamais la durée exacte, seulement la
+        tranche, et ne note ni où vous touchez ni ce que vous tapez. Revenir sur
+        l’onglet n’envoie rien de plus. Ces lignes sont supprimées au bout de
+        {MOIS_MESURES} mois, comme les autres.
       </p>
 
       <h3>Ce qui est gardé dans votre navigateur</h3>
@@ -157,8 +181,8 @@ const MISE_A_JOUR = '27 novembre 2026';
       <p>
         Un clic suffit : « Désactiver » dans le pied de chaque page, ou
         « Refuser » dans la ligne d’information de la première visite. Le
-        navigateur n’envoie alors plus rien (ni signal, ni oui/non avec les
-        clics) et l’entrée ne garde que votre refus, sans date ni étape. Vous
+        navigateur n’envoie alors plus rien (ni signal, ni signal de fin, ni
+        oui/non avec les clics) et l’entrée ne garde que votre refus, sans date ni étape. Vous
         pouvez « Réactiver » plus tard. Si votre navigateur signale Global
         Privacy Control ou Do Not Track, la mesure est désactivée d’office :
         rien n’est envoyé et ce qui était gardé est effacé. Si votre navigateur
@@ -168,8 +192,8 @@ const MISE_A_JOUR = '27 novembre 2026';
       <p>
         Un refus, Global Privacy Control et Do Not Track n’empêchent pas le
         serveur de compter la page qu’il vous sert, comme pour une visite sans
-        JavaScript : la ligne décrite plus haut est écrite, sans signal ni
-        oui/non.
+        JavaScript : la ligne décrite plus haut est écrite, sans signal, sans
+        signal de fin ni oui/non.
       </p>
 
       <h3>Pourquoi, et sur quel fondement</h3>

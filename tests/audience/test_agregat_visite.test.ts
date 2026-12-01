@@ -1,6 +1,6 @@
 /**
  * Tests de `src/lib/audience/agregat-visite.ts` — la porte vers les chiffres de
- * la page /bord (BORD B, tranche B3, 2026-12-01 ; confirmés par défaut, MQ-2 A).
+ * la page /bord (2026-12-01 ; confirmés par défaut, MQ-2 A).
  *
  * Ce qu'ils fixent : le filtre par classe, l'égalité avec `agreger` et avec les
  * colonnes de `classement.ts` sous « tout », les durées rattachées à leur visite,
@@ -20,7 +20,7 @@ const J1 = '2026-08-23';
 const J2 = '2026-08-24';
 const J3 = '2026-08-25';
 
-/** Une visite d'après la tranche A : elle porte `hebergeur`, donc le tri peut la confirmer. */
+/** Une visite qui porte `hebergeur` : le tri peut la confirmer. */
 const v = (over: Record<string, unknown> = {}) => visite({ hebergeur: false, ...over });
 
 const signal = (over: Record<string, unknown> = {}) => ({
