@@ -38,8 +38,8 @@ recos actuelles du clone. Sans effet de bord au second passage ; un épisode san
 déjà finalisés comptent (la relecture écrit « validated » dès le clic, une faute de frappe recorrigée
 n'est pas une graphie de Whisper), et seulement pendant 30 jours après l'écriture du brouillon
 (date du fichier ; au-delà, une fusion de fiches ou d'alias n'est plus une correction de
-transcription). Un registre, un état, une reco ou un brouillon illisible fait sortir `python
-graphies.py` en code 1 : `tick.sh` le note au lieu de dire « 0 nouveauté ».
+transcription). Un registre, un état, une reco ou un brouillon illisible, ou un fichier de reco qui
+porte une autre reco que son brouillon, fait sortir `python graphies.py` en code 1 : `tick.sh` le note au lieu de dire « 0 nouveauté ».
 
 La relecture reste humaine : la page de validation est le serveur de relecture
 habituel, sur <http://192.168.1.59:8000> depuis le réseau local, ou

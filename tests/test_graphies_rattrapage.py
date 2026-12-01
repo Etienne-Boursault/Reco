@@ -45,7 +45,8 @@ def _reco(**champs):
 
 
 def _poser(clone, reco):
-    (clone / "recos" / SOURCE / f"{reco['id']}.json").write_text(
+    """Comme l'extraction : `ubm-0001` est rangée sous `0001.json`, pas sous son identifiant."""
+    (clone / "recos" / SOURCE / f"{reco['id'].rsplit('-', 1)[-1]}.json").write_text(
         json.dumps(reco), encoding="utf-8")
 
 
@@ -98,7 +99,7 @@ def test_une_reco_ou_un_brouillon_illisible_est_saute_et_dit(clone, caplog):
     graphies.garder_brouillon(SOURCE, _reco(id="ubm-0002", status="draft", title="Autre"))
     graphies.garder_brouillon(SOURCE, _reco(id="ubm-0003", status="draft", title="Troisième"))
     _poser(clone, _reco(creator="Pierre Hillairet"))
-    (clone / "recos" / SOURCE / "ubm-0002.json").write_text("{pas du json", encoding="utf-8")
+    (clone / "recos" / SOURCE / "0002.json").write_text("{pas du json", encoding="utf-8")
     (graphies._dossier() / "brouillons" / SOURCE / "ubm-0003.json").write_text(
         "{pas du json", encoding="utf-8")
     _poser(clone, _reco(id="ubm-0003", title="Troisième"))
@@ -168,3 +169,21 @@ def test_un_champ_de_plus_pour_un_episode_deja_note_est_ecrit(clone):
     assert graphies.enregistrer(SOURCE, GUID, [_reco(creator="Pierre Hillairet",
                                                      quote="Hillairet parle.")]) == 0
     assert graphies.charger()[0]["champs"] == ["creator", "quote"]
+
+
+def test_un_fichier_qui_porte_une_autre_reco_n_est_pas_compare(clone):
+    """Le fichier `0001.json` qui porte une autre reco ne se compare pas au brouillon de `ubm-0001`."""
+    _finaliser()
+    graphies.garder_brouillon(SOURCE, _reco(status="draft", creator="Pierre Hilleret"))
+    _poser(clone, _reco(id="xyz-0001", creator="Pierre Hillairet"))
+    assert graphies.rattraper() == (0, 1)
+    assert graphies.charger() == []
+
+
+def test_des_brouillons_sans_aucune_reco_retrouvee_le_disent(clone, caplog):
+    """Aucune reco trouvée pour des brouillons récents : un avertissement, pas un silence (F22)."""
+    _finaliser()
+    graphies.garder_brouillon(SOURCE, _reco(status="draft", creator="Pierre Hilleret"))
+    with caplog.at_level(logging.WARNING):
+        assert graphies.rattraper() == (0, 0)
+    assert "aucune reco retrouvée" in caplog.text
