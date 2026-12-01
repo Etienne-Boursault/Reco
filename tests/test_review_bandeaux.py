@@ -16,9 +16,11 @@ from __future__ import annotations
 import json
 import logging
 import urllib.parse
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
+import bandeaux_v1 as bv
 import common
 import extract_recos
 import review_render_page as rp
@@ -373,3 +375,52 @@ def test_une_carte_sans_historique_reextraite_a_un_fournisseur_que_le_schema_adm
     assert sorted(fournisseurs) == sorted(attendu)
     assert set(fournisseurs) <= FOURNISSEURS_ADMIS
     assert set(fusion["extractors"]) <= FOURNISSEURS_ADMIS
+
+
+# ===== T1-2 : la lecture que la chaîne n'enverra plus ========================
+ABANDON = [
+    pytest.param({"v": 1, "etat": "a-reprendre", "essais": 2, "raison": "429 yt-dlp"}, "429 yt-dlp", id="a-reprendre"),
+    pytest.param(None, "fichier absent", id="absent"),
+    pytest.param("{pas du json", "illisible", id="abime"),
+]
+
+
+def _episode_youtube(source: str) -> None:
+    chemin = common.EPISODES_DIR / source / "ep-001.json"
+    chemin.write_text(json.dumps({**json.loads(chemin.read_text(encoding="utf-8")), "transcriptSource": "youtube"}),
+                      encoding="utf-8")
+
+
+@pytest.mark.parametrize(("contenu", "raison"), ABANDON)
+def test_t1_2_un_episode_extrait_sans_ses_bandeaux_dit_lecture_abandonnee_et_la_commande(depot, monkeypatch, contenu, raison):
+    """Transcription vieille de plus de 30 min : l'épisode n'attend plus, la chaîne ne relira pas le fichier."""
+    _episode_youtube(depot)
+    monkeypatch.setattr(bv, "_maintenant", lambda: datetime.now(UTC) + timedelta(minutes=31))
+    if contenu is not None:
+        ecrire(depot, contenu)
+    texte = text_of(parse(page(depot)).select_one(".bandeaux-etat"))
+    assert f"lecture abandonnée ({raison}" in texte and "lire-bandeaux --guid ep-001" in texte
+    assert "à reprendre" not in texte
+
+
+def test_t1_2_tant_que_l_episode_attend_encore_la_page_promet_la_reprise(depot, monkeypatch):
+    _episode_youtube(depot)
+    ecrire(depot, {"v": 1, "etat": "a-reprendre", "essais": 1, "raison": "réseau coupé"})
+    transcription = common.transcript_path_for(depot, GUID)
+    transcription.parent.mkdir(parents=True, exist_ok=True)
+    transcription.write_text("[00:00:01] bonjour\n", encoding="utf-8")
+    monkeypatch.setattr(bv, "_maintenant", lambda: datetime.fromtimestamp(transcription.stat().st_mtime, UTC) + timedelta(minutes=29))
+
+    texte = text_of(parse(page(depot)).select_one(".bandeaux-etat"))
+
+    assert "lecture à reprendre (réseau coupé)" in texte and "abandonnée" not in texte
+
+
+@pytest.mark.parametrize(("contenu", "raison"), ABANDON)
+def test_t1_2_interrupteur_coupe_toujours_rien(depot, monkeypatch, contenu, raison):
+    _episode_youtube(depot)
+    monkeypatch.setattr(bv, "_maintenant", lambda: datetime.now(UTC) + timedelta(minutes=31))
+    if contenu is not None:
+        ecrire(depot, contenu)
+    monkeypatch.delenv("RECO_BANDEAUX")
+    assert parse(page(depot)).select_one(".bandeaux-ecran, .bandeaux-etat") is None

@@ -84,6 +84,19 @@ def attente(source_id: str, guid: str, *, env: Mapping[str, str] = os.environ, m
     return _cause(source_id, guid) if _patiente(_age(source_id, guid, maintenant or _maintenant())) else None
 
 
+def lecture_abandonnee(source_id: str, guid: str, ep: dict[str, Any], *, maintenant: datetime | None = None) -> str | None:
+    """Pourquoi la lecture n'aura plus lieu, ou `None` (T1-2) : un épisode transcrit depuis YouTube dont le fichier manque,
+    est abîmé ou « à reprendre », et qui n'attend plus (30 min passées, ou âge inconnu) : il est parti sans bandeaux et la
+    chaîne ne le relira pas. La relecture le dit au lieu de promettre une reprise (`lire-bandeaux --guid` la relance).
+    Appelée interrupteur mis seulement (la page le teste avant)."""
+    if ep.get("transcriptSource") != "youtube":
+        return None
+    donnees, raison = lire_bandeaux._etat(source_id, guid)
+    if lire_bandeaux._en_attente(donnees, raison) is None or _patiente(_age(source_id, guid, maintenant or _maintenant())):
+        return None
+    return raison or (donnees["raison"] if donnees else "fichier absent")
+
+
 def a_lire(source_id: str, episodes: list[tuple[Path, dict[str, Any]]], state: dict[str, Any],
            guid: str | None = None, env: Mapping[str, str] = os.environ) -> list[tuple[Path, dict[str, Any]]]:
     """La sonde `a-lire-bandeaux` : rien interrupteur coupé ; avec `guid`, la mesure passe outre l'interrupteur.

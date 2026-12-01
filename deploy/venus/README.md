@@ -158,7 +158,8 @@ un interrupteur.
   sans bandeaux et le journal dit pourquoi. Hors des fenêtres de publication, où le passage ne vient
   que toutes les deux heures, un échec passager donne donc un épisode extrait sans bandeaux. Le
   tableau de bord dit, sous l'épisode transcrit, qu'il attend ses bandeaux et pourquoi (fichier
-  absent, ou à reprendre après *n* essais).
+  absent, ou à reprendre après *n* essais). Passé ce délai, la relecture de l'épisode dit « lecture
+  abandonnée » avec la commande pour la relancer (`lire-bandeaux --guid`), au lieu de « à reprendre ».
 - **Relire un épisode** : effacer son fichier, puis lancer, sans l'interrupteur s'il est coupé :
 
   ```sh

@@ -297,6 +297,16 @@ def _render_merge_bar(guid: str) -> str:
     )
 
 
+def _panneau_bandeaux(source_id: str, guid: str, ep: dict, recs: list[dict]) -> str:
+    """Le panneau de la copie de la V2, sauf pour un épisode dont la lecture est abandonnée (30 min passées, T1-2) :
+    « à reprendre » promettrait une reprise que la chaîne ne fait plus, la V1 borne l'attente."""
+    raison = bandeaux_v1.lecture_abandonnee(source_id, guid, ep)
+    if raison is None:
+        return render_panel(source_id, guid, ep, recs)
+    return (f'<p class="bandeaux-etat hint">Bandeaux lus à l\'écran : lecture abandonnée ({html.escape(raison)}) : '
+            f'<code>lire-bandeaux --guid {html.escape(guid)}</code> pour la relancer.</p>')
+
+
 def _render_episode(
     source_id: str, guid: str, edit_id: str | None = None,
     *, flash: str | None = None, flash_kind: str = "info",
@@ -352,7 +362,7 @@ def _render_episode(
     end = _focus.render_end(entries, ep, episodes.get(next_guid_todo or ""))
     banner = _rr._flash_banner(flash, flash_kind)
     # Les bandeaux de l'écran : ni liste ni bouton sans `RECO_BANDEAUX=1`, même avec un fichier lu.
-    bandeaux = render_panel(source_id, guid, ep, recs) if bandeaux_v1.actif() else ""
+    bandeaux = _panneau_bandeaux(source_id, guid, ep, recs) if bandeaux_v1.actif() else ""
     # Mode focus : la liste à gauche, UNE carte à droite (le client masque les
     # autres une fois prêt — sans JS, toutes les cartes restent visibles).
     inner = (f'{back}{banner}{bandeaux}{_PLAYER_WRAP_HTML}{_render_merge_bar(guid)}'
