@@ -254,8 +254,10 @@ raison, quand Tesseract manque. Avec `RECO_EXIGE_TESSERACT` posée, il échoue �
   bord (`attente`, sans horloge : « Bandeaux de l'écran à lire : … »), `lecture_abandonnee` (le fichier attend une
   relecture et l'épisode n'est plus suivi) et la table des sondes à trois codes (`SONDES`, `sonder` : `a-lire-bandeaux`
   et `a-rapprocher`) ;
-- `rapprochement_bandeaux.py` : l'étape `rapprocher` et sa sonde, la marque par bandeau et la règle de ce qui est dû
-  (`dus`), l'inscription (`inscrire`, `inscrit`) et le message (section suivante) ;
+- `rapprochement_bandeaux.py` : l'étape `rapprocher` (`executer`) et sa sonde, la marque par bandeau et la règle de ce
+  qui est dû (`dus`), le jugement d'un épisode (`juger`) et l'inscription (`inscrire`, `inscrit`) ;
+  `rapprochement_traitement.py` : ce que l'étape fait d'un épisode jugé « travail » (la marque écrite avant chaque
+  appel, le client créé au premier appel, les liens des cartes créées) et le message (section suivante) ;
 - `consigne_extraction.py` : la consigne d'extraction (le gabarit de la v1, déplacé d'`extract_recos.py` à
   l'identique) ; le modèle ne reçoit jamais les bandeaux, et `version()` rend toujours `recos-extraction-v1` ;
 - `cartes_bandeaux.py`, `review_bandeaux_v1.py`, `reecoute_bandeaux.py`, `nouvelle_reco.py` et `mesure_bandeaux.py` :
@@ -324,10 +326,12 @@ une carte n'existe que si l'audio dit l'œuvre.
     finalisé ni publié, pas relu, et dont le fichier est `lu`, `rapprocher` demande au modèle les seuls bandeaux libres
     qu'elle n'a **jamais vus**, ou dont l'essai est dû. La sonde `a-rapprocher` lit sans verrou et n'écrit rien. Elle
     juge par la même fonction que l'étape, et rend 0 (un appel ou une écriture à faire), 3 (rien à faire, interrupteur
-    coupé compris) ou 2 (elle ne trouve que des épisodes inconnus, ou une fiche de la source est illisible). L'étape
-    prend le verrou de la chaîne et refait le jugement dessus, juste avant d'écrire et de payer : un épisode relu entre
-    les deux n'est pas touché. Une panne propre à un épisode (transcription, marque ou fichier de bandeaux
-    inaccessibles) le fait sauter, dite au journal, et les autres passent.
+    coupé compris) ou 2 (un épisode est inconnu et il n'y a rien d'autre à faire, ou une fiche de la source est illisible).
+    L'étape prend le verrou de la chaîne et refait le jugement dessus, juste avant d'écrire et de payer : un épisode relu
+    entre les deux n'est pas touché. Une panne propre à un épisode (transcription, marque ou fichier de bandeaux
+    inaccessibles) le rend **inconnu** : il ne compte pas pour du travail et les autres passent, mais il n'est jamais
+    sauté en silence. L'étape le dit au journal et une fois au message, et rend 1 ; la sonde rend 2 tant qu'il n'y a pas
+    de travail. L'erreur d'un épisode s'efface quand il réussit ou qu'il n'est plus rapproché (relu, finalisé).
   - **La marque** : `tools/output/rapprochement/<source>/<guid>.json` (le guid passé par `common.slugify`), hors de Git,
     écrite seulement sous le verrou de la chaîne. Elle contient l'empreinte de la transcription et, **pour chaque
     bandeau déjà vu** (clé : son début, sa fin, son titre et son accès), son état, ses essais, l'heure du dernier essai,
@@ -343,7 +347,11 @@ une carte n'existe que si l'audio dit l'œuvre.
     `en-cours` après une panne) se redemande au bout d'**une heure**, **trois essais au plus**, puis il est abandonné
     (`abandon`) : l'abandon s'écrit dans le passage du troisième échec, sans appel pour un `en-cours` à trois essais.
     Une heure illisible, sans fuseau ou dans le futur compte comme échue : le compte des essais borne tout. Une panne
-    du client, ou un verrou tenu, n'écrit rien et ne compte aucun essai. Si la création de la carte échoue, la reco
+    du client, ou un verrou tenu, n'écrit rien et ne compte aucun essai ; le client n'est créé qu'au moment d'un appel
+    (un abandon, un `couvert` ou une création reprise n'en ont pas besoin). Une panne d'épisode avant toute écriture de
+    la marque (client absent, disque refusé, fiche illisible) ne compte aucun essai non plus : son heure est retenue dans
+    l'état de la chaîne (`rapprochementPannes`) et l'épisode attend une heure avant le passage suivant, pour que la page
+    ne s'arrête pas toutes les 10 min ; `rapprocher --guid` la reprend tout de suite. Si la création de la carte échoue, la reco
     retenue reste dans la marque : au passage dû suivant, l'étape refait **la seule création**, sans appel (elle relit
     les cartes : une carte déjà là donne `couverte`, jamais un doublon).
   - **Les épisodes relus, finalisés ou publiés ne reçoivent aucun brouillon** : un brouillon rouvrirait un épisode
@@ -353,7 +361,8 @@ une carte n'existe que si l'audio dit l'œuvre.
   - **Seuls les épisodes inscrits sont rapprochés** : aucun ancien épisode n'est rapproché à l'allumage de
     `RECO_BANDEAUX`. L'inscription vient de l'extraction (interrupteur mis) ou de `rapprocher --guid <GUID>`, qui
     exige l'interrupteur mis et un épisode extrait, ni relu ni finalisé ni publié, et refuse en disant pourquoi
-    (`../deploy/venus/README.md`, « Relire un épisode »).
+    (`../deploy/venus/README.md`, « Relire un épisode »). Quand il n'y a rien à faire (fichier de bandeaux pas lu, tout
+    vu ou en attente), il le dit au journal ; un épisode inconnu rend 1.
   - **L'appel** : le modèle relit les lignes de transcription de la fenêtre du groupe, de 90 s avant le début de
     chaque bandeau à 30 s après sa fin. La première ligne de l'extrait dit ce que l'écran affiche, et que l'œuvre peut
     être citée, comparée, dite en anglais ou approximativement. Des fenêtres qui se chevauchent font un seul appel
@@ -387,24 +396,27 @@ une carte n'existe que si l'audio dit l'œuvre.
     code ne lit : la première ré-extraction avec le même modèle l'écrase). Son `extractors` est celui du fournisseur,
     car le schéma du site n'en admet pas d'autre. La chaîne ne touche jamais une carte de l'audio.
   - **Les messages** : le jour d'un épisode, deux messages, celui de l'extraction (d'avant les bandeaux), puis celui
-    de l'écran. L'étape envoie le sien par épisode, **seulement si elle a fait un appel** (la promo de l'émission et un
-    groupe sans transcription n'en font pas), **ou si elle a écrit un abandon ou mis la marque de côté** ; jamais pour une simple
-    écriture `couvert`, ni pour une création reprise sans appel. Il dit, dans l'ordre : « 🖥️ T : réécoute autour des
+    de l'écran. L'étape envoie le sien par épisode, **seulement s'il a quelque chose à dire** : une carte créée (même
+    par une création reprise sans appel), un bandeau sans œuvre, la cause d'un échec, un abandon ou la marque mise de
+    côté ; jamais pour la promo de l'émission, un groupe sans transcription, une simple écriture `couvert`, une carte
+    déjà couverte ni un deuxième essai en échec. Il dit, dans l'ordre : « 🖥️ T : réécoute autour des
     bandeaux de l'écran », puis « + k carte(s) retrouvée(s) à l'audio grâce à l'écran », « (n bandeau(x) de l'écran sans
     œuvre à l'audio) » et « (réécoute impossible pour n bandeau(x) de l'écran : <cause>) » (des bandeaux, comme la liste
     de la relecture, et non des œuvres), puis, s'il y a lieu, « (réécoute abandonnée après 3 essais pour n bandeau(x) de
     l'écran : <causes>) » et « (marque du rapprochement illisible, mise de côté : l'épisode repart sans bandeau déjà vu) »,
-    puis le lien de l'épisode. La cause d'un échec n'est dite qu'au premier essai, puis à l'abandon : sinon une panne de
-    l'API ferait un message par heure.
+    puis le lien de l'épisode. La cause d'un échec n'est dite qu'au premier essai du bandeau le plus neuf du groupe, puis à
+    l'abandon : sinon une panne de l'API ferait un message par heure. Une carte créée est toujours dite.
   - **Ce qu'Étienne voit** : un bandeau dont l'audio ne dit pas l'œuvre, ou dont l'appel a échoué, reste dans la
     liste « sans carte » avec son bouton. Le bouton « Créer la carte » est le seul moyen de faire une carte du texte
     lu à l'écran, et c'est Étienne qui clique. Un bandeau lu quand l'épisode est déjà relu reste aussi dans la liste :
     créer sa carte plus tard rouvrirait un épisode relu. Un brouillon peut arriver pendant la relecture, pour un bandeau
     jamais vu et lu tard : le message le dit.
-  - **Les liens des cartes tardives** : quand l'étape crée au moins une carte pour un épisode, elle retire son guid de
-    `liensCherches` (dans l'état de la chaîne). `chercher-liens`, qui suit dans le même passage, cherche alors les
-    liens de ces cartes. Repasser sur les autres brouillons n'ajoute que des liens neufs : un lien rejeté ne revient
-    pas, une carte validée n'est pas touchée, et ces passes n'appellent aucun modèle.
+  - **Les liens des cartes tardives** : un bandeau ne modifie jamais une œuvre de l'audio. Quand l'épisode est déjà
+    dans `liensCherches` (état de la chaîne), `chercher-liens` n'y repasse pas : l'étape cherche elle-même, sous le
+    verrou et page arrêtée, les liens des **seules cartes qu'elle vient de créer** (`chercher_episode(..., ids=…)`), jamais
+    ceux des brouillons de l'audio. Une panne de cette recherche est dite au journal : les liens se complètent à la
+    relecture. Quand l'épisode n'est pas encore passé aux liens, `chercher-liens` du même passage les cherche tous,
+    comme avant.
   - **Le coût** de chaque appel est une étape `banner_relisten`, comptée dans le coût de l'épisode quelle que soit
     l'intention que lui donne la télémétrie (`unknown` pour un appel de plus, `retry` pour le secours après un 404) ;
     l'empreinte de la consigne de l'étape inclut le texte de l'indication (`../docs/workflow-metrics.md`).
@@ -432,7 +444,7 @@ une carte n'existe que si l'audio dit l'œuvre.
 python traiter_nouveaux_episodes.py --source un-bon-moment a-lire-bandeaux          # sonde : 0 un épisode à lire, 3 rien, autre code = échec
 python traiter_nouveaux_episodes.py --source un-bon-moment lire-bandeaux --une      # un épisode par appel
 python traiter_nouveaux_episodes.py --source un-bon-moment lire-bandeaux --guid <GUID>   # relire un épisode
-python traiter_nouveaux_episodes.py --source un-bon-moment a-rapprocher                  # sonde : 0 un appel ou une écriture, 3 rien, 2 sonde en panne, autre code = échec
+python traiter_nouveaux_episodes.py --source un-bon-moment a-rapprocher                  # sonde : 0 un appel ou une écriture, 3 rien, 2 épisode inconnu ou sonde en panne, autre code = échec
 python traiter_nouveaux_episodes.py --source un-bon-moment rapprocher                    # l'étape, sous le verrou de la chaîne
 python traiter_nouveaux_episodes.py --source un-bon-moment rapprocher --guid <GUID>      # inscrire et rapprocher un épisode extrait (page arrêtée)
 ```

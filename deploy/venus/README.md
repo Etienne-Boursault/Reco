@@ -184,26 +184,31 @@ passage : détecter, transcrire, extraire, `lire-bandeaux`, `rapprocher`, cherch
   la chaîne le suit. Le tableau de bord dit, sous l'épisode, « Bandeaux de l'écran à lire » et pourquoi (fichier
   absent, ou à reprendre après *n* essais). Quand la chaîne ne suit plus l'épisode (finalisé, ou extrait sans
   inscription), la relecture de l'épisode dit « lecture abandonnée » avec le renvoi à « Relire un épisode »
-  ci-dessous, au lieu de « à reprendre » ; un fichier absent (épisode d'avant la mise en service, transcription
+  ci-dessous, au lieu de « à reprendre » (pour un épisode finalisé, la seule commande `lire-bandeaux --guid` : aucune
+  carte ne lui sera créée) ; un état de la chaîne illisible ne promet rien (« suivi inconnu ») ; un fichier absent (épisode d'avant la mise en service, transcription
   effacée) ne dit rien.
 - **Les bornes du rapprochement** : la sonde `a-rapprocher` répond 0 (un appel ou une écriture à faire), 3 (rien à
-  faire, ou interrupteur coupé) ou 2 (une fiche de la source est illisible, ou rien que des épisodes inconnus : elle ne
-  lance alors pas l'étape) ; tout autre code est un échec noté `echec a-rapprocher`, et la chaîne continue. Sur 0, le
+  faire, ou interrupteur coupé) ou 2 (une fiche de la source est illisible, ou un épisode est inconnu sans autre travail : elle ne
+  lance alors pas l'étape ; un épisode inconnu est dit une fois au message quand l'étape tourne pour un autre) ; tout autre code est un échec noté `echec a-rapprocher`, et la chaîne continue. Sur 0, le
   passage arrête la page de validation (`docker compose stop review`), lance `rapprocher` sous le verrou de la chaîne,
   puis relance la page ; un échec est noté `echec rapprocher`. Aucune borne de durée, comme pour l'extraction : un appel
   qui pend garde la page arrêtée. Par bandeau : **3 essais au plus, une heure entre deux essais**, puis l'abandon. Un
   verrou tenu (la page de validation en cours d'écriture) n'écrit rien et ne compte aucun essai : le message dit que le
-  rapprochement est repoussé, et le passage suivant le reprend. Un geste d'Étienne (supprimer, fusionner ou renommer
+  rapprochement est repoussé, et le passage suivant le reprend. Une panne d'épisode avant toute écriture (clé du modèle
+  absente, disque refusé) ne compte aucun essai non plus : l'épisode attend une heure, pour que la page ne s'arrête pas
+  à chaque passage. Un geste d'Étienne (supprimer, fusionner ou renommer
   une carte, créer puis supprimer une carte de bandeau) ne relance jamais d'appel : un bandeau vu n'est plus redemandé.
   Les épisodes **relus, finalisés ou publiés ne reçoivent aucun brouillon**, et **seuls les épisodes inscrits** sont
   rapprochés : aucun ancien épisode ne l'est à l'allumage de l'interrupteur.
 - **Les messages** : le jour d'un épisode, deux messages sur Matrix. Celui de l'extraction est celui d'avant les
-  bandeaux. Celui de l'écran, « 🖥️ *titre* : réécoute autour des bandeaux de l'écran », part par épisode seulement si
-  l'étape a fait un appel, écrit un abandon ou mis la marque de côté ; il dit les cartes retrouvées à l'audio, les
+  bandeaux. Celui de l'écran, « 🖥️ *titre* : réécoute autour des bandeaux de l'écran », part par épisode seulement s'il a
+  quelque chose à dire (une carte créée, même reprise sans appel, un bandeau sans œuvre, une cause, un abandon ou la
+  marque mise de côté) ; il dit les cartes retrouvées à l'audio, les
   bandeaux restés sans œuvre, la cause d'un échec (au premier essai seulement), l'abandon après 3 essais, puis le lien de
   l'épisode. Si l'inscription de l'épisode au rapprochement échoue, l'épisode n'est pas extrait : « Extraction impossible
   … inscription au rapprochement refusée », une fois, code 1. Les liens des cartes retrouvées sont cherchés dans le même
-  passage : `chercher-liens` suit `rapprocher`.
+  passage : `chercher-liens` suit `rapprocher`, et quand les liens de l'épisode ont déjà été cherchés, `rapprocher`
+  cherche ceux de ses seules cartes, sans toucher aux brouillons de l'audio.
 - **Relire un épisode** : effacer son fichier, puis lancer, sans l'interrupteur s'il est coupé :
 
   ```sh
