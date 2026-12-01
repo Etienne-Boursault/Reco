@@ -106,6 +106,14 @@ def _episode_recos(source_id: str, guid: str) -> list[dict[str, Any]]:
     return [reco for reco in recos if reco.get("episodeGuid") == guid]
 
 
+def relu(recos: list[dict[str, Any]]) -> bool:
+    """L'épisode est relu de bout en bout : il a des recos et aucune n'est en brouillon (une reco sans statut en est
+    une). La règle de `traiter_nouveaux_episodes.a_finaliser` ; la réécoute des bandeaux ne crée aucun brouillon sur un
+    épisode relu, qu'il soit finalisé ou non."""
+    statuts = [r.get("status", "draft") for r in recos]
+    return bool(statuts) and "draft" not in statuts
+
+
 def preparer(source_id: str, guid: str, *, apply: bool = False) -> Plan:
     plan = Plan(guid)
     recos = _episode_recos(source_id, guid)
