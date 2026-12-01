@@ -25,8 +25,12 @@ Les ajouts se font dans le navigateur avec tools/reseaux_episode_ui.js ; le
 deroule complet est dans docs/reseaux-episode.md. Une fois tout publie :
 
   python tools/reseaux_episode.py --enregistrer DOSSIER/plan.json
+      --instagram https://www.instagram.com/unebonnere.co/p/<code>/
+      --threads https://www.threads.com/@unebonnere.co/post/<code>
 
-met a jour les etats (tools/data/playlists_*.json, senscritique.json).
+met a jour les etats (tools/data/playlists_*.json, senscritique.json) et ajoute l'episode a
+`tools/data/reseaux_publies.json` (adresses des deux posts, titres et oeuvres ajoutes, date ;
+BORD B, PR A). Les deux adresses sont facultatives, mais refusees si elles n'ont pas la forme exacte.
 Le commentaire YouTube, lui, part tout seul depuis venus.
 """
 from __future__ import annotations
@@ -37,6 +41,7 @@ import re
 import sys
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -48,6 +53,9 @@ from common import write_json_if_changed
 
 DATA = Path(__file__).resolve().parent / "data"
 SENSCRITIQUE = DATA / "senscritique.json"
+PUBLIES = DATA / "reseaux_publies.json"
+INSTAGRAM = re.compile(r"https://www\.instagram\.com/unebonnere\.co/p/[A-Za-z0-9_-]+/")
+THREADS = re.compile(r"https://www\.threads\.com/@unebonnere\.co/post/[A-Za-z0-9_-]+")
 LIBELLES = {
     "film": "Film", "serie": "Série", "livre": "Livre", "bd": "BD", "musique": "Musique",
     "album": "Album", "podcast": "Podcast", "jeu": "Jeu", "spectacle": "Spectacle", "lieu": "Lieu",
@@ -343,9 +351,49 @@ def reporter_senscritique(etat: dict[str, Any], plan: dict[str, Any],
                 liste["ajoutees"] = relire(liste["url"])
 
 
-def enregistrer(chemin: Path) -> int:
+class PubliesIllisible(Exception):
+    """`reseaux_publies.json` existe mais ne se lit pas : on ne l'ecrase pas (F22)."""
+
+
+def verifier_adresses(instagram: str | None, threads: str | None) -> None:
+    """`ValueError` si une adresse donnee n'a pas la forme exacte d'un post du compte."""
+    for adresse, forme, reseau in ((instagram, INSTAGRAM, "Instagram"), (threads, THREADS, "Threads")):
+        if adresse is not None and not forme.fullmatch(adresse):
+            raise ValueError(f"adresse {reseau} refusee : {adresse[:100]!r}")
+
+
+def lire_publies(chemin: Path) -> dict[str, dict[str, Any]]:
+    """Les episodes publies ; `{}` sans fichier ; `PubliesIllisible` s'il est abime."""
+    if not chemin.exists():
+        return {}
+    try:
+        donnees = json.loads(chemin.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise PubliesIllisible(f"{chemin.name} illisible ({type(exc).__name__}), rien n'est reecrit") from exc
+    if not (isinstance(donnees, dict) and all(isinstance(v, dict) for v in donnees.values())):
+        raise PubliesIllisible(f"{chemin.name} n'a pas la forme {{guid: {{...}}}}, rien n'est reecrit")
+    return donnees
+
+
+def enregistrer_publies(plan: dict[str, Any], instagram: str | None, threads: str | None,
+                        chemin: Path, aujourdhui: str) -> None:
+    """Ajoute ou met a jour l'entree de l'episode ; une adresse absente garde l'ancienne, la date d'origine reste."""
+    verifier_adresses(instagram, threads)
+    publies = lire_publies(chemin)
+    entree = publies.setdefault(plan["episode"]["guid"], {})
+    entree.update({"titres": sum(len(p["ajouts"]) for p in plan["spotify"].values()),
+                   "oeuvres": sum(len(s["oeuvres"]) for c in ("senscritique", "senscritiqueEvoquees")
+                                  for s in plan.get(c, {}).values())})
+    entree.update({k: v for k, v in (("instagram", instagram), ("threads", threads)) if v})
+    entree.setdefault("date", aujourdhui)
+    write_json_if_changed(chemin, publies)
+
+
+def enregistrer(chemin: Path, instagram: str | None = None, threads: str | None = None) -> int:
     """Reporte un plan publie dans les etats ; Deezer est relu en ligne, ce qui fait foi."""
     plan = json.loads(chemin.read_text(encoding="utf-8"))
+    verifier_adresses(instagram, threads)
+    lire_publies(PUBLIES)  # un fichier abime arrete tout avant la premiere ecriture
     etat_sp = json.loads(pm.ETAT.read_text(encoding="utf-8"))
     for nom, p in plan["spotify"].items():
         titres = etat_sp["playlists"][nom]["titres"]
@@ -362,6 +410,7 @@ def enregistrer(chemin: Path) -> int:
     for nom, p in etat_sp["playlists"].items():
         dz = len(etat_dz["playlists"].get(nom, {}).get("titres", []))
         print(f"{nom} : Spotify {len(p['titres'])}, Deezer {dz}")
+    enregistrer_publies(plan, instagram, threads, PUBLIES, date.today().isoformat())
     return 0
 
 
@@ -371,9 +420,21 @@ def main() -> int:
     parser.add_argument("--sortie", type=Path)
     parser.add_argument("--enregistrer", type=Path, metavar="PLAN", help="reporter un plan publie dans les etats")
     parser.add_argument("--lien-spotify", nargs="+", metavar="RECO=URL", help="poser des liens Spotify trouves a la main")
+    parser.add_argument("--instagram", metavar="URL", help="avec --enregistrer : l'adresse du post Instagram")
+    parser.add_argument("--threads", metavar="URL", help="avec --enregistrer : l'adresse du post Threads")
     args = parser.parse_args()
+    if (args.instagram or args.threads) and not args.enregistrer:
+        parser.error("--instagram et --threads vont avec --enregistrer")
     if args.enregistrer:
-        return enregistrer(args.enregistrer)
+        try:
+            verifier_adresses(args.instagram, args.threads)
+        except ValueError as exc:
+            parser.error(str(exc))
+        try:
+            return enregistrer(args.enregistrer, args.instagram, args.threads)
+        except PubliesIllisible as exc:
+            print(f"ERREUR : {exc}", file=sys.stderr)
+            return 1
     if args.lien_spotify:
         return poser_liens(args.lien_spotify)
     if not args.episode:
