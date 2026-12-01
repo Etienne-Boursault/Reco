@@ -34,7 +34,7 @@ def _ligne(rang: int, bandeau: dict, guid: str, ep: dict) -> str:
             f'<form method="post" action="/add-bandeau" class="bandeau-form">'
             f'<input type="hidden" name="guid" value="{html.escape(guid)}">'
             f'<input type="hidden" name="rang" value="{rang}">'
-            f'<input type="hidden" name="debut" value="{bandeau["debut"]}">'  # contrôle seul (F-1) : la carte vient du fichier
+            f'<input type="hidden" name="debut" value="{bandeau["debut"]}">'  # contrôle seul : la carte vient du fichier
             f'<button type="submit" title="Crée une carte brouillon avec ce titre et ce minutage">'
             f'Créer la carte</button></form></li>')
 
@@ -52,7 +52,7 @@ def render_panel(source_id: str, guid: str, ep: dict, recs: list[dict]) -> str:
     lus = donnees["bandeaux"]
     if not lus:
         # D3 : sur un épisode court, aucun bandeau est normal ; durée inconnue (absente, vide, illisible) : le message
-        # reste (F-4, tour 1 ; E2-1, tour 2 : le JSON la donne aussi vide ou en texte).
+        # reste (le JSON la donne aussi vide ou en texte).
         seuil = lire_bandeaux.SECONDES_SANS_BANDEAU
         if _safe_int(ep.get("youtubeDuration"), seuil) < seuil:
             return ""
@@ -70,7 +70,7 @@ def champs_carte(source_id: str, guid: str, recs: list[dict], rang_brut: str,
     """(les champs de la carte du bandeau de ce rang, « ») ou (None, le refus à montrer). Le fichier est relu ici ;
     un bandeau que une carte couvre déjà (page périmée, second clic) est refusé : sans cela, il se doublerait.
     `debut_brut` est le début que la page montrait : si le fichier a été relu depuis et que le rang désigne un autre
-    bandeau, le clic est refusé (F-1, tour 1) ; le titre et le minutage viennent toujours du fichier."""
+    bandeau, le clic est refusé ; le titre et le minutage viennent toujours du fichier."""
     rang, debut = rang_brut.strip(), debut_brut.strip()
     if not _RANG.fullmatch(rang):
         return None, "Rang de bandeau absent ou invalide."

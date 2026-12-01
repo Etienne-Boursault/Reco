@@ -1,7 +1,6 @@
 """Tests de « Sorties à venir », « Graphies apprises » et « Liens morts » (`bord_rendu_systeme`).
 
-Décision : tableau de bord, R2 B du 27/11/2026 ; TB-1 C du 28/11/2026 (plan
-`pr-tableau-de-bord.md`, § 2, § 6, § 9 et § 14, tranche 3d-2).
+Décision : tableau de bord, R2 B du 27/11/2026 ; TB-1 C du 28/11/2026.
 
 Le rendu est pur : chaque test lui donne l'état de `bord_contenu.lire()` en dictionnaire
 (forme de la note 3c du journal), sans disque ni réseau.
@@ -89,7 +88,7 @@ def test_demain_et_une_sortie_deja_passee_en_relance():
 
 
 def test_une_sortie_passee_dit_si_elle_est_en_relance_ou_non():
-    """Tour 1, F7 : « en relance » n'est affirmé que si le registre le dit."""
+    """« en relance » n'est affirmé que si le registre le dit."""
     liste = [_sortie("Relancée", "2026-11-20", -9, relancee=True),
              _sortie("Pas relancée", "2026-11-21", -8, relancee=False),
              _sortie("Registre illisible", "2026-11-22", -7, relancee=None),

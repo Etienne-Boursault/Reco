@@ -28,7 +28,7 @@ from common import log
 VARIABLE = "RECO_BANDEAUX"
 ATTENTE_MAX = timedelta(minutes=30)
 #: Le code de la sonde `a-lire-bandeaux` quand il n'y a rien à lire (0 : un épisode à lire). Ni 1, que `docker compose run`
-#: rend quand le démon ne répond pas, ni 2, celui d'une panne de la sonde : tout autre code est un échec (T1-3).
+#: rend quand le démon ne répond pas, ni 2, celui d'une panne de la sonde : tout autre code est un échec.
 RIEN_A_LIRE = 3
 
 
@@ -85,10 +85,10 @@ def attente(source_id: str, guid: str, *, env: Mapping[str, str] = os.environ, m
 
 
 def lecture_abandonnee(source_id: str, guid: str, ep: dict[str, Any], *, maintenant: datetime | None = None) -> str | None:
-    """Pourquoi la lecture n'aura plus lieu, ou `None` (T1-2) : un épisode transcrit depuis YouTube dont le fichier est
+    """Pourquoi la lecture n'aura plus lieu, ou `None` : un épisode transcrit depuis YouTube dont le fichier est
     abîmé ou « à reprendre » (une tentative a laissé sa trace), et qui n'attend plus (30 min passées, ou âge inconnu) :
     il est parti sans bandeaux et la chaîne ne le relira pas. La relecture le dit au lieu de promettre une reprise.
-    Fichier absent : rien, comme la copie de la V2 (aucune tentative, T2-1 : un épisode d'avant la mise en service
+    Fichier absent : rien, comme la copie de la V2 (aucune tentative : un épisode d'avant la mise en service
     n'est pas une panne). Appelée interrupteur mis seulement (la page le teste avant)."""
     if ep.get("transcriptSource") != "youtube":
         return None
@@ -104,7 +104,7 @@ def a_lire(source_id: str, episodes: list[tuple[Path, dict[str, Any]]], state: d
            guid: str | None = None, env: Mapping[str, str] = os.environ) -> list[tuple[Path, dict[str, Any]]]:
     """La sonde `a-lire-bandeaux` : rien interrupteur coupé ; avec `guid`, la mesure passe outre l'interrupteur.
 
-    La transcription la plus ancienne d'abord (T1-5) : c'est elle qui approche de la borne de 30 min, après laquelle
+    La transcription la plus ancienne d'abord : c'est elle qui approche de la borne de 30 min, après laquelle
     l'épisode part sans bandeaux ; l'ordre des essais de `lire_bandeaux.a_lire` ne compte plus."""
     if not guid and not actif(env):
         return []
@@ -120,28 +120,7 @@ def lire(source_id: str, state: dict[str, Any], episodes: list[tuple[Path, dict[
     if not guid and not actif(env):
         log.info("étape inactive (%s absent)", VARIABLE)
         return 0
-    if une and not guid:  # un seul épisode : le plus ancien (T1-5), pas le premier de l'ordre des essais
+    if une and not guid:  # un seul épisode : le plus ancien, pas le premier de l'ordre des essais
         episodes = a_lire(source_id, episodes, state, env=env)[:1]
     return lire_bandeaux.lire(source_id, state, episodes, une=une, guid=guid)
 
-
-def joints(source_id: str, guid: str, *, env: Mapping[str, str] = os.environ) -> bool:
-    """Des lignes `[À L'ÉCRAN]` seront-elles jointes ? Le même oui que `texte_remis`, sans lire la transcription : la
-    version de la consigne se note à l'ouverture de l'étape d'extraction, et la lecture de la transcription (qui peut
-    échouer) reste dans l'étape (T1-6)."""
-    return actif(env) and common.transcript_path_for(source_id, guid).exists() and bool(lire_bandeaux.bandeaux_lus(source_id, guid))
-
-
-def texte_remis(source_id: str, guid: str, *, env: Mapping[str, str] = os.environ) -> tuple[str, str, int | None] | None:
-    """(la transcription, le texte que le modèle reçoit, les lignes `[À L'ÉCRAN]` jointes), ou `None` sans transcription.
-
-    Interrupteur coupé : le texte est la transcription, et le nombre de lignes `None` (rien à mesurer, rien au journal).
-    Mis : `lire_bandeaux.texte_a_extraire`, qui garde la ligne « extrait sans bandeaux (raison) » d'un fichier pas lu."""
-    chemin = common.transcript_path_for(source_id, guid)
-    if not chemin.exists():
-        return None
-    brut = chemin.read_text(encoding="utf-8")
-    if not actif(env):
-        return brut, brut, None
-    texte, lignes = lire_bandeaux.texte_a_extraire(source_id, guid, brut)
-    return brut, texte, lignes

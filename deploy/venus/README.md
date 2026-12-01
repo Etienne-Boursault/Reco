@@ -134,14 +134,22 @@ un interrupteur.
   1. **l'étape** `lire-bandeaux`, entre la transcription et l'extraction : elle télécharge la
      vidéo, lit les bandeaux (environ 75 s) et écrit `tools/output/bandeaux/<source>/<guid>.json`,
      hors de Git, comme les transcriptions. Seuls les épisodes transcrits depuis YouTube en ont ;
-  2. **la consigne v2** : le modèle reçoit les bandeaux sur des lignes `[À L'ÉCRAN]`, à leur place
-     dans la transcription, avec le paragraphe qui dit qu'ils complètent l'audio (`prompt_version`
-     `recos-extraction-v2`, `docs/workflow-metrics.md`) ; sans bandeau lu, la consigne reste la v1 ;
-  3. **la liste** des bandeaux qu'aucune carte ne couvre, en tête de l'épisode dans la relecture ;
+  2. **la réécoute de l'audio autour des bandeaux sans carte**, à l'extraction : le modèle de l'extraction
+     complète ne reçoit jamais les bandeaux (elle reste celle d'avant, `prompt_version`
+     `recos-extraction-v1`, `docs/workflow-metrics.md`). L'audio et l'écran sont lus en parallèle (décision du
+     1/12/2026), et un bandeau sans carte est réécouté dans l'audio, jamais transformé en carte d'après son
+     texte : juste après le calage des citations, la chaîne relit l'audio autour de chaque bandeau à créer
+     (quelques appels de 10 à 30 s sous le verrou, jusqu'à 2 min de plus par épisode) et crée en brouillon une
+     carte par œuvre que l'audio dit (« + k carte(s) retrouvée(s) à l'audio grâce à l'écran » dans son message,
+     avec les bandeaux restés sans œuvre à l'audio et la cause d'un appel en échec). Elle ne touche jamais une
+     carte de l'audio, et le bandeau sans œuvre reste dans la liste (point 3) ;
+  3. **la liste** des bandeaux libres et du bruit, en tête de l'épisode dans la relecture, et **la section
+     « Rappels à l'écran »** (sans bouton) des bandeaux qui rappellent une œuvre déjà là ;
   4. **le bouton** « Créer la carte » de cette liste (un brouillon rempli depuis le fichier lu ; la
-     route refuse tant que l'interrupteur est coupé) ;
+     route refuse tant que l'interrupteur est coupé, et refuse un bandeau déjà fondu dans une carte ou
+     rappelé) ;
   5. **le signal** « Écran : … » dans « À vérifier » d'une carte dont le titre diffère de celui du
-     bandeau apparié, que l'accueil et la liste comptent.
+     bandeau fondu, que l'accueil et la liste comptent.
 
   La relecture lit l'interrupteur dans l'environnement du service : après un changement du `.env`,
   `docker compose up -d --force-recreate review`, sous le verrou du passage.
@@ -172,6 +180,9 @@ un interrupteur.
 
   `--guid` passe outre l'interrupteur et « pas encore extrait ». Pour la mesure au banc :
   `tools/README.md`.
+- **Une panne des cartes** : si leur création échoue, le journal et le message de la chaîne disent pourquoi, l'épisode
+  reste extrait et relisible, et la liste de la relecture propose ses bandeaux. Elle relit toutes les fiches de la
+  source pour chaque carte créée : à mesurer au premier épisode.
 - **Ce qui change même interrupteur coupé** : une sonde de plus par passage (un conteneur de
   quelques secondes, qui répond 3), l'image qui gagne Tesseract, la route « Créer la carte » qui
   refuse, et un fichier JSON qui n'est pas en UTF-8 qui est réécrit au lieu de faire échouer l'écriture.
@@ -260,14 +271,14 @@ page se recharge toute seule toutes les 5 minutes.
   gardées). Les étapes suivies sont l'extraction, la recherche de liens, la finalisation, la
   publication, le commentaire YouTube et le message du dimanche ; la détection et la
   transcription n'y sont pas (elles tournent à chaque passage), ni la relance des sorties
-  annoncées (`sorties_annoncees.py` n'appelle pas `lance`, revue globale, tour 2, T2-7), donc un passage qui n'a fait
+  annoncées (`sorties_annoncees.py` n'appelle pas `lance`), donc un passage qui n'a fait
   qu'elles s'affiche « aucune étape suivie » (et non « rien de neuf », faux pour une
-  transcription de 45 min : revue globale, M5). Une écriture ratée est journalisée et n'arrête pas la chaîne. L'en-tête dit « en
+  transcription de 45 min). Une écriture ratée est journalisée et n'arrête pas la chaîne. L'en-tête dit « en
   retard » au-delà de 2 h 30 sans passage terminé, le seuil de Kuma. Comme `tick.sh` ne note un
   passage qu'à sa fin, il écrit le début du passage dans `tools/output/bord/en-cours` dès qu'il
   tient le verrou, et l'efface en notant la fin : tant que le fichier est plus récent que le
-  dernier passage noté, l'en-tête dit « passage en cours depuis … » au lieu de « en retard »
-  (tour 1, F8, 28/11/2026). Au-delà de 2 h 30, le passage est dit « bloqué » ; un fichier resté
+  dernier passage noté, l'en-tête dit « passage en cours depuis … » au lieu de « en retard ».
+  Au-delà de 2 h 30, le passage est dit « bloqué » ; un fichier resté
   après une note ratée finit de même par le dire. Les échecs du dernier passage terminé
   passent avant.
 - **Réseaux** : une case par réseau (Instagram, Threads, Spotify, Deezer, SensCritique,
@@ -275,7 +286,7 @@ page se recharge toute seule toutes les 5 minutes.
   recharger la page ; sans script, le formulaire part et la page revient avec un message. Les
   cases vivent dans `tools/output/bord/reseaux.json`. Un fichier abîmé n'est jamais réécrit :
   la page le signale, et aucune case ne s'enregistre tant qu'il n'est pas réparé ou retiré.
-- **Audience** (tranche 2c, 28/11/2026), la colonne la plus large : confirmés, incertains et
+- **Audience** (28/11/2026), la colonne la plus large : confirmés, incertains et
   robots en visiteurs-jours sur 7 jours en grand, ceux de 30 jours en dessous ; 7 barres
   empilées (un jour sans fichier de mesure est « pas de mesure », jamais zéro), doublées d'un
   tableau pour le lecteur d'écran ; les 5 premières pages et provenances, en texte seul ; les
@@ -293,7 +304,7 @@ page se recharge toute seule toutes les 5 minutes.
   Le site n'envoie que ces 5 et le nombre total en attente (`total`) : « + N autres » et la
   ligne de « À faire » comptent d'après ce total, ou d'après la liste pour un cache qui n'a pas
   ce champ. Comme l'audience, la carte dit « Périmé » au-delà de 20 minutes de données.
-- **Sorties à venir**, dans la colonne des réseaux (tranche 3d-2, 28/11/2026) : titre, date et
+- **Sorties à venir**, dans la colonne des réseaux (28/11/2026) : titre, date et
   jours restants des recos validées qui sortent dans les 30 jours ; jusqu'à 30 jours après la
   date : « déjà sortie, en relance », « déjà sortie, pas de relance » ou « déjà sortie, relance :
   inconnu », selon ce que dit le registre des relances.
@@ -371,7 +382,7 @@ SPOTIFY_CLIENT_SECRET=…
 RECO_SPOTIFY=0                 # sans Premium, l'API répond 403 : liens posés à la publication (docs/reseaux-episode.md)
 RECO_GITHUB_TOKEN=…            # ouvre la PR de publication ; absent, le message porte le lien de comparaison ; /bord lit GitHub sans lui (appels anonymes, 60 par heure)
 RECO_SORTIES_ANNONCEES=1       # relance quotidienne des liens à la sortie annoncée ; absent, l'étape ne fait rien
-RECO_BANDEAUX=1                # lecture des bandeaux de l'écran (étape, consigne v2, liste, bouton, signal) ; absent, rien ne change
+RECO_BANDEAUX=1                # bandeaux de l'écran (étape, cartes, liste, rappels, signal) ; absent, rien ne change
 RECO_RAPPEL_DIMANCHE=1        # message Matrix du dimanche soir à partir de 20 h ; absent, l'étape ne fait rien
 RECO_KUMA_PUSH_URL=…           # moniteur « push » Uptime Kuma ; absent, aucun ping n'est envoyé
 RECO_AUDIENCE_KEY=…            # la même clé que chez l'hébergeur : /bord lit l'audience par GET /api/bord ; absente, la page dit « clé absente »

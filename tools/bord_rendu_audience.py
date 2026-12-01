@@ -1,8 +1,7 @@
 """bord_rendu_audience.py — l'audience du site, au centre de la page `/bord`.
 
 Décision : tableau de bord, R2 B du 27/11/2026 ; TB-1 C du 28/11/2026, l'audience
-au centre (« l'audience est vraiment le point central du tableau de bord » ; plan
-`pr-tableau-de-bord.md`, § 3, § 5 et § 6, tranche 2c).
+au centre (« l'audience est vraiment le point central du tableau de bord »).
 
 Rendu pur : il reçoit l'état de `bord_distant.lire()` (le cache, jamais le réseau)
 et rend du HTML. Il ne recompte rien : les chiffres sont ceux de `/api/bord`, donc
@@ -13,15 +12,15 @@ CE QUE DIT LE BLOC
 - L'état du dernier essai et l'âge des données (« lu il y a 12 min »). Après une
   panne, les dernières données restent, marquées par leur âge.
 - Trois grands chiffres sur 7 jours, en visiteurs-jours (confirmés, incertains,
-  robots), ceux de 30 jours en dessous. Avant la bascule (lue sur 30 jours, note
-  2a-2 du journal), « ancien tri » : humains et passages de robots seulement.
+  robots), ceux de 30 jours en dessous. Avant la bascule (lue sur 30 jours),
+  « ancien tri » : humains et passages de robots seulement.
 - 7 barres, les 7 derniers jours calendaires jusqu'au jour du résumé : `jours` ne
   liste que les jours mesurés, un jour absent est « pas de mesure », jamais un zéro.
   Les barres sont en CSS (rien à télécharger, aucun script) et cachées au lecteur
   d'écran, qui lit le tableau qui les double.
 - Les 5 premières pages et provenances, en texte seul, coupées à 80 signes et
   échappées (R10), dans l'ordre de l'API ; si le site en a plus (`pagesTotal`,
-  `provenancesTotal`), la page dit « + N autres » (F23, tour 1, M5).
+  `provenancesTotal`), la page dit « + N autres » (F23).
 - Le lien vers `/audience`, sans la clé (« s'ouvre depuis ton signet »).
 
 Une réponse de forme inattendue (un champ manquant) ne casse pas la page : le bloc
@@ -50,7 +49,7 @@ _MESSAGES = {
     "inconnu-sans-lancement": "Pas encore lu : la lecture n'a pas pu être lancée.",
     "cle-absente": "Clé absente sur venus : poser RECO_AUDIENCE_KEY dans le .env du "
                    "serveur de relecture, puis recréer le conteneur.",
-    # Tour 1, F2 : le site répond 404 aussi quand il n'a pas la clé ou pas la route.
+    # Le site répond 404 aussi quand il n'a pas la clé ou pas la route.
     "cle-refusee": "Le site répond « introuvable » : la clé de venus diffère de celle du "
                    "site, ou le site n'a pas la clé, ou il n'a pas encore la route /api/bord.",
     "panne": "Site injoignable.",
@@ -87,7 +86,7 @@ def _etat(audience: dict) -> str:
     age = audience.get("age")
     if audience.get("donnees") is not None and isinstance(age, int):
         quand = _depuis(timedelta(seconds=age))
-        perime = bord_distant.donnees_perimees(audience)  # même seuil que Santé (revue globale, M2)
+        perime = bord_distant.donnees_perimees(audience)  # même seuil que Santé
         message = (f"{'Périmé' if perime else 'À jour'} · lu {quand}." if etat == "ok"
                    else f"{message} Ce sont les données d'{quand}.")
     return (f'<p class="bord-audience-etat" data-etat="{html.escape(etat)}">'

@@ -4,7 +4,7 @@ Le rendu est pur : chaque test lui donne ses données en dictionnaires (celles
 de `bord_afaire`, `bord_chaine` et `bord_reseaux`), sans disque ni réseau. Le
 fuseau est forcé à UTC, pour que les heures ne dépendent pas de `tzdata`.
 
-Chaque bloc a son test d'injection (relecture du plan, R10) : une charge
+Chaque bloc a son test d'injection : une charge
 `"><script>` et une adresse `javascript:` ressortent échappées ou neutres.
 """
 from __future__ import annotations
@@ -106,7 +106,7 @@ def test_le_choix_de_la_vue_offre_les_quatre_vues_et_reste_cache_sans_script():
 
 
 def test_la_page_se_recharge_toutes_les_cinq_minutes_sans_le_message():
-    # Vers `/bord` nu : recharger `/bord?flash=…` réafficherait le message (1d-2).
+    # Vers `/bord` nu : recharger `/bord?flash=…` réafficherait le message.
     assert '<meta http-equiv="refresh" content="300;url=/bord">' in _page(flash="Fait.")
 
 
@@ -171,7 +171,7 @@ def test_la_chaine_est_en_retard_au_dela_de_deux_heures_et_demie():
     assert _etat_entete([vieux]) == ("alerte", "Chaîne en retard · passage il y a 2 h 31")
 
 
-# Tour 1, F8 repris : le passage en cours se connaît par le fichier `en-cours` de tick.sh.
+# Le passage en cours se connaît par le fichier `en-cours` de tick.sh.
 _FINI_IL_Y_A_2H45 = _passage(debut="2026-11-29T07:50:00+00:00", fin="2026-11-29T08:06:00+00:00")
 
 
@@ -291,7 +291,7 @@ def test_chaine_montre_l_episode_et_ses_etapes():
 
 
 def test_chaine_dit_les_fiches_illisibles():
-    """Revue globale, D9 : une fiche sautée se compte et se dit (F22)."""
+    """Une fiche sautée se compte et se dit (F22)."""
     assert "illisible" not in bb.bloc_chaine(_chaine())
     assert "illisible" not in bb.bloc_chaine({k: v for k, v in _chaine().items()
                                               if k != "fiches_illisibles"})
@@ -335,7 +335,7 @@ def test_chaine_aucune_erreur_seulement_quand_l_etat_est_lu():
 
 
 def test_chaine_etat_lu_sans_episode_dit_aucune_erreur():
-    # Tour 1, F3 : l'état lu et vide ne se déduit pas des étapes.
+    # L'état lu et vide ne se déduit pas des étapes.
     contenu = bb.bloc_chaine(_chaine(episode=None, etapes=[]))
     assert "Erreurs en cours : aucune." in contenu
 
@@ -402,7 +402,7 @@ def test_reseaux_une_case_a_cocher_est_un_formulaire_post():
 
 
 def test_reseaux_un_long_titre_garde_l_action_dans_le_libelle():
-    # Tour 1, F5 : on coupe le nom, jamais l'action lue par le lecteur d'écran.
+    # On coupe le nom, jamais l'action lue par le lecteur d'écran.
     titre = "Un titre : très long, avec un deux-points " + "x" * 200
     ep = {"guid": "yt-11", "title": titre}
     contenu, _ = bb.bloc_reseaux([_recent(episode=ep)], {})

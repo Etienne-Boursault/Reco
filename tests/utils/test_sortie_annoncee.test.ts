@@ -1,6 +1,6 @@
 /**
  * Tests de `src/utils/sortieAnnoncee.ts` — la mention « Sortie annoncée le … »
- * des cartes (R4 B, 27/11/2026, tranche F).
+ * des cartes (R4 B, 27/11/2026).
  *
  * Deux pièges visés : une date posée à la main (`2026-11-20`) qui sortirait le
  * 19 quand le site est construit à l'ouest de Greenwich (`new Date('2026-11-20')`

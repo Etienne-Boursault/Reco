@@ -198,6 +198,21 @@ def test_l_export_est_conforme_et_ses_sommes_exactes(jeu):
     assert exp["warnings"]
 
 
+def test_la_reecoute_des_bandeaux_compte_dans_le_cout_d_un_episode(metrics_db, corpus):
+    corpus("s6-a", 6, ["validated"])
+    passe("s6-a")  # extraction : 30 000 jetons lus, 3 000 écrits, soit 0,18 $
+    with telemetry.workflow_run(SOURCE, trigger="scheduler", command="chaine",
+                                intent="standard_first_pass") as run,             run.stage("banner_relisten", episode_guid="s6-a", season=6,
+                      intent="standard_first_pass") as etape:
+        _appel(etape, 3)  # 30 000 jetons lus, 3 000 écrits, soit 0,18 $ de plus
+    donnees = _donnees(metrics_db)
+    sel = cohorts.selection(donnees, catalogue(SOURCE), season=6)
+    obs = reports.export(donnees, sel, maintenant=datetime(2026, 11, 1, tzinfo=UTC))["observed"]
+    assert (obs["llmInputTokens"], obs["llmOutputTokens"]) == (60_000, 6_000)
+    assert Decimal(obs["costKnown"]) == Decimal("0.36")
+    assert obs["uniqueCandidates"] == 10  # la réécoute ne compte pas de candidats de l'extraction
+
+
 def test_une_base_vide_n_exporte_que_des_null(tmp_path, corpus):
     corpus("s6-a", 6)
     donnees = Donnees.charger(SOURCE, tmp_path / "absente.sqlite")
@@ -376,3 +391,25 @@ def test_le_chargement_tolere_une_base_ancienne_et_des_restes_abimes(tmp_path, c
     import shutil
     shutil.rmtree(common.RECOS_DIR / SOURCE)
     assert catalogue(SOURCE)["ok"]["recos"] == {}
+
+
+def test_les_appels_reels_de_la_reecoute_comptent_tous_dans_le_cout_d_un_episode(metrics_db, tmp_path, monkeypatch):
+    """Chemin réel : le modèle introuvable puis le secours, puis une seconde grappe. La
+    qualification automatique des étapes donne `standard_first_pass`, `retry`, `unknown` : les deux appels payés
+    comptent, pas seulement le premier."""
+    import _reecoute_fakes as f
+    f.monter_depot(tmp_path, monkeypatch)
+    f._bandeaux(f.FOLAMOUR, f.GAULLE)
+    f._carte("0001", "ds-0001", "Dune", "00:40:00", status="validated")
+    passe("yt-a")  # extraction : 30 000 jetons lus, 3 000 écrits
+    client = f.Client(f.Introuvable("404"), [f._reco("Docteur Folamour", f.CITATION_FOLAMOUR)],
+                      [f._reco("La Bataille de Gaulle", f.CITATION_GAULLE, dit="De Gaulle")])
+    with telemetry.workflow_run(SOURCE, trigger="scheduler", command="chaine", intent="standard_first_pass"):
+        resultats = f.rb.reecouter_episode(SOURCE, "yt-a", client, f.MODELE, f.SECOURS)
+    assert [r.etat for r in resultats] == ["creee", "creee"]
+    donnees = _donnees(metrics_db)
+    assert [t["intent"] for t in donnees.attempts if t["stage"] == "banner_relisten"] == [
+        "standard_first_pass", "retry", "unknown"]
+    obs = reports.export(donnees, cohorts.selection(donnees, catalogue(SOURCE), season=6),
+                         maintenant=datetime(2026, 11, 1, tzinfo=UTC))["observed"]
+    assert (obs["llmInputTokens"], obs["llmOutputTokens"]) == (30_200, 3_020)

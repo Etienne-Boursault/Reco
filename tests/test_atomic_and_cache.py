@@ -69,12 +69,13 @@ def test_allocate_new_reco_atomic_no_partial_on_write_failure(
     recos_dir.mkdir(parents=True)
     monkeypatch.setattr(_common, "RECOS_DIR", tmp_path / "recos")
 
-    # Simule un crash après écriture du .tmp mais avant le rename : le
-    # fichier final ne doit pas exister.
-    def boom_replace(src, dst):
+    # Simule un crash après écriture du .tmp mais avant sa liaison au nom final
+    # (1/12/2026 : `os.link`, qui ne remplace jamais, a pris la place d'`os.replace`) :
+    # le fichier final ne doit pas exister.
+    def boom_link(src, dst):
         raise OSError("crash")
 
-    monkeypatch.setattr(_common.os, "replace", boom_replace)
+    monkeypatch.setattr(_common.os, "link", boom_link)
     with pytest.raises(OSError):
         review_routes._allocate_new_reco(src_id, "ep-001")
     # Aucun fichier final.

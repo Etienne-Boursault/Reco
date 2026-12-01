@@ -1,7 +1,6 @@
 """bord_github.py — les données GitHub du tableau de bord : PR, CI et déploiement.
 
-Décision : tableau de bord, R2 B du 27/11/2026 ; TB-1 C du 28/11/2026 (plan
-`pr-tableau-de-bord.md`, § 2 lignes « Publication » et « Santé », tranche 3a, relectures R3, R4, R7).
+Décision : tableau de bord, R2 B du 27/11/2026 ; TB-1 C du 28/11/2026.
 
 Quatre appels à l'API publique de GitHub, du dépôt d'origine du clone (`git remote`) :
   - les PR ouvertes, et les PR fermées d'où l'on garde celles qui ont une `merged_at` ;
@@ -22,8 +21,8 @@ Une PR d'un fork peut s'appeler `contenu/x` sans venir de la chaîne : on ne gar
 `head.repo.full_name` égal au dépôt (R4). Les PR d'épisode (`contenu/<guid>`) sont séparées des
 sorties annoncées (`contenu/sorties-…`, R3). Les autres branches ne sont pas du tableau de bord.
 Les PR fusionnées viennent des 30 PR fermées les plus récemment modifiées (« publié » se lit sur
-`merged_at`, R7 ; les 100 d'avant pesaient 1,9 Mo pour une limite de 2 Mo, mesuré le 28/11/2026,
-tour 1, E1). Cette fenêtre glisse, mais la liste gardée est cumulative (tour 2, F-a, 28/11/2026) :
+`merged_at`, R7 ; les 100 d'avant pesaient 1,9 Mo pour une limite de 2 Mo, mesuré le 28/11/2026).
+Cette fenêtre glisse, mais la liste gardée est cumulative :
 chaque lecture réussie y ajoute les PR lues à celles du cache, par branche, avec la date de fusion la
 plus récente, et garde les 200 plus récentes. Une PR fusionnée le reste, donc une panne de l'appel
 des fermées garde la liste d'avant (et se note dans `pannes`). Les autres blocs sont des instantanés.
@@ -31,7 +30,7 @@ Les PR ouvertes portent `coupee: true` si la page de l'API était pleine (F23).
 
 Toute branche `contenu/*` hors `sorties-` est rangée dans `episodes`, car ce module ne lit pas le
 corpus : il ne sait pas quels slugs sont des guids d'épisode. Des PR faites à la main
-(`contenu/liens-rebelle`) s'y trouvent donc aussi (tour 1, F2). Chaque PR garde sa `branche` : c'est à
+(`contenu/liens-rebelle`) s'y trouvent donc aussi. Chaque PR garde sa `branche` : c'est à
 l'appelant, qui connaît les guids, de la rapprocher de `slugify(guid)` (`publication.py`).
 
 LE JETON
@@ -76,7 +75,7 @@ _HOTE = urlsplit(API_GITHUB).hostname
 _PAGE = 100
 _PAGE_FERMEES = 30
 _TITRE_MAX = 200
-#: Les PR fusionnées gardées d'une lecture à l'autre (tour 2, F-a).
+#: Les PR fusionnées gardées d'une lecture à l'autre.
 _FUSIONNEES_MAX = 200
 LIBELLES = {"ok": "à jour", "inconnu": "inconnu", "panne": "panne",
             "limite": "limite de débit atteinte", "reponse-illisible": "réponse illisible",
@@ -180,9 +179,9 @@ def _execution(reponse: Any, depot: str) -> dict[str, Any] | None:
         raise ValueError("liste d'exécutions attendue")
     if not courses:
         return None
-    # Tour 1, F5 : `deploy.yml` suit `workflow_run`, il est sauté (`skipped`) quand la CI échoue. La
+    # `deploy.yml` suit `workflow_run`, il est sauté (`skipped`) quand la CI échoue. La
     # requête ne garde que les exécutions terminées ; on prend la première qui a un vrai résultat,
-    # sinon la plus récente. Revue globale, D10 : `ci.yml` annule l'exécution en cours quand une
+    # sinon la plus récente. `ci.yml` annule l'exécution en cours quand une
     # nouvelle démarre, « annulée » n'est donc pas un résultat non plus.
     course = next((c for c in courses if isinstance(c, dict)
                    and c.get("conclusion") not in (None, "skipped", "cancelled")), courses[0])
@@ -206,7 +205,7 @@ def _bloc(fabrique: Any, brut: Any, depot: str) -> Any:
 
 
 def _cumuler(donnees: dict[str, Any], avant: dict[str, Any] | None) -> dict[str, Any]:
-    """Les PR fusionnées lues réunies à celles du cache, par branche, les 200 plus récentes (F-a).
+    """Les PR fusionnées lues réunies à celles du cache, par branche, les 200 plus récentes.
 
     Un bloc `fusionnees` à `None` (panne) garde celui d'avant ; sans liste d'avant, il reste `None`.
     Une entrée abîmée du cache est laissée de côté, jamais recopiée.

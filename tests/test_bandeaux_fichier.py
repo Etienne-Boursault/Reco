@@ -1,4 +1,4 @@
-"""Tests de `tools/bandeaux.py` (PR-BANDEAUX, B1) : le fichier de bandeaux et les lignes `[À L'ÉCRAN]`."""
+"""Tests de `tools/bandeaux.py` : le fichier de bandeaux et les lignes `[À L'ÉCRAN]`."""
 from __future__ import annotations
 
 import pytest

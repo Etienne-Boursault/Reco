@@ -359,7 +359,7 @@ def test_write_json_if_changed_read_oserror_still_writes(tmp_path: Path, monkeyp
 
 
 def test_write_json_if_changed_ancien_texte_pas_en_utf8_est_remplace(tmp_path: Path):
-    """Un fichier réécrit en Latin-1 est remplacé, il ne fait pas lever l'écriture (E-1 de PR-BANDEAUX côté V2)."""
+    """Un fichier réécrit en Latin-1 est remplacé, il ne fait pas lever l'écriture (côté V2)."""
     p = tmp_path / "out.json"
     p.write_bytes(b'{"a": "caf\xe9"}')
 

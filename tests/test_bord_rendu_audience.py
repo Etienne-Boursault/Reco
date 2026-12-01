@@ -1,7 +1,7 @@
 """Tests de `tools/bord_rendu_audience.py` : l'audience au centre de `/bord`.
 
 Décision : tableau de bord, R2 B du 27/11/2026 ; TB-1 C du 28/11/2026,
-l'audience au centre (plan `pr-tableau-de-bord.md`, § 3, § 6 et § 9, tranche 2c).
+l'audience au centre.
 
 Le rendu est pur : chaque test lui donne l'état de `bord_distant.lire()` en
 dictionnaire (forme de la note 2b du journal), sans disque ni réseau.
@@ -126,7 +126,7 @@ def test_avant_la_bascule_ancien_tri_et_seulement_humains_et_robots():
 
 
 def test_la_bascule_se_lit_sur_trente_jours():
-    # 7 jours voit une bascule, 30 jours non : le tri reste l'ancien (note 2a-2).
+    # 7 jours voit une bascule, 30 jours non : le tri reste l'ancien.
     jours = [{"jour": f"2026-11-{j}", "tri": "ancien", "visiteurs": 6, "robots": 40,
               "colonnes": None} for j in range(22, 29)]
     d = _donnees(trente=_fenetre(tri="ancien", bascule=None, colonnes=None), jours=jours)
@@ -209,7 +209,7 @@ def test_une_liste_de_cinq_dont_le_total_est_cinq_n_est_pas_coupee():
 
 
 def test_une_liste_coupee_dit_combien_restent():
-    """Tour 1, M5 (F23) : « + N autres », le total vient du site."""
+    """F23 : « + N autres », le total vient du site."""
     sept = _fenetre(pages=_cinq(), pagesTotal=7,
                     provenances=[{"cle": "a.test", "n": 1}], provenancesTotal=1)
     bloc = _bloc(donnees=_donnees(sept=sept))
@@ -279,7 +279,7 @@ def test_chaque_etat_a_son_message_sans_donnees(etat, detail, attendu):
 
 
 def test_une_cle_refusee_dit_les_trois_causes_possibles():
-    """Tour 1, F2 : tout 404 est lu « clé refusée », or le site répond 404 aussi sans la route."""
+    """Tout 404 est lu « clé refusée », or le site répond 404 aussi sans la route."""
     bloc = _bloc(etat="cle-refusee", donnees=None, detail="HTTP 404")
     assert "diffère de celle du site" in bloc
     assert "le site n'a pas la clé" in bloc
@@ -287,7 +287,7 @@ def test_une_cle_refusee_dit_les_trois_causes_possibles():
 
 
 def test_la_premiere_lecture_n_est_annoncee_que_si_elle_est_lancee():
-    """Tour 1, F4."""
+    """La clé refusée et la clé absente ne se confondent pas."""
     lancee = {**_audience(etat="inconnu", donnees=None), "relance": True}
     assert "la première lecture est lancée" in bra.bloc_audience(lancee)
     non = bra.bloc_audience(_audience(etat="inconnu", donnees=None))
@@ -295,7 +295,7 @@ def test_la_premiere_lecture_n_est_annoncee_que_si_elle_est_lancee():
 
 
 def test_le_cache_illisible_donne_le_vrai_chemin_echappe(monkeypatch, tmp_path):
-    """Tour 1, F7 : le chemin que lit `bord_distant`, pas un chemin fixe."""
+    """Le chemin que lit `bord_distant`, pas un chemin fixe."""
     monkeypatch.setenv("RECO_BORD_DIR", str(tmp_path / "a&b<i>"))
     bloc = _bloc(etat="cache-illisible", donnees=None)
     assert html.escape(str(tmp_path / "a&b<i>" / "distant.json")) in bloc
@@ -304,7 +304,7 @@ def test_le_cache_illisible_donne_le_vrai_chemin_echappe(monkeypatch, tmp_path):
 
 @pytest.mark.parametrize("champ", ["bascule", "panneSignal"])
 def test_les_dates_de_bascule_et_de_panne_sont_verifiees_avant_d_entrer_dans_la_page(champ):
-    """Tour 1, F1 : une valeur qui n'est pas une date n'entre jamais dans le HTML."""
+    """Une valeur qui n'est pas une date n'entre jamais dans le HTML."""
     valeur = "3" + CHARGE if champ == "bascule" else [CHARGE]  # « 3… » > du : la note s'affiche
     bloc = _bloc(donnees=_donnees(sept=_fenetre(**{champ: valeur}),
                                   trente=_fenetre(**{champ: valeur})))
@@ -347,7 +347,7 @@ def test_un_compte_qui_n_est_pas_un_nombre_s_ecrit_point_d_interrogation():
     assert "beaucoup" not in bloc and ">?<" in bloc
 
 
-# ---- Signalements (`bord_rendu_blocs`, tranche 2c) ---------------------------------------------------------
+# ---- Signalements (`bord_rendu_blocs`) ---------------------------------------------------------
 
 def _sig(n, **kw):
     return [{"id": f"rep-{k}", "recoId": f"ubm-{k}", "categorie": "broken-link",
@@ -375,7 +375,7 @@ def test_signalements_coupes_disent_combien_restent():
 
 
 def _aud_total(envoyes, total):
-    """Le site n'envoie que les 5 plus récents, avec le total (revue globale, S4)."""
+    """Le site n'envoie que les 5 plus récents, avec le total."""
     aud = _aud(_sig(envoyes))
     aud["donnees"]["signalements"]["total"] = total
     return aud
@@ -433,13 +433,13 @@ def test_signalements_neutralisent_l_injection():
     ["pas", "un", "objet"],
 ])
 def test_signalements_de_forme_inattendue_restent_inconnus(sig):
-    """Tour 1, M3."""
+    """Les données périmées sont marquées, jamais « à jour »."""
     bloc = bb.bloc_signalements({"etat": "ok", "age": 1, "donnees": {"signalements": sig}})
     assert "Signalements : inconnu" in bloc
 
 
 def test_des_donnees_ok_de_plus_de_20_min_se_disent_perimees():
-    """Revue globale, M2 : un essai réussi mais plus réécrit ne reste pas « À jour »."""
+    """Un essai réussi mais plus réécrit ne reste pas « À jour »."""
     assert "À jour · lu il y a 20 min" in _bloc(age=20 * 60)
     bloc = _bloc(age=3 * 3600)
     assert "Périmé · lu il y a 3 h 00" in bloc and "À jour" not in bloc

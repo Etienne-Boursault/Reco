@@ -41,7 +41,6 @@ Provider = Literal["anthropic", "openai"]
 
 from dotenv import load_dotenv
 
-import bandeaux_v1
 import extraction_mesures as _mesures
 import telemetry
 from common import (
@@ -408,6 +407,8 @@ def _build_existing_index(source_id: str) -> dict[tuple[str, str], Path]:
             r = read_json(path)
         except (OSError, ValueError, json.JSONDecodeError):
             continue
+        if r.get("extractors") == ["bandeau"]:
+            continue  # une reco de l'audio ne se verse jamais dans une carte de bandeau (1/12/2026, « en parallèle »)
         key = (r.get("episodeGuid", ""), normalize_text(r.get("title")))
         existing_map[key] = path
     return existing_map
@@ -698,7 +699,7 @@ def extract_for_episode(source_id: str, episode_path: Path, client: Any | None,
     from transcription_mesures import saison
     with telemetry.stage("extract", source_id=source_id, command="extract_recos",
                          episode_guid=episode["guid"], season=saison(episode),
-                         **_mesures.champs_etape(provider, model, "sync", bandeaux_v1.joints(source_id, episode["guid"]))):
+                         **_mesures.champs_etape(provider, model, "sync")):
         return _extract_for_episode(source_id, episode, client, dry_run, model, provider,
                                     source, worker, run_index)
 
@@ -712,23 +713,22 @@ def _extract_for_episode(source_id: str, episode: dict[str, Any], client: Any | 
     guid = episode["guid"]
     transcript_path = transcript_path_for(source_id, guid)
     etape = telemetry.current_stage()
-    lu = bandeaux_v1.texte_remis(source_id, guid)
 
-    if lu is None:
+    if not transcript_path.exists():
         etape.skip("missing_input")
         log.warning("Pas de transcription pour %s (%s). Lance transcribe.py d'abord.",
                     guid, transcript_path.name)
         return 0
 
-    text, remis, lignes = lu
-    chunks = _chunk_transcript(remis)
+    text = transcript_path.read_text(encoding="utf-8")
+    chunks = _chunk_transcript(text)
     podcast_title = source.get("title", source_id)
     hosts = _intervenants(source, episode)
 
     log.info("Épisode %s : transcription de %d caractères -> %d chunk(s).",
              guid, len(text), len(chunks))
 
-    _mesures.mesurer_episode(text, chunks, lignes)
+    _mesures.mesurer_episode(text, chunks)
     if dry_run:
         # Aucun appel n'est fait : un plan, pas une exécution (hors cohortes).
         etape.skip("dry_run")
@@ -776,18 +776,17 @@ def _build_batch_requests(source_id: str, episode_paths: list[Path],
     n = 0
     for path in episode_paths:
         guid = read_json(path)["guid"]
-        lu = bandeaux_v1.texte_remis(source_id, guid)
-        if lu is None:
+        transcript_path = transcript_path_for(source_id, guid)
+        if not transcript_path.exists():
             log.warning("Pas de transcription pour %s — ignoré.", guid)
             continue
-        chunks = _chunk_transcript(lu[1])
+        chunks = _chunk_transcript(transcript_path.read_text(encoding="utf-8"))
         guids.append(guid)
         for index, chunk in enumerate(chunks):
             cid = f"req-{n}"
             if meta is not None:
                 meta[cid] = {"guid": guid, "chunk_index": index,
-                             "chunk_count": len(chunks), "chars_in_chunk": len(chunk),
-                             "bandeaux": lu[2]}
+                             "chunk_count": len(chunks), "chars_in_chunk": len(chunk)}
             requests.append({
                 "custom_id": cid,
                 "params": _request_params(model, podcast_title, hosts, chunk),

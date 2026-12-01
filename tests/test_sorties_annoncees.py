@@ -1,6 +1,6 @@
 """Tests de `tools/sorties_annoncees.py` : la relance quotidienne des sorties annoncées.
 
-R4 B, 27/11/2026 (PR « sorties annoncées », tranche D2). Le git est RÉEL (un dépôt
+R4 B, 27/11/2026 (PR « sorties annoncées »). Le git est RÉEL (un dépôt
 temporaire et son `origin` nu) ; les passes de liens, la publication, Matrix et l'horloge
 sont remplacés. Aucun test ne touche au dépôt Reco ni au réseau.
 """

@@ -34,7 +34,7 @@ Usage :
     python traiter_nouveaux_episodes.py --source un-bon-moment a-finaliser
     python traiter_nouveaux_episodes.py --source un-bon-moment finaliser
 
-Bandeaux de l'écran (1/12/2026, « BV1 B », tranche B3a) : `a-lire-bandeaux` et `lire-bandeaux` entre `transcrire` et
+Bandeaux de l'écran (1/12/2026, « BV1 B ») : `a-lire-bandeaux` et `lire-bandeaux` entre `transcrire` et
 `a-extraire` ; `a_extraire` attend les bandeaux 30 min au plus (`bandeaux_v1`). Sans `RECO_BANDEAUX=1`, rien ne change.
 """
 
@@ -55,6 +55,7 @@ import common
 import graphies
 import liens_avant_relecture as _liens_avant
 import modeles_llm
+import nouvelle_reco
 import telemetry
 from caler_citations import resume as _resume_calage
 from combler_trous import signaler_trous as _signaler_trous
@@ -321,10 +322,10 @@ def _extract_one(source_id: str, path: Path, episode: dict[str, Any],
     except Exception as exc:  # noqa: BLE001
         log.warning("Citations non calées pour %s : %s", guid, exc)
     graphies.garder_brouillons_episode(source_id, guid)  # R6 A (2026-11-27) : après réécoute et calage
-    precisees =f" {citations} citation(s) précisée(s)." if citations else ""
-    calage = f"\n{calage}" if calage else ""
+    bandeaux = nouvelle_reco.cartes_des_bandeaux(source_id, guid, kwargs["client"], kwargs["model"], kwargs.get("secours"))  # 1/12 : réécoute après le calage
+    suite = (f" {citations} citation(s) précisée(s)." if citations else "") + (f"\n{calage}" if calage else "")
     link = f"{kwargs['review_url'].rstrip('/')}/ep?guid={urllib.parse.quote(guid, safe='')}"
-    notify(f"✅ {_title(episode)} : {count} reco(s) à valider.{precisees}{calage}\n{link}")
+    notify(f"✅ {_title(episode)} : {count} reco(s) à valider{bandeaux}.{suite}\n{link}")
 
 
 def _extraire_ou_secourir(source_id: str, path: Path, episode: dict[str, Any],
@@ -370,7 +371,6 @@ def veiller_modeles(source_id: str, notify: Notify, state: dict[str, Any], *,
 
 
 # ===== finalisation ==========================================================
-
 
 def _recos_de(source_id: str, guid: str) -> list[dict[str, Any]]:
     from publier_episode import _episode_recos
@@ -546,7 +546,7 @@ def build_notify(channel: str) -> Notify:
 STEPS = ("detecter", "transcrire", "a-lire-bandeaux", "lire-bandeaux", "a-extraire", "extraire", "a-chercher-liens",
          "chercher-liens", "a-finaliser", "finaliser", "a-publier", "publier",
          "a-commenter", "commenter", "veiller-modeles")
-#: Étapes qui ne font que répondre « il y a du travail » (code 0) ou non (code 1 ; 3 pour les bandeaux, T1-3).
+#: Étapes qui ne font que répondre « il y a du travail » (code 0) ou non (code 1 ; 3 pour les bandeaux).
 SONDES = {"a-lire-bandeaux": ("à lire (bandeaux)", lambda s, st: bandeaux_v1.a_lire(s, _transcrits(s), st) if bandeaux_v1.actif() else []),
           "a-extraire": ("à extraire", a_extraire),
           "a-chercher-liens": ("aux liens à chercher", lambda s, st: _liens_avant.a_chercher(s, st)),
@@ -626,7 +626,7 @@ def _executer(args: argparse.Namespace, notify: Notify) -> int:
 
 
 def _executer_etape(args: argparse.Namespace, notify: Notify) -> int:
-    if args.etape == "lire-bandeaux":  # lecture seule, hors de `_state` qui sauverait l'état lu au départ (T1-1)
+    if args.etape == "lire-bandeaux":  # lecture seule, hors de `_state` qui sauverait l'état lu au départ
         return bandeaux_v1.lire(args.source, load_state(args.source), _transcrits(args.source), une=args.une, guid=args.guid)
     with _state(args.source) as state:
         if args.etape == "transcrire":

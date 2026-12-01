@@ -1,4 +1,4 @@
-"""Tests de `tools/bandeaux.py` (PR-BANDEAUX, B1) : l'appariement bandeau-carte (D6)."""
+"""Tests de `tools/bandeaux.py` : l'appariement bandeau-carte (D6)."""
 from __future__ import annotations
 
 import bandeaux as bd

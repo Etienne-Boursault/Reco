@@ -1,12 +1,11 @@
 """bord_rendu_blocs.py — les blocs HTML de la page `/bord` du tableau de bord.
 
 Décision : tableau de bord, R2 B du 27/11/2026 ; TB-1 C du 28/11/2026, vue
-39 pouces par défaut (plan `pr-tableau-de-bord.md`, § 5 et § 6, relectures R10
-et R22).
+39 pouces par défaut.
 
 Rendu pur, sans disque ni réseau : chaque bloc reçoit les données déjà lues par
 `bord_afaire`, `bord_chaine`, `bord_reseaux` et, pour les signalements,
-`bord_distant` (tranche 2c), et rend du HTML.
+`bord_distant`, et rend du HTML.
 
 L'ÉCHAPPEMENT (R10)
 -------------------
@@ -116,7 +115,7 @@ def etat_entete(passages: list[dict] | None, maintenant: datetime,
     """`(état, texte)` de la pastille d'en-tête ; état : `ok`, `alerte` ou `inconnu`.
 
     `en_cours` est le début du passage qui tourne (fichier `en-cours` de `tick.sh`).
-    Tour 1, F8 repris (28/11/2026) : `tick.sh` ne note un passage qu'à sa fin ; sans
+    Le 28/11/2026 : `tick.sh` ne note un passage qu'à sa fin ; sans
     ce fichier, une longue transcription faisait crier au retard une chaîne qui tourne.
     Il ne compte que s'il est lisible et plus récent que la fin du dernier passage noté
     (sinon il est périmé) ; passé `RETARD`, le passage est dit bloqué.
@@ -148,7 +147,7 @@ def etat_entete(passages: list[dict] | None, maintenant: datetime,
 def _est_github(adresse: Any) -> bool:
     """Vrai pour `https://github.com/…` seulement (F21).
 
-    Revue globale, S2 : une adresse « evil.com, barre oblique inverse, @github.com » se lit
+    Une adresse « evil.com, barre oblique inverse, @github.com » se lit
     `github.com` pour `urlparse`, mais le navigateur ouvre evil.com. Toute adresse qui porte une
     barre oblique inverse ou un `@` est donc refusée, et `netloc`
     doit être exactement `github.com` (ni port, ni identifiants).
@@ -181,7 +180,7 @@ def bloc_afaire(items: list[dict]) -> tuple[str, int]:
             href = "/ep?guid=" + urllib.parse.quote(str(item["guid"]), safe="")
             lien = f'<a class="bord-bouton" href="{html.escape(href)}">Ouvrir la relecture</a>'
         elif _est_github(item.get("href")):  # une PR : jamais un autre hôte (F21)
-            # Sans PR encore, le lien mène à la page de comparaison : « Créer » (revue globale, R12).
+            # Sans PR encore, le lien mène à la page de comparaison : « Créer ».
             bouton = "Créer la PR" if str(item.get("texte")).startswith(A_CREER) else "Ouvrir la PR"
             lien = (f'<a class="bord-bouton" href="{html.escape(item["href"])}" '
                     f'rel="noreferrer">{bouton}</a>')
@@ -214,7 +213,7 @@ def _passage(p: dict, maintenant: datetime | None = None) -> str:
     # globale, M5).
     lancees, echecs = _noms(p.get("lancees")), _noms(p.get("echecs"))
     # Le jour, quand le passage n'est pas du jour même (heure de Paris) : « sam. 23 h 05 ». Au-delà
-    # de 6 jours un nom de jour serait ambigu : « 22/11 10 h 00 » (tour 2, T2-6).
+    # de 6 jours un nom de jour serait ambigu : « 22/11 10 h 00 ».
     debut = _instant(p.get("debut"))
     ecart = 0
     if debut is not None and maintenant is not None:
@@ -249,7 +248,7 @@ def bloc_chaine(chaine: dict, maintenant: datetime | None = None) -> str:
             cause = _texte(chaine["attente_bandeaux"])
             tete += f'<p class="bord-mut">Attend ses bandeaux de l\'écran : {cause}</p>'
     illisibles = chaine.get("fiches_illisibles")
-    if isinstance(illisibles, int) and illisibles > 0:  # revue globale, D9 (F22)
+    if isinstance(illisibles, int) and illisibles > 0:  # une fiche sautée se compte et se dit (F22)
         s = "s" if illisibles > 1 else ""
         tete += (f'<p class="bord-alerte" role="alert">{illisibles} fiche{s} d\'épisode '
                  f'illisible{s} : l\'épisode montré peut ne pas être le dernier.</p>')
@@ -279,7 +278,7 @@ def _case(guid: str, nom: str, reseau: str, date: str | None) -> str:
     quand = _instant(date) if fait else None
     titre = f' title="coché le {quand.astimezone(_fuseau()):%d/%m}"' if quand else ""
     action = "décocher" if fait else "marquer comme fait"
-    # Tour 1, F5 : on coupe le nom, jamais l'action ; le script relit `data-nom`.
+    # On coupe le nom, jamais l'action ; le script relit `data-nom`.
     nom_lu = _texte(f"{LIBELLES[reseau]}, {nom}", 60)
     libelle = f"{nom_lu} : {action}"
     return ('<form method="post" action="/bord/reseau" class="bord-case-form">'
@@ -341,7 +340,7 @@ def _signalement(s: dict) -> str:
 def bloc_signalements(audience: dict | None) -> str:
     """Les signalements en attente, lus avec l'audience (`bord_distant.lire()`).
 
-    Tranche 2c (28/11/2026) : la reco, la catégorie et la date, jamais plus (F15 :
+    Le 28/11/2026 : la reco, la catégorie et la date, jamais plus (F15 :
     le fichier d'un signalement porte le nom, l'adresse et le texte de la personne).
     Des données gardées après une panne restent, marquées par leur âge.
     """
@@ -354,7 +353,7 @@ def bloc_signalements(audience: dict | None) -> str:
     if audience.get("etat") != "ok" and isinstance(age, int):
         perime = (f'<p class="bord-mut">Données d\'{_depuis(timedelta(seconds=age))}'
                   " : l'audience n'a pas pu être relue.</p>")
-    elif bord_distant.donnees_perimees(audience):  # même seuil que le bloc Audience (revue globale, M2)
+    elif bord_distant.donnees_perimees(audience):  # même seuil que le bloc Audience
         perime = (f'<p class="bord-mut">Périmé : données d\'{_depuis(timedelta(seconds=age))}.</p>')
     if not liste:
         return _carte(titre + '<p class="bord-vide">Aucun signalement en attente.</p>' + perime)

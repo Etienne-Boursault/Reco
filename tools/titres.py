@@ -1,6 +1,6 @@
 """titres.py — la règle « ces deux titres sont-ils la même œuvre ? ».
 
-Déplacée de `banc_modeles.py` le 30/11/2026 (PR-BANDEAUX, B1, décision D6 : l'appariement des
+Déplacée de `banc_modeles.py` le 30/11/2026 (décision D6 : l'appariement des
 bandeaux et des cartes suit la règle du banc). Le banc importe des clients de modèles ; la
 relecture et `bandeaux.py` n'en ont pas besoin : d'où ce module léger, qui n'importe que `common`
 (F2 : une règle, une fonction, aucune copie).

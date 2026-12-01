@@ -1,6 +1,6 @@
-"""Tests du fichier de bandeaux abîmé (F-5, F-2) et de la cause d'une exception imprévue (F-d) sur `tools/lire_bandeaux.py`.
+"""Tests du fichier de bandeaux abîmé et de la cause d'une exception imprévue sur `tools/lire_bandeaux.py`.
 
-Copiés de la V2 (ménage de sa lecture des bandeaux, 1/12/2026) pour la tranche B3a de la lecture des bandeaux dans la V1.
+Copiés de la V2 (ménage de sa lecture des bandeaux, 1/12/2026) pour la lecture des bandeaux dans la V1.
 Les aides (épisode, fichier, doublures) sont celles de `test_lire_bandeaux.py` ; `_en_attente` et la fixture `contenu`
 (interrupteur mis), celles de `test_lire_bandeaux_commande.py`.
 """
@@ -31,10 +31,10 @@ def _poser_abime(guid: str, abime: str | bytes) -> None:
         _poser(guid, abime)
 
 
-# ===== F-5 : un fichier abîmé est relu comme s'il était absent ===============
+# ===== Un fichier abîmé est relu comme s'il était absent ===============
 @pytest.mark.parametrize("abime", ABIMES)
 def test_f5_un_fichier_illisible_ou_hors_forme_fait_attendre_l_extraction_et_le_dit(contenu, caplog, abime):
-    """F-5 (revue de PR-BANDEAUX, tour 1) : il part pour toujours sans bandeaux s'il n'est jamais relu."""
+    """Il part pour toujours sans bandeaux s'il n'est jamais relu."""
     _episode(contenu, "yt-a")
     _poser_abime("yt-a", abime)
 
@@ -84,9 +84,9 @@ def test_f5_une_erreur_d_acces_a_la_lecture_n_est_pas_relue_et_laisse_partir_l_e
     assert "yt-a" in caplog.text and "extrait sans bandeaux" in caplog.text and "refusé" in caplog.text
 
 
-# ===== F-2 : la relecture le dit une fois par état du fichier ================
+# ===== La relecture le dit une fois par état du fichier ================
 def test_f2_un_fichier_abime_relu_par_la_relecture_le_dit_une_fois_par_etat_et_sans_dire_extrait(contenu, caplog):
-    """F-2 (revue de PR-BANDEAUX, tour 1) : la relecture appelait `bandeaux_lus` pour chaque carte, et « extrait sans
+    """La relecture appelait `bandeaux_lus` pour chaque carte, et « extrait sans
     bandeaux » ne veut rien dire pour elle."""
     _poser("yt-a", "{pas du json")
     _poser("yt-b", "{pas du json")
@@ -106,7 +106,7 @@ def test_f2_un_fichier_abime_relu_par_la_relecture_le_dit_une_fois_par_etat_et_s
 
 def test_f2_la_raison_fait_partie_de_l_etat_signale_un_fichier_rendu_lisible_sans_changer_de_taille_ni_de_date(
         contenu, caplog, monkeypatch):
-    """Revue du ménage, F-5 : un fichier inaccessible rendu lisible par `chmod` garde sa taille et sa date."""
+    """Un fichier inaccessible rendu lisible par `chmod` garde sa taille et sa date."""
     _poser("yt-a", "[]")
     with caplog.at_level("WARNING"), monkeypatch.context() as m:
         m.setattr(common, "read_json", _echoue(PermissionError("refusé")))
@@ -118,9 +118,9 @@ def test_f2_la_raison_fait_partie_de_l_etat_signale_un_fichier_rendu_lisible_san
     assert len(lignes) == 2 and "inaccessible" in lignes[0] and "hors forme" in lignes[1], lignes
 
 
-# ===== F-d : la cause d'une exception imprévue ===============================
+# ===== La cause d'une exception imprévue ===============================
 def test_f_d_la_cause_d_une_exception_imprevue_reste_dans_la_raison_bornee(contenu):
-    """F-d (revue de PR-BANDEAUX, tour 1) : trois tours plus tard, l'épisode était `sans` sans qu'on sache pourquoi."""
+    """Trois tours plus tard, l'épisode était `sans` sans qu'on sache pourquoi."""
     _episode(contenu, "yt-a")
 
     with pytest.raises(ValueError, match=r"x{50}"):

@@ -1,4 +1,4 @@
-"""Tests de `titres.meme_titre`, déplacée de `banc_modeles` (PR-BANDEAUX, B1, 30/11/2026)."""
+"""Tests de `titres.meme_titre`, déplacée de `banc_modeles`."""
 from __future__ import annotations
 
 import banc_modeles

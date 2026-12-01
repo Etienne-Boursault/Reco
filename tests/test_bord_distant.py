@@ -1,4 +1,4 @@
-"""Tests de `tools/bord_distant.py` — la lecture distante de l'audience (tranche 2b).
+"""Tests de `tools/bord_distant.py` — la lecture distante de l'audience.
 
 Aucun appel réseau : l'ouvreur d'urllib est remplacé par un ouvreur construit
 avec un faux gestionnaire HTTPS (`FauxHttps`), qui garde chaque requête reçue.
@@ -234,7 +234,7 @@ def test_un_verrou_tenu_plus_longtemps_que_l_attente_rend_toujours_occupe(monkey
 
 
 def test_un_verrou_relache_pendant_l_attente_est_obtenu_par_le_second(monkeypatch, bord):
-    # M1 du tour 1 : l'audience et GitHub périmés ensemble lancent deux processus ; le second
+    # L'audience et GitHub périmés ensemble lancent deux processus ; le second
     # attend le premier au lieu de rendre « occupé » sans noter son essai.
     monkeypatch.setattr(bd, "_ATTENTE_VERROU", 10)
     faux = _serveur(monkeypatch, _ok())
@@ -339,7 +339,7 @@ def test_main_rafraichir(monkeypatch, bord, capsys):
     assert capsys.readouterr().out.strip() == "audience : ok"
 
 
-# ---- Tour 1, M1 : le processus détaché garde son journal ---------------------
+# ---- Le processus détaché garde son journal ---------------------
 def _popen_espion(monkeypatch) -> list[dict]:
     appels: list[dict] = []
 
@@ -398,7 +398,7 @@ def test_la_cle_n_entre_dans_aucun_journal_meme_si_l_appel_leve(monkeypatch, bor
     assert CLE not in (bord / "distant.json").read_text(encoding="utf-8")
 
 
-# ---- Tour 1, M2 : une exception imprévue est une panne, et l'essai est noté ---
+# ---- Une exception imprévue est une panne, et l'essai est noté ---
 @pytest.mark.parametrize(("exception", "nom"), [
     (ValueError(f"cle {CLE}\r"), "ValueError"),
     (UnicodeEncodeError("latin-1", "é", 0, 1, "x"), "UnicodeEncodeError"),
@@ -419,7 +419,7 @@ def test_un_json_tres_imbrique_est_une_panne(monkeypatch, bord):
     assert _cache(bord)["audience"]["detail"] == "RecursionError"
 
 
-# ---- Tour 1, F3 : une échéance pour toute la lecture -------------------------
+# ---- Une échéance pour toute la lecture -------------------------
 class _FluxLent(io.BytesIO):
     """Rend 1 octet par lecture, et chaque lecture avance l'horloge de 4 s."""
 

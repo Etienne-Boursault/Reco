@@ -1,5 +1,5 @@
 """`deploy/venus/tick.sh` note chaque passage dans `passages.jsonl` (tableau de
-bord, R2 B du 27/11/2026 et TB-1 C du 28/11/2026 ; relecture du plan R6, R22).
+bord, R2 B du 27/11/2026 et TB-1 C du 28/11/2026).
 
 Le vrai script tourne, sur une copie dont seuls le dossier de travail et le
 verrou sont déplacés vers un dossier temporaire. `docker`, `git` et `curl` sont
@@ -31,7 +31,7 @@ _SANS_ESSAI = sys.platform == "win32" or _SANS_SH or shutil.which("flock") is No
 
 _FAUX_DOCKER = """#!/bin/sh
 printf '%s\\n' "$*" >>"$FAUX_JOURNAL"
-# Ce que voit la page pendant le passage (tour 1, F8 repris).
+# Ce que voit la page pendant le passage.
 if [ -f "${RECO_BORD_DIR:-/nulle-part}/en-cours" ]; then
   cp "${RECO_BORD_DIR}/en-cours" "$FAUX_JOURNAL.en-cours"
 fi
@@ -172,7 +172,7 @@ def test_un_suivi_impossible_n_arrete_pas_la_chaine(tmp_path):
 
 @pytest.mark.skipif(_SANS_ESSAI, reason="sh ou flock absent, ou Windows")
 def test_un_passage_se_signale_en_cours_puis_efface_son_fichier(tmp_path):
-    # Tour 1, F8 repris : le tableau de bord sait qu'un passage tourne, donc ne crie pas
+    # Le tableau de bord sait qu'un passage tourne, donc ne crie pas
     # au retard pendant une longue transcription.
     script, env = _preparer(tmp_path)
     bord = tmp_path / "bord"
@@ -195,7 +195,7 @@ def test_le_rappel_part_le_dimanche_a_partir_de_20h(tmp_path, jour, heure):
     assert _lancer(script, env).returncode == 0
     appels = (tmp_path / "appels.txt").read_text(encoding="utf-8").splitlines()
     assert sum(RAPPEL in a for a in appels) == 1
-    # Revue de la PR 4, F3 : le suivi des passages note l'étape lancée.
+    # Le suivi des passages note l'étape lancée.
     [ligne] = _lignes(tmp_path / "bord" / "passages.jsonl")
     assert "rappel-dimanche" in ligne["lancees"]
 
@@ -231,7 +231,7 @@ def test_l_echec_du_rappel_est_note_et_n_arrete_pas_la_chaine(tmp_path):
     assert "message du dimanche soir en échec" in journal
 
 
-# ---- Les bandeaux de l'écran (« BV1 B », 1/12/2026, tranche B3b) -------------------------
+# ---- Les bandeaux de l'écran (« BV1 B », 1/12/2026) -------------------------
 # Une panne de la lecture des bandeaux (Docker refusé, image absente, borne dépassée) ne doit
 # jamais arrêter la chaîne : le passage la note et continue vers l'extraction, qui n'attend
 # plus ses bandeaux au-delà de 30 min (`bandeaux_v1`).
@@ -283,7 +283,7 @@ def test_une_sonde_qui_dit_non_ne_lance_pas_la_lecture(tmp_path):
 @pytest.mark.skipif(_SANS_ESSAI, reason="sh ou flock absent, ou Windows")
 @pytest.mark.parametrize("code", ["1", "2", "4", "125"])
 def test_une_sonde_en_erreur_est_notee_et_la_chaine_continue(tmp_path, code):
-    """T1-3 : `docker compose run` rend 1 quand le démon ne répond pas : ce n'est pas « rien à lire » (3)."""
+    """`docker compose run` rend 1 quand le démon ne répond pas : ce n'est pas « rien à lire » (3)."""
     appels, ligne = _passage_bandeaux(tmp_path, FAUX_CODES=f"a-lire-bandeaux={code}")
     assert ligne["echecs"] == ["a-lire-bandeaux"]
     assert _rang(appels, "lire-bandeaux") is None

@@ -1,4 +1,4 @@
-"""lire_bandeaux.py — l'étape `lire-bandeaux` : lire à l'écran les bandeaux d'un épisode (PR-BANDEAUX, tranche B2).
+"""lire_bandeaux.py — l'étape `lire-bandeaux` : lire à l'écran les bandeaux d'un épisode.
 
 Demande d'Étienne du 30/11/2026 : « les bandeaux est un excellent détecteur des oeuvres qui complète très bien
 l'extraction audio et que moi, ensuite, peux valider comme reco ou citation ». Copie de la V2 (code
@@ -9,7 +9,7 @@ Un épisode `yt-…` transcrit, pas encore extrait, dont le fichier `output/band
 « à reprendre », passe par là. L'étape écrit l'un des trois états :
 - `lu` (même sans bandeau) ; `sans` (définitif : Acast, pas de vidéo, vidéo retirée ou privée, trois échecs) ;
 - `a-reprendre` avec `essais` (échec passager : réseau, 429, ffmpeg ou Tesseract coupé), l'extraction attend. L'essai est
-  écrit avant le téléchargement : une coupure ou une exception en compte un, et le troisième donne `sans` (E1, tour 1).
+  écrit avant le téléchargement : une coupure ou une exception en compte un, et le troisième donne `sans`.
 
 - D4 : seuls les épisodes transcrits depuis l'audio de YouTube ont des bandeaux (Acast est décalé par les publicités) ;
   les autres reçoivent `sans`, pour que l'extraction ne les attende pas.
@@ -21,8 +21,7 @@ Un épisode `yt-…` transcrit, pas encore extrait, dont le fichier `output/band
   pèse 712 Ko et 5 600 secondes feraient 4 Go.
 - Le gris est celui de ffmpeg (la luminance de la vidéo), pas une luminance recalculée depuis le RVB : sur S6-E10, le
   gris recalculé ne laissait lire que 22 bandeaux sur 29 (Alien, Adolescence, Bref. 2 perdus) ; avec le gris de la
-  vidéo, S6-E11, S6-E10 et S6-E07 donnent 24, 29 et 20 bandeaux, ceux de la mesure de référence (après fusion de
-  PR-BANDEAUX, 30/11/2026).
+  vidéo, S6-E11, S6-E10 et S6-E07 donnent 24, 29 et 20 bandeaux, ceux de la mesure de référence (30/11/2026).
 - L'étape traite un épisode par appel avec `--une`, rend 0 même quand l'épisode échoue (l'échec est dans le fichier et
   au journal : le tour continue vers `extraire`) et ne rend autre chose que pour une erreur de programme. Relancer une
   lecture : effacer le fichier, puis `lire-bandeaux --guid <guid>` ; `--guid` passe outre « pas encore extrait » mais
@@ -42,12 +41,12 @@ import common
 from common import log
 
 # L'AV1 en 720p d'abord : c'est le format de la mesure de référence, et le H.264 de la même vidéo se lit moins bien
-# (après la fusion de PR-BANDEAUX, 1/12/2026 : dans l'image en service, S6-E10 rendait 25 bandeaux en AV1, 24 en H.264,
+# (le 1/12/2026 : dans l'image en service, S6-E10 rendait 25 bandeaux en AV1, 24 en H.264,
 # dont un doublon et un bout de bruit, qui perdait Birdman, The Studio et Les Visiteurs). En 720p exactement : un AV1 plus
 # petit, agrandi avant la lecture, passerait sinon avant le H.264 en 720p (revue). Le H.264, puis tout format, en repli.
 # Le SDR d'abord dans les deux premiers choix (`dynamic_range=?SDR` : un format sans `dynamic_range` passe aussi) : un
 # AV1 HDR, décodé par ffmpeg sans conversion de tons, sort pâle, et la couleur du cadre rose comme le texte en souffrent
-# (ménage de PR-BANDEAUX, revue de `v2/bandeaux-av1`). Puis tout format SDR : le tri par défaut de yt-dlp préfère le HDR
+# (ménage du 1/12/2026). Puis tout format SDR : le tri par défaut de yt-dlp préfère le HDR
 # à résolution égale, un VP9 HDR passerait sinon avant un VP9 SDR. Le dernier choix reste ouvert à tout format, HDR compris.
 FORMAT = ("bestvideo[height=720][vcodec^=av01][dynamic_range=?SDR]/bestvideo[height<=720][vcodec^=avc1][dynamic_range=?SDR]"
           "/bestvideo[height<=720][dynamic_range=?SDR]/bestvideo[height<=720]")
@@ -66,7 +65,7 @@ MAX_RAISON = 300
 # réseau) est passager.
 _DEFINITIF = re.compile(r"private video|video unavailable|video is (?:not available|unavailable|private)"
                         r"|has been removed|no longer available|account .{0,80}terminated", re.IGNORECASE)
-# M1 (tour 1) : une limite de débit dit aussi « Video unavailable » (« This content isn't available, try again later ») : passager.
+# Une limite de débit dit aussi « Video unavailable » (« This content isn't available, try again later ») : passager.
 _LIMITE = re.compile(r"try again later|rate.?limit", re.IGNORECASE)
 DELAI_RESEAU_S = 60  # `socket_timeout` de yt-dlp (E1) : un réseau muet n'attend pas la borne de l'étape
 _INACCESSIBLE = "inaccessible"  # le début de la raison d'une erreur d'accès (`OSError`) à la lecture du fichier
@@ -171,7 +170,7 @@ def _etat(source_id: str, guid: str) -> tuple[dict | None, str]:
 def _en_attente(donnees: dict | None, raison: str) -> int | None:
     """Les essais déjà faits si l'épisode attend sa lecture (0 : fichier absent, abîmé), `None` sinon.
 
-    F-5 (ménage de PR-BANDEAUX, 1/12/2026) : un fichier au JSON illisible ou hors forme se relit comme s'il était
+    Le 1/12/2026 : un fichier au JSON illisible ou hors forme se relit comme s'il était
     absent ; sinon l'épisode partait pour toujours sans bandeaux. Règle d'attente : docstring de `bandeaux_v1`, section « Les bornes » de `deploy/venus/README.md`.
     raccourci : une erreur d'accès à la lecture n'est pas relue (si l'écriture échoue aussi, l'extraction attendrait sans
     fin) ; à revoir si l'on veut qu'un droit refusé soit réparé par l'étape. Reste un JSON abîmé dont l'écriture est
@@ -191,7 +190,7 @@ def attend(source_id: str, guid: str) -> bool:
     return attente
 
 
-_DITS: set[tuple] = set()  # les états de fichier abîmé déjà signalés par `fichier_bandeaux` (F-2)
+_DITS: set[tuple] = set()  # les états de fichier abîmé déjà signalés par `fichier_bandeaux`
 
 
 def fichier_bandeaux(source_id: str, guid: str) -> dict | None:
@@ -214,8 +213,8 @@ def fichier_bandeaux(source_id: str, guid: str) -> dict | None:
 
 def bandeaux_lus(source_id: str, guid: str) -> list[dict]:
     """Les bandeaux de l'épisode quand son fichier est `lu`, sinon `[]` (absent, `sans`, `a-reprendre`, illisible
-    ou hors forme). La lecture commune de l'extraction, du lot et du banc (`texte_a_extraire`, PR-BANDEAUX, B4) et
-    des signaux de relecture (B5b)."""
+    ou hors forme). La lecture commune de l'extraction, du lot et du banc (`texte_a_extraire`) et
+    des signaux de relecture."""
     donnees = fichier_bandeaux(source_id, guid)
     return donnees["bandeaux"] if donnees and donnees["etat"] == "lu" else []
 
@@ -228,7 +227,7 @@ def texte_a_extraire(source_id: str, guid: str, transcription: str, avec_bandeau
         donnees = fichier_bandeaux(source_id, guid)  # illisible ou hors forme : `None`, avertissement déjà écrit
         if donnees and donnees["etat"] == "lu":
             lus = donnees["bandeaux"]
-        # M2 (tour 1) : la consigne reçoit la transcription seule ; F-c (tour 2) : hors `yt-`, aucun fichier n'est attendu.
+        # La consigne reçoit la transcription seule ; hors `yt-`, aucun fichier n'est attendu.
         elif donnees or (guid.startswith("yt-") and not common.bandeaux_path_for(source_id, guid).exists()):
             detail = f"{donnees['etat']} ({donnees.get('raison', '')})" if donnees else "fichier absent"
             log.info("Bandeaux de %s : extrait sans bandeaux (%s)", guid, detail)
@@ -268,9 +267,9 @@ def _sans(raison: str) -> dict[str, Any]:
 # --- L'étape -------------------------------------------------------------------------------------
 def _debut(essais: int, cause: str = "") -> dict[str, Any]:
     """Ce que le fichier dit pendant la lecture : l'essai est compté avant le téléchargement, pour qu'une coupure (borne,
-    `SIGKILL`) ou une exception en compte un (E1, tour 1 : sans cela, l'épisode bloquait l'extraction sans fin). Le troisième
-    essai commencé et jamais fini donne `sans` ; un succès ou un échec propre le remplace. Avec `cause` (F-d, ménage de
-    PR-BANDEAUX : le type et le message d'une exception imprévue), la raison la garde, l'état et le compte restant les mêmes."""
+    `SIGKILL`) ou une exception en compte un (sans cela, l'épisode bloquait l'extraction sans fin). Le troisième
+    essai commencé et jamais fini donne `sans` ; un succès ou un échec propre le remplace. Avec `cause` (le type et le message
+    d'une exception imprévue), la raison la garde, l'état et le compte restant les mêmes."""
     interrompue = f"interrompue par {cause}" if cause else None
     if essais + 1 >= bandeaux.MAX_ESSAIS:
         return _sans(f"{bandeaux.MAX_ESSAIS} essais : lecture {interrompue or 'commencée, jamais finie'}"[:MAX_RAISON])
@@ -302,7 +301,7 @@ def _contenu(episode: dict[str, Any], essais: int, telecharger: Callable[[str, P
         if essais + 1 >= bandeaux.MAX_ESSAIS:
             return _sans(f"{bandeaux.MAX_ESSAIS} échecs : {raison}")
         return {"v": 1, "etat": "a-reprendre", "essais": essais + 1, "raison": raison}
-    except Exception as exc:  # une erreur de programme : elle remonte (T14), mais le fichier garde sa cause (F-d)
+    except Exception as exc:  # une erreur de programme : elle remonte, mais le fichier garde sa cause
         cause = f"{type(exc).__name__} : {exc}" if str(exc) else type(exc).__name__
         try:
             commencer(_debut(essais, cause))

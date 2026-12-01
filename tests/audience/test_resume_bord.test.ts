@@ -96,7 +96,7 @@ describe('resumerBord : les fenêtres de 7 et 30 jours', () => {
     })) });
     expect(exact.sept).toMatchObject({ pages: compte(5), pagesTotal: 5, provenancesTotal: 2 });
 
-    // L'agrégat a déjà coupé à 12 : le total vient de lui, pas de la liste (revue globale, M4).
+    // L'agrégat a déjà coupé à 12 : le total vient de lui, pas de la liste.
     const plus = resumer({ sept: lecture(agregat({
       topPages: compte(12), pagesDistinctes: 40, provenances: compte(12), provenancesDistinctes: 15,
     })) });
@@ -192,7 +192,7 @@ describe('resumerBord : les signalements en attente (F15)', () => {
     expect(resumer({ signalements: null }).signalements).toEqual({ etat: 'inconnu', total: 0, enAttente: [] });
   });
 
-  it('n’envoie que les 5 plus récents, avec le total, pour que le site ne livre pas toute la file (revue globale, S4)', () => {
+  it('n’envoie que les 5 plus récents, avec le total, pour que le site ne livre pas toute la file', () => {
     const huit = Array.from({ length: 8 }, (_, i) =>
       signalement({ id: `rep-${i}`, submittedAt: `2026-11-1${i}T08:00:00.000Z` }));
     const r = resumer({ signalements: huit });

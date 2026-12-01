@@ -238,3 +238,36 @@ def test_les_copies_de_cote_ne_comptent_pas_dans_la_source(corpus):
                                                                  encoding="utf-8")
         (dossier / f"autre-{k}.SMALL.bak.txt").write_text("[00:00:01] mot\n", encoding="utf-8")
     assert cc.mots_courants_source(SOURCE) is None
+
+
+# ===== trouver : la citation dite dans les lignes données ====================
+# S6-E11 : « Docteur Folamour » est dit à 00:14:42, la ligne du minutage juste.
+LIGNES_FOLAMOUR = [
+    (861, cc.mots("Mais vous présentez le film Jupiter qui sort le 18 novembre au cinéma.")),
+    (882, cc.mots("Et là, on rentre dans un thriller, un huis clos un peu à la Docteur Strangelove, "
+                  "à Docteur Folamour justement,")),
+    (887, cc.mots("ce côté un peu bunker et il a des décisions à prendre.")),
+]
+CITATION_FOLAMOUR = "un huis clos un peu à la Docteur Strangelove, à Docteur Folamour justement,"
+
+
+def test_trouver_rend_la_seconde_de_la_ligne_ou_la_citation_est_dite():
+    assert cc.trouver(CITATION_FOLAMOUR, LIGNES_FOLAMOUR) == 882
+
+
+def test_trouver_ne_regarde_que_les_lignes_donnees():
+    """La citation n'est dite que dans la ligne retirée : rien dans les autres lignes."""
+    assert cc.trouver(CITATION_FOLAMOUR, [LIGNES_FOLAMOUR[0], LIGNES_FOLAMOUR[2]]) is None
+
+
+def test_trouver_suit_une_citation_sur_deux_lignes():
+    assert cc.trouver("on rentre dans un thriller un huis clos un peu à la Docteur Strangelove ce côté un peu bunker",
+                      LIGNES_FOLAMOUR) == 882
+
+
+def test_trouver_refuse_la_phrase_de_l_indication_une_citation_courte_et_l_absence_de_lignes():
+    indication = "L'écran affiche « DOCTEUR FOLAMOUR 7 » à 00:14:49. Cherche dans cet extrait l'œuvre que l'écran affiche"
+    assert cc.trouver(indication, LIGNES_FOLAMOUR) is None
+    assert cc.trouver("Docteur Folamour", LIGNES_FOLAMOUR) is None
+    assert cc.trouver(None, LIGNES_FOLAMOUR) is None
+    assert cc.trouver(CITATION_FOLAMOUR, []) is None

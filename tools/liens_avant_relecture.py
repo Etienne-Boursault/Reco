@@ -69,12 +69,13 @@ def _urls(doc: dict[str, Any]) -> list[str]:
 
 
 def _brouillons(source_id: str, guid: str) -> dict[str, tuple[Path, dict[str, Any]]]:
-    """`{id: (chemin, reco)}` des brouillons de l'épisode."""
+    """`{id: (chemin, reco)}` des brouillons de l'épisode, sans les cartes des bandeaux (`extractors == ["bandeau"]`) :
+    leur titre lu à l'écran chercherait de faux liens, Étienne les ajoute après l'avoir corrigé (1/12/2026)."""
     out = {}
     for path in sorted(common.recos_dir_for(source_id).glob("*.json")):
         doc = read_json(path)
         if (doc.get("episodeGuid") == guid and doc.get("id")
-                and doc.get("status", "draft") == "draft"):
+                and doc.get("status", "draft") == "draft" and doc.get("extractors") != ["bandeau"]):
             out[doc["id"]] = (path, doc)
     return out
 

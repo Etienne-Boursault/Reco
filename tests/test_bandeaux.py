@@ -1,4 +1,4 @@
-"""Tests de `tools/bandeaux.py` (PR-BANDEAUX, B1, 30/11/2026) : les fonctions pures des bandeaux.
+"""Tests de `tools/bandeaux.py` : les fonctions pures des bandeaux.
 
 Les attendus sont écrits en dur (F6). La fixture `lectures-s6e11.json` porte les lectures réelles de
 Tesseract sur S6-E11 (texte public lu à l'écran) : 24 bandeaux et des secondes de bruit.

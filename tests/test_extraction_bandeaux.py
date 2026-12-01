@@ -1,39 +1,33 @@
-"""Tests de l'extraction qui reçoit les bandeaux de l'écran (PR-BANDEAUX-V1, B4b) : l'interrupteur `RECO_BANDEAUX`, les
-deux lectures de `extract_recos` (synchrone et lot), la consigne posée avec elles, la version et la mesure. Adapté de
-la V2, où les bandeaux sont toujours joints : ici, interrupteur coupé, tout reste comme avant. Le client est un
-double : aucun appel réel, aucune vidéo lue.
+"""Tests de l'extraction avec des bandeaux de l'écran (décision du 1/12/2026, 14 h 38) : le modèle ne reçoit
+jamais les bandeaux. Chaque chemin réel (synchrone, lot, OpenAI) tourne avec `RECO_BANDEAUX=1` et un fichier `lu` :
+ce qu'il envoie est égal, à l'octet près, à ce qu'il envoie interrupteur coupé, et ne contient aucune ligne
+`[À L'ÉCRAN]`. Les `EMPREINTE_ENVOYE_*` de `test_consigne_extraction.py` ne prouvent que la consigne seule : elles
+ne passent ni par `_extract_for_episode` ni par `_build_batch_requests`, par où les bandeaux entraient (P-9). Le
+client est un double : aucun appel réel, aucune vidéo lue.
 
-Mutations vues rouges (F6) : `texte_remis` qui ignore l'interrupteur ; le paragraphe posé sans ligne `[À L'ÉCRAN]` ;
-la version figée à v1 ; la lecture du lot qui relit la transcription sans passer par `bandeaux_v1` ; `mesurer_episode`
-qui mesure le texte augmenté ; `screen_banner_lines` mesuré interrupteur coupé ; la ligne « sans (raison) » retirée.
+Mutations vues rouges (F6) : `lire_bandeaux.texte_a_extraire` remis dans `_extract_for_episode`, puis dans
+`_build_batch_requests` ; la garde de `_build_existing_index` (carte de bandeau) retirée.
 """
 from __future__ import annotations
 
 import json
-import logging
 from types import SimpleNamespace
 
 import pytest
 
 import bandeaux_v1
 import common
-import consigne_extraction as ce
 import extract_recos as er
 import extraction_mesures
-import lire_bandeaux
 import telemetry
 from test_telemetry_extraction import ClientLot, _lignes, _mesures
 
 SOURCE = "demo-source"
 MODELE = "claude-opus-5-5"
 TRANSCRIPTION = "[00:00:10] dix\n[00:00:20] vingt\n[00:00:30] trente\n"
-LIGNE = "[00:00:15] [À L'ÉCRAN] Fiascorama — DISPONIBLE SUR TV"
-AVEC_BANDEAU = "[00:00:10] dix\n" + LIGNE + "\n[00:00:20] vingt\n[00:00:30] trente\n"
 BANDEAU = {"debut": 15, "fin": 18, "titre": "Fiascorama", "acces": "DISPONIBLE SUR TV"}
 LU = {"v": 1, "etat": "lu", "bandeaux": [BANDEAU]}
-SANS = {"v": 1, "etat": "sans", "raison": "minutages d'Acast"}
-A_REPRENDRE = {"v": 1, "etat": "a-reprendre", "essais": 1, "raison": "réseau"}
-V1, V2 = "recos-extraction-v1", "recos-extraction-v2"
+MARQUE = "[À L'ÉCRAN]"
 
 
 @pytest.fixture
@@ -60,19 +54,18 @@ def depot(tmp_path, monkeypatch):
     return chemins
 
 
-@pytest.fixture
-def interrupteur_mis(monkeypatch):
-    monkeypatch.setenv(bandeaux_v1.VARIABLE, "1")
-
-
 def _poser(guid, donnees):
     chemin = common.bandeaux_path_for(SOURCE, guid)
     chemin.parent.mkdir(parents=True, exist_ok=True)
     chemin.write_text(donnees if isinstance(donnees, str) else json.dumps(donnees), encoding="utf-8")
 
 
+def _corps():
+    return json.dumps({"recos": [{"title": "Alien", "type": "film", "quote": "q", "timestamp": "00:00:10"}]})
+
+
 class Client:
-    """Garde les messages de chaque appel ; répond une reco."""
+    """Anthropic : garde les messages de chaque appel ; répond une reco."""
 
     def __init__(self):
         self.appels = []
@@ -81,18 +74,40 @@ class Client:
 
     def _creer(self, **params):
         self.appels.append(params)
-        corps = json.dumps({"recos": [{"title": "Alien", "type": "film", "quote": "q", "timestamp": "00:00:10"}]})
         return SimpleNamespace(
-            id="msg_1", content=[SimpleNamespace(type="text", text=corps)],
+            id="msg_1", content=[SimpleNamespace(type="text", text=_corps())],
             usage=SimpleNamespace(input_tokens=100, output_tokens=10,
                                   cache_read_input_tokens=0, cache_creation_input_tokens=0))
 
-    def textes(self):
-        return [a["messages"][0]["content"] for a in self.appels]
+
+class ClientOpenAI:
+    """OpenAI : garde les messages de chaque appel ; répond une reco."""
+
+    def __init__(self):
+        self.appels = []
+        self.chat = SimpleNamespace(completions=SimpleNamespace(create=self._creer))
+
+    def _creer(self, **params):
+        self.appels.append(params)
+        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=_corps()))], usage=None)
 
 
-def _extraire(chemin, client):
-    return er.extract_for_episode(SOURCE, chemin, client, False, model=MODELE)
+def _synchrone(depot):
+    client = Client()
+    er.extract_for_episode(SOURCE, depot["yt-1"], client, False, model=MODELE)
+    return [a["messages"][0]["content"] for a in client.appels]
+
+
+def _openai(depot):
+    client = ClientOpenAI()
+    er.extract_for_episode(SOURCE, depot["yt-1"], client, False, model="gpt-4o-mini", provider="openai")
+    return [a["messages"][1]["content"] for a in client.appels]
+
+
+def _lot(depot):
+    client = ClientLot()
+    er.extract_all_batch(SOURCE, [depot["yt-1"], depot["yt-2"]], client, MODELE, poll_seconds=0)
+    return [r["params"]["messages"][0]["content"] for r in client.soumises]
 
 
 def _morceau(contenu):
@@ -100,183 +115,72 @@ def _morceau(contenu):
     return contenu.split("--- TRANSCRIPTION (extrait) ---\n", 1)[1].split("--- FIN DE L'EXTRAIT ---", 1)[0].removesuffix("\n")
 
 
+@pytest.mark.parametrize("chemin, attendus", [(_synchrone, 1), (_openai, 1), (_lot, 2)], ids=["synchrone", "openai", "lot"])
+def test_les_bandeaux_n_atteignent_jamais_le_modele_par_aucun_chemin(depot, monkeypatch, chemin, attendus):
+    """P-9 : le contenu envoyé avec `RECO_BANDEAUX=1` et un fichier `lu` est égal à celui du même chemin interrupteur
+    coupé, et ne porte aucune ligne `[À L'ÉCRAN]`."""
+    _poser("yt-1", LU)
+    _poser("yt-2", LU)
+    coupe = chemin(depot)
+    monkeypatch.setenv(bandeaux_v1.VARIABLE, "1")
+    mis = chemin(depot)
+
+    assert len(mis) == attendus and mis == coupe
+    assert all(MARQUE not in c and _morceau(c) == TRANSCRIPTION for c in mis)
+
+
+def test_la_reextraction_ne_verse_pas_une_reco_de_l_audio_dans_une_carte_de_bandeau(depot):
+    """Une carte de bandeau écartée, puis une ré-extraction qui trouve son titre : une carte de l'audio neuve en
+    brouillon, et la carte du bandeau identique à l'octet près."""
+    carte = common.recos_dir_for(SOURCE) / "0001.json"
+    carte.parent.mkdir(parents=True)
+    carte.write_text(json.dumps({"id": "ds-0001", "episodeGuid": "yt-1", "title": "Alien", "status": "discarded",
+                                 "timestamp": "00:00:12", "extractors": ["bandeau"]}), encoding="utf-8")
+    avant = carte.read_bytes()
+
+    er.extract_for_episode(SOURCE, depot["yt-1"], Client(), False, model=MODELE)
+
+    assert carte.read_bytes() == avant
+    (neuve,) = (p for p in carte.parent.glob("*.json") if p != carte)
+    donnees = json.loads(neuve.read_text(encoding="utf-8"))
+    assert (donnees["title"], donnees["status"], donnees["extractors"]) == ("Alien", "draft", ["anthropic"])
+
+
 def _etapes(metrics_db):
     return {e["episode_guid"]: e for e in _lignes(metrics_db, "SELECT * FROM stage_attempts")}
 
 
-# ===== la règle commune : `bandeaux_v1.texte_remis` ==========================
-def test_interrupteur_coupe_la_transcription_reste_exacte_meme_avec_un_fichier_lu(depot):
+def test_la_telemetrie_note_la_v1_et_aucune_ligne_de_bandeau_meme_interrupteur_mis(depot, monkeypatch, metrics_db):
     _poser("yt-1", LU)
-    assert bandeaux_v1.texte_remis(SOURCE, "yt-1") == (TRANSCRIPTION, TRANSCRIPTION, None)
-
-
-def test_interrupteur_mis_et_fichier_lu_joint_les_bandeaux_a_leur_place(depot, interrupteur_mis):
-    _poser("yt-1", LU)
-    assert bandeaux_v1.texte_remis(SOURCE, "yt-1") == (TRANSCRIPTION, AVEC_BANDEAU, 1)
-
-
-def test_sans_transcription_rien_n_est_rendu(depot, interrupteur_mis):
-    common.transcript_path_for(SOURCE, "yt-1").unlink()
-    assert bandeaux_v1.texte_remis(SOURCE, "yt-1") is None
-
-
-@pytest.mark.parametrize("fichier, dit", [
-    (None, "fichier absent"),
-    (SANS, "sans (minutages d'Acast)"),
-    (A_REPRENDRE, "a-reprendre (réseau)"),
-])
-def test_interrupteur_mis_un_fichier_pas_lu_n_ajoute_rien_et_le_journal_le_dit(depot, interrupteur_mis, caplog, fichier, dit):
-    """La ligne « sans (raison) » du journal d'extraction : écrite ici, pas par `attend`."""
-    if fichier is not None:
-        _poser("yt-1", fichier)
-    with caplog.at_level(logging.INFO):
-        assert bandeaux_v1.texte_remis(SOURCE, "yt-1") == (TRANSCRIPTION, TRANSCRIPTION, 0)
-    messages = [r.getMessage() for r in caplog.records]
-    assert any("yt-1" in m and "extrait sans bandeaux" in m and dit in m for m in messages), messages
-
-
-def test_interrupteur_coupe_rien_n_est_dit_au_journal(depot, caplog):
-    _poser("yt-1", SANS)
-    with caplog.at_level(logging.INFO):
-        bandeaux_v1.texte_remis(SOURCE, "yt-1")
-    assert [r for r in caplog.records if "yt-1" in r.getMessage()] == []
-
-
-# ===== l'extraction synchrone ================================================
-def test_interrupteur_coupe_le_modele_recoit_la_consigne_d_aujourd_hui(depot):
-    _poser("yt-1", LU)
-    client = Client()
-    _extraire(depot["yt-1"], client)
-    (contenu,) = client.textes()
-    assert _morceau(contenu) == TRANSCRIPTION
-    assert ce.PARAGRAPHE_BANDEAUX not in contenu and "[À L'ÉCRAN]" not in contenu
-
-
-def test_interrupteur_mis_le_modele_recoit_le_bandeau_et_son_paragraphe(depot, interrupteur_mis):
-    _poser("yt-1", LU)
-    client = Client()
-    _extraire(depot["yt-1"], client)
-    (contenu,) = client.textes()
-    assert _morceau(contenu) == AVEC_BANDEAU
-    assert ce.PARAGRAPHE_BANDEAUX in contenu
-    assert contenu.index("FORME OFFICIELLE correcte") < contenu.index(ce.PARAGRAPHE_BANDEAUX) < contenu.index("FORMAT du podcast")
-
-
-@pytest.mark.parametrize("fichier", [None, SANS, A_REPRENDRE])
-def test_interrupteur_mis_sans_bandeau_lu_la_consigne_est_celle_d_aujourd_hui(depot, interrupteur_mis, fichier):
-    if fichier is not None:
-        _poser("yt-1", fichier)
-    client = Client()
-    _extraire(depot["yt-1"], client)
-    (contenu,) = client.textes()
-    assert _morceau(contenu) == TRANSCRIPTION and ce.PARAGRAPHE_BANDEAUX not in contenu
-
-
-def test_un_fichier_hors_forme_extrait_sans_bandeaux_et_le_dit(depot, interrupteur_mis, caplog):
-    _poser("yt-1", {"v": 1, "etat": "lu", "bandeaux": "oups"})
-    client = Client()
-    with caplog.at_level(logging.WARNING):
-        _extraire(depot["yt-1"], client)
-    assert _morceau(client.textes()[0]) == TRANSCRIPTION
-    assert any("yt-1" in r.getMessage() and "hors forme" in r.getMessage() for r in caplog.records)
-
-
-# ===== le lot ================================================================
-def _lot(depot):
-    return er._build_batch_requests(SOURCE, [depot["yt-1"], depot["yt-2"]], "Démo", "A", MODELE)
-
-
-def test_le_lot_recoit_aussi_le_bandeau_et_son_paragraphe(depot, interrupteur_mis):
-    _poser("yt-1", LU)
-    requetes, _, guids = _lot(depot)
-    assert guids == ["yt-1", "yt-2"]
-    contenus = [r["params"]["messages"][0]["content"] for r in requetes]
-    assert [_morceau(c) for c in contenus] == [AVEC_BANDEAU, TRANSCRIPTION]
-    assert ce.PARAGRAPHE_BANDEAUX in contenus[0] and ce.PARAGRAPHE_BANDEAUX not in contenus[1]
-
-
-def test_le_lot_interrupteur_coupe_est_celui_d_aujourd_hui(depot):
-    _poser("yt-1", LU)
-    requetes, _, _ = _lot(depot)
-    contenus = [r["params"]["messages"][0]["content"] for r in requetes]
-    assert [_morceau(c) for c in contenus] == [TRANSCRIPTION, TRANSCRIPTION]
-    assert all(ce.PARAGRAPHE_BANDEAUX not in c for c in contenus)
-
-
-def test_le_lot_note_les_lignes_jointes_de_chaque_episode_dans_sa_meta(depot, interrupteur_mis):
-    _poser("yt-1", LU)
-    meta: dict = {}
-    er._build_batch_requests(SOURCE, [depot["yt-1"], depot["yt-2"]], "Démo", "A", MODELE, meta=meta)
-    assert {m["guid"]: m["bandeaux"] for m in meta.values()} == {"yt-1": 1, "yt-2": 0}
-
-
-# ===== la mesure =============================================================
-def test_interrupteur_mis_la_version_et_la_mesure_suivent_les_bandeaux_joints(depot, interrupteur_mis, metrics_db):
-    _poser("yt-1", LU)
-    _poser("yt-2", SANS)
+    _poser("yt-2", LU)
+    monkeypatch.setenv(bandeaux_v1.VARIABLE, "1")
     with telemetry.workflow_run(SOURCE, trigger="cli", command="t"):
-        _extraire(depot["yt-1"], Client())
-        _extraire(depot["yt-2"], Client())
+        er.extract_for_episode(SOURCE, depot["yt-1"], Client(), False, model=MODELE)
+        er.extract_all_batch(SOURCE, [depot["yt-2"]], ClientLot(), MODELE, poll_seconds=0)
+
     etapes = _etapes(metrics_db)
-    assert (etapes["yt-1"]["prompt_version"], etapes["yt-2"]["prompt_version"]) == (V2, V1)
-    assert etapes["yt-1"]["prompt_sha256"] == extraction_mesures.empreinte_prompt(True)
-    assert etapes["yt-2"]["prompt_sha256"] == extraction_mesures.empreinte_prompt()
-    assert etapes["yt-1"]["config_fingerprint"] != etapes["yt-2"]["config_fingerprint"]
-    mesures = {g: _mesures(e) for g, e in etapes.items()}
-    # Même transcription : mêmes longueur et empreinte, avec ou sans bandeau ; le bandeau est compté à part.
-    assert mesures["yt-1"]["transcript_chars"] == mesures["yt-2"]["transcript_chars"] == len(TRANSCRIPTION)
-    assert etapes["yt-1"]["transcript_id_or_hash"] == etapes["yt-2"]["transcript_id_or_hash"]
-    assert (mesures["yt-1"]["screen_banner_lines"], mesures["yt-2"]["screen_banner_lines"]) == (1, 0)
-
-
-def test_interrupteur_coupe_rien_ne_change_dans_la_mesure(depot, metrics_db):
-    _poser("yt-1", LU)
-    with telemetry.workflow_run(SOURCE, trigger="cli", command="t"):
-        _extraire(depot["yt-1"], Client())
-    etape = _etapes(metrics_db)["yt-1"]
-    assert (etape["prompt_version"], etape["prompt_sha256"]) == (V1, extraction_mesures.empreinte_prompt())
-    assert "screen_banner_lines" not in _mesures(etape)
-    assert _mesures(etape)["transcript_chars"] == len(TRANSCRIPTION)
-
-
-def test_le_lot_note_la_version_et_les_lignes_jointes_de_chaque_episode(depot, interrupteur_mis, metrics_db):
-    _poser("yt-1", LU)
-    with telemetry.workflow_run(SOURCE, trigger="cli", command="t"):
-        er.extract_all_batch(SOURCE, [depot["yt-1"], depot["yt-2"]], ClientLot(), MODELE, poll_seconds=0)
-    etapes = _etapes(metrics_db)
-    assert (etapes["yt-1"]["prompt_version"], etapes["yt-2"]["prompt_version"]) == (V2, V1)
-    assert (_mesures(etapes["yt-1"])["screen_banner_lines"], _mesures(etapes["yt-2"])["screen_banner_lines"]) == (1, 0)
-
-
-def test_le_lot_interrupteur_coupe_ne_mesure_aucune_ligne(depot, metrics_db):
-    _poser("yt-1", LU)
-    with telemetry.workflow_run(SOURCE, trigger="cli", command="t"):
-        er.extract_all_batch(SOURCE, [depot["yt-1"], depot["yt-2"]], ClientLot(), MODELE, poll_seconds=0)
-    for etape in _etapes(metrics_db).values():
-        assert etape["prompt_version"] == V1 and "screen_banner_lines" not in _mesures(etape)
-
-
-def test_la_fonction_commune_sait_ne_pas_joindre_les_bandeaux_meme_avec_un_fichier_lu(depot):
-    """`avec_bandeaux=False` : le choix du banc (`--bandeaux non`), qui ne passe pas par l'interrupteur."""
-    _poser("yt-1", LU)
-    assert lire_bandeaux.texte_a_extraire(SOURCE, "yt-1", TRANSCRIPTION, avec_bandeaux=False) == (TRANSCRIPTION, 0)
+    assert set(etapes) == {"yt-1", "yt-2"}
+    for etape in etapes.values():
+        assert (etape["prompt_version"], etape["prompt_sha256"]) == (
+            "recos-extraction-v1", extraction_mesures.empreinte_prompt())
+        assert "screen_banner_lines" not in _mesures(etape)
+    assert _mesures(etapes["yt-1"])["transcript_chars"] == len(TRANSCRIPTION)  # le chemin synchrone mesure le texte
 
 
 @pytest.mark.parametrize("mis", [False, True], ids=["coupe", "mis"])
 def test_t1_6_une_transcription_illisible_laisse_sa_tentative_en_echec_comme_avant(depot, monkeypatch, metrics_db, mis):
-    """La lecture de la transcription reste dans l'étape de télémétrie : son erreur y laisse sa trace (T1-6)."""
+    """La lecture de la transcription reste dans l'étape de télémétrie : son erreur y laisse sa trace."""
     if mis:
         monkeypatch.setenv(bandeaux_v1.VARIABLE, "1")
         _poser("yt-1", LU)
     common.transcript_path_for(SOURCE, "yt-1").write_bytes("[00:00:10] café".encode("latin-1") + bytes([10]))
     with telemetry.workflow_run(SOURCE, trigger="cli", command="t"), pytest.raises(UnicodeDecodeError):
-        _extraire(depot["yt-1"], Client())
+        er.extract_for_episode(SOURCE, depot["yt-1"], Client(), False, model=MODELE)
     assert [e["status"] for e in _etapes(metrics_db).values()] == ["failed"]
 
 
-def test_joints_dit_oui_comme_texte_remis_sans_lire_la_transcription(depot, interrupteur_mis):
-    _poser("yt-1", LU)
-    assert bandeaux_v1.joints(SOURCE, "yt-1") and bandeaux_v1.joints(SOURCE, "yt-1", env={}) is False
-    assert not bandeaux_v1.joints(SOURCE, "yt-2")  # fichier absent
+def test_sans_transcription_le_lot_ignore_l_episode(depot):
     common.transcript_path_for(SOURCE, "yt-1").unlink()
-    assert not bandeaux_v1.joints(SOURCE, "yt-1") and bandeaux_v1.texte_remis(SOURCE, "yt-1") is None
+    client = ClientLot()
+    assert er.extract_all_batch(SOURCE, [depot["yt-1"]], client, MODELE, poll_seconds=0) == 0
+    assert client.soumises == []

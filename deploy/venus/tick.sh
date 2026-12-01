@@ -9,6 +9,13 @@
 # validation tient tant qu'elle tourne (tools/review_lock.py). On n'arrête donc
 # `reco-review` que le temps de ces étapes — une à deux minutes — et seulement
 # si `a-extraire` ou `a-finaliser` répond qu'il y a du travail.
+#
+# Avec RECO_BANDEAUX=1 dans le .env (coupé, rien de ce qui suit n'a lieu) : les bandeaux de l'écran sont lus
+# (étape lire-bandeaux, sans verrou) ; la fusion par plages range chaque bandeau face aux cartes de l'audio ;
+# les bandeaux sans carte sont réécoutés dans l'audio, ce qui ajoute à l'extraction, sous le verrou, quelques
+# appels du modèle de 10 à 30 s chacun (la page de validation reste arrêtée jusqu'à 2 min de plus). Le modèle de
+# l'extraction complète ne reçoit jamais les bandeaux (décision du 1/12/2026 : l'audio et l'écran vont en parallèle,
+# et un bandeau sans carte n'en reçoit une que si l'audio dit l'œuvre).
 set -u
 cd /home/etienne/docker/reco || exit 1
 mkdir -p logs
@@ -48,7 +55,7 @@ outil() {
 
 horodater "passage"
 # Le passage tourne : le tableau de bord le sait par ce fichier, que `noter_passage`
-# efface à la fin (tour 1, F8 repris : sans lui, une longue transcription faisait crier
+# efface à la fin (sans lui, une longue transcription faisait crier
 # au retard). Resté après un échec de la note, il passe pour un passage bloqué.
 { mkdir -p "${BORD}" && printf '%s\n' "${DEBUT}" >"${BORD}/en-cours"; } \
   || horodater "suivi du passage en cours impossible" || true

@@ -6,13 +6,11 @@ L'appel synchrone et le lot (`extract_recos._request_params`), l'adaptateur Open
 (`eval_local_llm`) et l'empreinte de télémétrie (`extraction_mesures.empreinte_prompt`) passent
 tous par ce module : une règle ajoutée ici atteint les quatre, et l'empreinte la voit.
 
-Déplacée de `extract_recos.py` (à son plafond de lignes) à l'identique, le 1/12/2026 (décision « BV1 B », PR-BANDEAUX-V1,
-B4a) : mêmes octets, même empreinte, même version (`tests/test_consigne_extraction.py`).
+Déplacée de `extract_recos.py` (à son plafond de lignes) à l'identique, le 1/12/2026 (décision « BV1 B ») : mêmes octets, même empreinte, même version (`tests/test_consigne_extraction.py`).
 
-Les bandeaux (B4b, demande d'Étienne du 1/12/2026 : « j'ai toujours vu les bandeaux comme un complément pas comme un
-remplacement ») : le paragraphe des bandeaux de la V2 est posé seulement pour un extrait qui porte des lignes
-`[À L'ÉCRAN]`, donc seulement `RECO_BANDEAUX=1` et un fichier `lu`. La règle « version » de la V2 n'est pas portée
-(une mesure ne juge qu'un changement). `version(True)` : `recos-extraction-v2`.
+Le modèle ne reçoit jamais les bandeaux de l'écran (1/12/2026, « au lieu d'être en séquentielle, elles sont en
+parallèle et se complètent ») : la mesure au banc de la consigne qui les joignait perdait 5 recos validées. La consigne
+reste celle d'avant, à l'octet près, quels que soient `RECO_BANDEAUX` et le fichier de bandeaux.
 """
 
 from __future__ import annotations
@@ -87,38 +85,27 @@ Réponds avec un objet JSON de la forme : {{"recos": [ ... ]}} et RIEN d'autre.
 """
 
 
-MARQUE_BANDEAU = "[À L'ÉCRAN]"
-
-# Les six lignes de la V2, mot pour mot (`tests/test_consigne_extraction.py` en garde l'empreinte, la même des deux côtés).
-PARAGRAPHE_BANDEAUX = (
-    "Une ligne « [À L'ÉCRAN] » n'est pas dite : c'est un bandeau que la production a affiché à l'écran ;\n"
-    "il donne en général l'orthographe du titre et du créateur, et chaque œuvre d'un bandeau donne une\n"
-    "carte, attribuée à l'intervenant qui en parle à ce moment-là. Les bandeaux complètent la transcription\n"
-    "sans la remplacer : beaucoup d'œuvres n'en ont pas, et une œuvre recommandée à l'oral sans bandeau donne\n"
-    "une carte, exactement comme si aucun bandeau n'était affiché. La citation (« quote ») est toujours une\n"
-    "phrase dite, jamais une ligne « [À L'ÉCRAN] »."
+# La première ligne de l'extrait d'une réécoute (1/12/2026, 15 h 48 et 15 h 50 : l'œuvre d'un bandeau est dite à l'audio,
+# parfois sous son titre anglais ou sous un titre faux). Hors des gabarits : la consigne v1 et ses empreintes ne changent
+# pas. À remplir par `.format(titre=…, heure="hh:mm:ss")`.
+INDICATION_REECOUTE = (
+    "[Indication, pas dans l'audio] L'écran affiche « {titre} » à {heure}. Cherche dans cet extrait l'œuvre que "
+    "l'écran affiche, même si elle n'est que citée ou comparée ; elle peut être dite par son titre anglais ou par "
+    "un titre approximatif. Donne son titre exact, en français s'il existe. La citation est la phrase où l'œuvre est "
+    "nommée. Ajoute le champ « dit » : les mots exacts, copiés de la citation, par lesquels l'œuvre y est nommée (son "
+    "titre anglais, ou un titre inexact)."
 )
 
 
-def gabarit(avec_bandeaux: bool = False) -> str:
-    """Le gabarit utilisateur ; avec les bandeaux, le paragraphe vient avant « FORMAT du podcast », comme dans la V2."""
-    if not avec_bandeaux:
-        return USER_TEMPLATE
-    return USER_TEMPLATE.replace("FORMAT du podcast", PARAGRAPHE_BANDEAUX + "\n\nFORMAT du podcast", 1)
-
-
 def consigne(podcast_title: str, hosts: str, chunk: str, types: Iterable[str]) -> tuple[str, str]:
-    """(message système, message utilisateur) d'un chunk ; `types` : les types admis.
-
-    Le paragraphe des bandeaux n'est posé que si l'extrait porte une ligne `[À L'ÉCRAN]` : sans bandeaux joints
-    (interrupteur coupé, fichier `sans`), la consigne est celle d'avant, à l'octet près."""
-    user = gabarit(MARQUE_BANDEAU in chunk).format(
+    """(message système, message utilisateur) d'un chunk ; `types` : les types admis."""
+    user = USER_TEMPLATE.format(
         podcast_title=podcast_title, hosts=hosts,
         types=", ".join(sorted(types)), chunk=chunk,
     )
     return SYSTEM_PROMPT, user
 
 
-def version(avec_bandeaux: bool = False) -> str:
-    """Version de la consigne, notée par la télémétrie : v2 pour un épisode dont des bandeaux sont joints."""
-    return "recos-extraction-v2" if avec_bandeaux else "recos-extraction-v1"
+def version() -> str:
+    """Version de la consigne, notée par la télémétrie."""
+    return "recos-extraction-v1"

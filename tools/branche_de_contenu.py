@@ -78,8 +78,8 @@ def publier_branche(racine: Path, base: str, ecrire: Callable[[Path], object], m
     Rend `None` s'il n'y a rien à commiter. Lève `ErreurGit` si une commande git échoue
     ou si la branche distante ne porte pas le commit ; l'exception de `ecrire` remonte
     telle quelle. Une fois la poussée faite, une vérification impossible ou une PR qui
-    n'ouvre pas ne perdent pas la branche : le résultat porte un avertissement (PR #227,
-    tour 1). Dans tous les cas le dossier temporaire a disparu.
+    n'ouvre pas ne perdent pas la branche : le résultat porte un avertissement (PR #227).
+    Dans tous les cas le dossier temporaire a disparu.
     """
     racine = Path(racine)
     parent = Path(tempfile.mkdtemp(prefix="reco-contenu-"))

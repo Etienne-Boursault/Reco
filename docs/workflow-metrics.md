@@ -119,10 +119,25 @@ dimanche) pour presque rien. Un run n'est écrit qu'à sa première étape, ou s
 | `fetch` | `run_pipeline` | durée de la collecte RSS |
 | `transcribe` | `transcribe.transcribe_episode` | voir ci-dessous |
 | `extract` | `extract_recos.extract_for_episode`, lot, banc d'essai | voir ci-dessous |
+| `banner_relisten` | chaîne, après le calage des citations ; `mesure_bandeaux.py --reecouter` | un appel du modèle par fenêtre de bandeau sans carte : voir ci-dessous |
 | `quote_relisten` | chaîne, après l'extraction | réécoute ciblée des citations (Whisper) : durée |
 | `quote_align` | chaîne, après l'extraction | calage des citations sur la transcription : durée |
 | `finalize` | chaîne, par épisode | liens, œuvres, mentions : durée, échec si refusée |
 | `link_search`, `publish`, `comment` | chaîne, d'un bloc | durée ; pas de découpe par épisode |
+
+### Réécoute des bandeaux
+
+Décision du 1/12/2026 : l'audio et l'écran sont lus en parallèle, et un bandeau sans carte est réécouté dans l'audio,
+jamais transformé en carte d'après son texte. Chaque appel du modèle qui relit l'audio autour d'un bandeau est une
+étape `banner_relisten`, avec le fournisseur et le modèle de l'appel (le secours, s'il a répondu à la place du modèle
+configuré) et une ligne de `llm_calls`. Un groupe qui ne déclenche aucun appel (la promo de l'émission, une
+transcription absente) n'écrit rien. Le coût de chaque étape réussie compte dans le coût d'un épisode
+(`observed.costKnown` et les jetons de l'export), avec celui de l'`extract`, quelle que soit l'intention que la
+télémétrie lui donne d'elle-même (`standard_first_pass` pour le premier appel de l'épisode, `unknown` pour les suivants,
+`retry` pour le secours après un modèle introuvable) ; un appel en échec, qui n'est pas facturé, n'en fait pas partie. Elles
+ne comptent pas dans `uniqueCandidates`, qui reste celui de l'extraction. L'empreinte de la consigne de l'étape inclut le
+texte de l'indication, hors des gabarits de l'extraction. Dans
+`mesure_bandeaux.py --reecouter`, ces étapes sont dans un passage `experiment` : elles vont au surcoût, jamais au nominal.
 
 ### Transcription
 
@@ -158,19 +173,15 @@ fournisseur**. Un coût d'exploitation se déduira plus tard d'un profil matéri
 Une tentative `extract` par épisode. Configuration et empreinte : fournisseur,
 modèle, transport (`sync` | `batch`), `max_tokens` effectif, effort, chunks
 (`24 000` caractères, recouvrement `500`), `prompt_version`
-(`recos-extraction-v1`, ou `-v2` pour un épisode dont l'extrait porte des lignes `[À L'ÉCRAN]`), `prompt_sha256` — empreinte des **gabarits** système et
+(`recos-extraction-v1`), `prompt_sha256` — empreinte des **gabarits** système et
 consigne, jamais du prompt rempli —, `recipe_version`
 (`cultural-recommendations-v1`). La température n'est pas fixée : `null`.
 
-**Les bandeaux de l'écran** (« BV1 B », 1/12/2026) : `prompt_version` passe à `recos-extraction-v2`, et
-`prompt_sha256` à l'empreinte du gabarit qui porte le paragraphe des bandeaux, seulement pour un épisode dont un
-fichier de bandeaux `lu` est joint (interrupteur `RECO_BANDEAUX=1`, ou `banc_modeles.py --bandeaux oui`) ; sans
-cela, la version, l'empreinte et la consigne restent celles d'avant, à l'octet près. La mesure `screen_banner_lines`
-(unité `count`) compte les lignes `[À L'ÉCRAN]` jointes ; elle n'est notée que quand les bandeaux sont lus
-(`null` n'est pas `0` : interrupteur coupé, aucune mesure). `transcript_chars` et `transcript_id_or_hash` restent
-ceux de la transcription seule, bandeaux non compris ; `chunk_count` compte les morceaux réellement envoyés au
-modèle, lignes de bandeaux comprises (une transcription juste sous la limite d'un morceau peut en gagner un). Pour
-un lot, chaque épisode ouvre sa tentative avec sa propre version.
+**Les bandeaux de l'écran** (1/12/2026) : la consigne a eu une version `recos-extraction-v2` (un paragraphe sur
+les lignes `[À L'ÉCRAN]` et la mesure `screen_banner_lines`), le temps de la PR #249. Elle est retirée : le modèle ne
+reçoit jamais les bandeaux, qui complètent l'audio au lieu de passer par lui. Seule existe la v1, à l'octet près, quels
+que soient `RECO_BANDEAUX` et le fichier de bandeaux. Une tentative `recos-extraction-v2` ou une mesure
+`screen_banner_lines` dans la base date donc des seuls passages du banc du 1/12.
 
 Un appel fournisseur réel = une ligne de `llm_calls`, écrite par l'adaptateur
 (`_AnthropicExtractor`, `_OpenAIExtractor`) qui continue de rendre ses recos :

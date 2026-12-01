@@ -41,7 +41,7 @@ def test_guids_recents_sans_etat_de_chaine():
     assert br.guids_recents({}) == []
 
 
-# ---- La fenêtre de publication, plus large que les cases (revue globale, E1) ----
+# ---- La fenêtre de publication, plus large que les cases ----
 PUBLIES = {"published": [f"yt-{i:02d}" for i in range(12)]}
 
 

@@ -1,7 +1,6 @@
 """bord_reseaux.py — les cases des réseaux du tableau de bord, cochées à la main.
 
-Décision : tableau de bord, R2 B du 27/11/2026 et TB-1 C du 28/11/2026 (plan
-`pr-tableau-de-bord.md`, § 4, relecture R3).
+Décision : tableau de bord, R2 B du 27/11/2026 et TB-1 C du 28/11/2026.
 
 Six cases par épisode (Instagram, Threads, Spotify, Deezer, SensCritique,
 commentaire YouTube), gardées dans `<RECO_BORD_DIR>/reseaux.json` (par défaut
@@ -17,7 +16,7 @@ se lit sur la branche `origin/contenu/<slug>` (`git show`), ou manque.
 Un fichier de cases illisible n'est jamais réécrit (F22) : `lire` et `cocher`
 lèvent `EtatIllisible`, la page le signale et la case est refusée.
 
-LA FENÊTRE DE PUBLICATION (revue globale du tableau de bord, E1, 28/11/2026)
+LA FENÊTRE DE PUBLICATION
 ----------------------------------------------------------------------------
 Les cases restent sur les 3 derniers, mais « fusionner la PR » regarde les `N_PUBLICATION` (10)
 derniers publiés : venus pousse `contenu/<slug>` sans ouvrir de PR, et un épisode non fusionné
@@ -43,7 +42,7 @@ LIBELLES = {"instagram": "Instagram", "threads": "Threads", "spotify": "Spotify"
             "deezer": "Deezer", "senscritique": "SensCritique",
             "youtube": "Commentaire YouTube"}
 N_RECENTS = 3
-#: Les derniers publiés dont la PR est vérifiée (revue globale, E1) ; les cases n'en prennent que 3.
+#: Les derniers publiés dont la PR est vérifiée ; les cases n'en prennent que 3.
 N_PUBLICATION = 10
 # Le serveur de relecture n'a qu'un fil : un git bloqué ne doit pas le figer.
 _DELAI_GIT = 5

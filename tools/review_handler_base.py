@@ -65,7 +65,7 @@ def _host_name(netloc: str | None) -> str | None:
 def _extra_hosts() -> set[str]:
     """L'hôte de RECO_REVIEW_URL et les noms de RECO_REVIEW_HOTES (virgules),
     relus à chaque requête. Lus seulement en mode réseau local (`ALLOW_LAN`) :
-    en mode local strict, `_host_allowed` ne les consulte pas (tour 1, F6)."""
+    en mode local strict, `_host_allowed` ne les consulte pas."""
     raw = re.split(r"[,\s]+", os.environ.get("RECO_REVIEW_HOTES", ""))
     url = os.environ.get("RECO_REVIEW_URL", "")
     try:
@@ -76,8 +76,8 @@ def _extra_hosts() -> set[str]:
 
 
 def _host_allowed(host: str | None) -> bool:
-    """Garde des noms d'hôte (tableau de bord, 28/11/2026, relecture du plan
-    R16 ; faille du rebinding DNS).
+    """Garde des noms d'hôte (tableau de bord, 28/11/2026 ;
+    faille du rebinding DNS).
 
     Une page piégée qui fait pointer SON nom de domaine sur le serveur envoie
     un `Origin` égal au `Host` : seule une liste de noms admis l'arrête. Mode
@@ -241,7 +241,7 @@ class BaseHandler(BaseHTTPRequestHandler):
 
     def parse_request(self) -> bool:
         """Refuse en 403 tout `Host` non admis, GET compris, avant toute route
-        (tableau de bord, 28/11/2026, relecture du plan R16 ; faille du
+        (tableau de bord, 28/11/2026 ; faille du
         rebinding DNS ; cf. `_host_allowed`)."""
         if not super().parse_request():
             return False

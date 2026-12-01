@@ -177,6 +177,24 @@ def recaler(citation: str | None, annonce: str | None, lignes: list[Ligne]) -> i
     return trouve
 
 
+def trouver(citation: str | None, lignes: list[Ligne]) -> int | None:
+    """Seconde de la ligne où la citation est dite, cherchée dans ces seules lignes (jamais l'épisode entier), ou
+    `None` sous `SEUIL_PRES`. Sans minutage annoncé : la réécoute des bandeaux (1/12/2026) ne s'y fie pas."""
+    texte = mots(citation)
+    if len(texte) < 3 or not lignes:
+        return None
+    cible = " ".join(texte)
+    scores = []
+    for i, (t, ms) in enumerate(lignes):
+        # la citation peut commencer au milieu de la ligne : à chaque occurrence de son premier mot (sans quoi un
+        # début de phrase omis fait tomber la ressemblance de « Docteur Folamour » à 0,746, juste sous le seuil)
+        for k in (0, *(k for k in range(1, len(ms)) if ms[k] == texte[0])):
+            scores.append((max((difflib.SequenceMatcher(None, cible, f, autojunk=False).ratio()
+                                for f in _fenetres([(t, ms[k:]), *lignes[i + 1:]], 0, len(texte))), default=0.0), t))
+    meilleur, seconde = max(scores, key=lambda s: s[0])
+    return seconde if meilleur >= SEUIL_PRES else None
+
+
 # ===== noms ==================================================================
 def _ressemblance(a: str, b: str) -> float:
     return difflib.SequenceMatcher(None, a, b).ratio()

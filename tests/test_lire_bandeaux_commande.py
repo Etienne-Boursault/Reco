@@ -1,6 +1,6 @@
 """Tests des cas de `lire_bandeaux.py` qui passent par la chaîne : `a_extraire`, la commande, `--une` et `--guid`.
 
-Demande d'Étienne du 1/12/2026 (lecture des bandeaux dans la V1, tranche B3a), cas copiés de la V2 et adaptés : la
+Demande d'Étienne du 1/12/2026 (lecture des bandeaux dans la V1), cas copiés de la V2 et adaptés : la
 fixture `contenu` met l'interrupteur `RECO_BANDEAUX=1` (sans lui, `a_extraire` n'attend rien), et `_en_attente` joue
 `traiter_nouveaux_episodes.a_extraire` de la V1. Les cas qui n'en ont pas besoin sont dans `test_lire_bandeaux.py`.
 """
@@ -35,7 +35,7 @@ def _en_attente(guid: str = "yt-a") -> bool:
 
 
 @pytest.mark.parametrize(("coupure", "raison", "troisieme"), [
-    # Une coupure ne peut rien écrire de plus que le début ; une exception ordinaire laisse sa cause (F-d, ménage).
+    # Une coupure ne peut rien écrire de plus que le début ; une exception ordinaire laisse sa cause.
     (KeyboardInterrupt(), COMMENCEE, TROISIEME),
     (SystemExit(124), COMMENCEE, TROISIEME),
     (MemoryError(), "lecture interrompue par MemoryError",
@@ -44,7 +44,7 @@ def _en_attente(guid: str = "yt-a") -> bool:
      {"v": 1, "etat": "sans", "raison": "3 essais : lecture interrompue par ZeroDivisionError : bogue"}),
 ], ids=["interruption", "borne", "memoire", "exception"])
 def test_e1_une_lecture_coupee_compte_comme_un_essai_et_le_troisieme_donne_sans(contenu, coupure, raison, troisieme):
-    """E1 (tour 1) : une coupure ou une exception ne laissait aucun fichier, donc aucun essai ; l'épisode bloquait l'extraction sans fin."""
+    """Une coupure ou une exception ne laissait aucun fichier, donc aucun essai ; l'épisode bloquait l'extraction sans fin."""
     _episode(contenu, "yt-a")
 
     for essais in (1, 2):
@@ -117,7 +117,7 @@ def test_les_etapes_sont_dans_l_ordre_de_la_chaine():
 
 
 def test_la_sonde_repond_par_son_code_de_sortie(contenu):
-    assert tne.main(["a-lire-bandeaux", "--source", SOURCE]) == 3  # rien à lire : 3, jamais 1 (T1-3)
+    assert tne.main(["a-lire-bandeaux", "--source", SOURCE]) == 3  # rien à lire : 3, jamais 1
     _episode(contenu, "yt-a")
     assert tne.main(["a-lire-bandeaux", "--source", SOURCE]) == 0
     _poser("yt-a", {"v": 1, "etat": "lu", "bandeaux": []})
@@ -125,7 +125,7 @@ def test_la_sonde_repond_par_son_code_de_sortie(contenu):
 
 
 def test_la_ligne_de_commande_rend_0_apres_un_echec_passager_et_pas_apres_une_exception(contenu, monkeypatch):
-    """F-3 (tour 1) : le code que le passage lit, joué par la vraie ligne de commande."""
+    """Le code que le passage lit, joué par la vraie ligne de commande."""
     _episode(contenu, "yt-a")
     monkeypatch.setattr(lb, "_telecharger", _echoue(lb.EchecPassager("429")))
 

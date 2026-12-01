@@ -19,7 +19,7 @@ import urllib.parse
 import bandeaux_v1
 import review_render as _rr
 import review_render_focus as _focus
-from review_bandeaux import render_panel
+from review_bandeaux_v1 import render_panel
 from review_signals import titres_ecran
 
 __all__ = [
@@ -150,7 +150,7 @@ def _pipeline_state(source_id: str) -> dict | None:
         state = common.read_json(path)
     except (OSError, ValueError):
         return None
-    # Tour 1, F1 : un JSON valide qui n'est pas un objet vaut « illisible ».
+    # Un JSON valide qui n'est pas un objet vaut « illisible ».
     return state if isinstance(state, dict) else None
 
 
@@ -169,7 +169,7 @@ def _render_with_clusters(
     """
     from reco_dedup import cluster_recos
     sink = entries if entries is not None else []
-    # PR-BANDEAUX-V1 B6b : l'appariement des bandeaux se calcule une fois pour toute la page.
+    # L'appariement des bandeaux se calcule une fois pour toute la page.
     ecrans = titres_ecran(source_id, ep.get("guid", ""), recs)
     if edit_id:
         sink.extend(_focus.reco_entry(r, ep, hosts, parsed, ecrans) for r in recs)
@@ -298,7 +298,7 @@ def _render_merge_bar(guid: str) -> str:
 
 
 def _panneau_bandeaux(source_id: str, guid: str, ep: dict, recs: list[dict]) -> str:
-    """Le panneau de la copie de la V2, sauf pour un épisode dont la lecture est abandonnée (30 min passées, T1-2) :
+    """Le panneau de la copie de la V2, sauf pour un épisode dont la lecture est abandonnée (30 min passées) :
     « à reprendre » promettrait une reprise que la chaîne ne fait plus, la V1 borne l'attente."""
     raison = bandeaux_v1.lecture_abandonnee(source_id, guid, ep)
     if raison is None:

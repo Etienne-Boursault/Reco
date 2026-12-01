@@ -189,7 +189,9 @@ variable, bornes et exploitation : `../deploy/venus/README.md`. Le fichier lu es
 - `bandeaux.py` : les règles pures (rose, regroupement, appariement d'un bandeau à une carte, forme du fichier) ;
 - `lire_bandeaux.py` : l'étape (yt-dlp, un passage ffmpeg, Tesseract, le fichier et sa table d'états `lu` / `sans` /
   `a-reprendre`) ;
-- `review_bandeaux.py` : la liste en tête de l'épisode et le bouton « Créer la carte ».
+- `review_bandeaux.py` : les états du panneau (fichier absent, `sans`, `a-reprendre`, liste vide), la ligne d'un
+  bandeau avec son bouton « Créer la carte », et les contrôles de la route `/add-bandeau`. Il ne juge plus la
+  couverture d'un bandeau : c'est `cartes_bandeaux.py` (voir « L'audio et l'écran en parallèle »).
 
 `tests/test_copies_v2.py` compare l'empreinte des jetons de chacune à une valeur écrite en dur, la même que dans
 la V2 ; les tests des règles pures et leur fixture sont copiés à l'octet près. Une correction se porte dans les
@@ -197,11 +199,112 @@ deux dépôts, et les deux empreintes changent ensemble.
 
 **Propres à la V1** :
 - `bandeaux_v1.py` : l'interrupteur, la sonde (`a_lire`), l'étape (`lire`), l'attente bornée de l'extraction (30 min
-  après la fin de la transcription ; au-delà, ou âge inconnu, l'épisode part sans bandeaux), le texte remis au modèle
-  (`texte_remis`) et la cause d'attente du tableau de bord (`attente`) ;
+  après la fin de la transcription ; au-delà, ou âge inconnu, l'épisode part sans bandeaux) et la cause d'attente
+  du tableau de bord (`attente`) ;
 - `consigne_extraction.py` : la consigne d'extraction (le gabarit de la v1, déplacé d'`extract_recos.py` à
-  l'identique) et le paragraphe des bandeaux, posé seulement pour un extrait qui porte des lignes `[À L'ÉCRAN]` ;
-  `version()` rend `recos-extraction-v1` ou `-v2`.
+  l'identique) ; le modèle ne reçoit jamais les bandeaux, et `version()` rend toujours `recos-extraction-v1` ;
+- `cartes_bandeaux.py`, `review_bandeaux_v1.py`, `reecoute_bandeaux.py`, `nouvelle_reco.py` et `mesure_bandeaux.py` :
+  la règle qui range les bandeaux face aux cartes de l'audio, la relecture qui s'en sert, la réécoute de l'audio
+  autour d'un bandeau sans carte, l'allocation des cartes créées et l'outil de mesure (section suivante).
+
+### L'audio et l'écran en parallèle
+
+Décisions d'Étienne du 1/12/2026 : à 14 h 38, l'audio et l'écran ne se suivent plus, ils vont « en parallèle et se
+complètent » ; à 14 h 47, ils se comparent par leurs **plages** (celle où le bandeau est affiché, celle de la phrase
+de la carte) : « voir s'ils se superposent ou s'ils sont très proches ». Un bandeau est un complément de détection :
+ne pas en avoir ne veut pas dire qu'une œuvre n'est pas citée. Le modèle de l'extraction complète ne reçoit donc
+jamais les bandeaux (il lit la transcription seule, comme avant l'ajout des bandeaux), et chaque bandeau d'un fichier
+`lu` est rangé après coup, par `cartes_bandeaux.py`, face à **toutes** les cartes de l'épisode (écartées et cartes
+de bandeau comprises). La règle n'écrit rien et ne modifie jamais une carte de l'audio.
+
+Un bandeau qui n'a pas de carte n'en reçoit pas non plus d'après son texte (décisions du 1/12/2026, 15 h 48 et
+15 h 50 : « il peut y avoir une oeuvre à l'audio sans bandeau mais pas d'oeuvre au bandeau sans l'audio », et l'œuvre
+peut être dite sous son titre anglais ou sous un titre faux) : la chaîne **réécoute l'audio** autour du bandeau, et
+une carte n'existe que si l'audio dit l'œuvre.
+
+- **La plage d'une carte** : la ligne de son minutage (déjà calé sur la citation), les lignes de sa citation
+  (8 au plus) et les lignes où son titre est dit mot pour mot à 60 s au plus. Sans transcription lisible, ou pour
+  un minutage tombé après la dernière ligne, la plage se réduit à l'instant du minutage. **L'écart** est 0 si les
+  deux plages se recouvrent ou se touchent, sinon la distance qui les sépare ; **la borne est de 30 s**, et la
+  ressemblance reste exigée : jamais le temps seul (« LES FILS DE L'HOMME » recouvre la phrase de « Birdman »).
+- **Les passes**, dans cet ordre, sur tous les bandeaux : 1. *fondu*, titre égal à une carte, écart de 30 s au
+  plus ; 2. *fondu*, titre ressemblant, écart de 30 s au plus : `meme_titre` entre le bandeau entier, ou l'une de
+  ses moitiés, et le seul **titre** de la carte (jamais son créateur : « CHRISTOPHER NOLAN - TENET » ne se fond pas dans
+  « Memento »), ou un morceau commun de 5 lettres avec le titre de la carte (**limite connue** : dans ces 30 s, deux
+  titres qui partagent un tel morceau, « La Vie de château » et « La Vie est belle », se fondent encore) ; 3. *rappel* : l'œuvre d'une carte est montrée de nouveau, à toute distance, rattaché à
+  la carte, sur une ressemblance plus stricte que la fusion (`meme_titre`, ou un morceau commun en mots entiers qui
+  couvre 80 % du plus court des deux titres : « Les Fils de l'homme » n'est pas un rappel du « Fils de Saul ») ; 4. *bruit* : aucun mot de 4 lettres, ou résidu d'un fondu (lu une seconde, juste
+  après un autre bandeau) ; 5. *libre* : une œuvre sans carte, les bandeaux libres de la même œuvre formant un groupe.
+- **Ce qu'Étienne voit en relecture** : la liste « Bandeaux lus à l'écran, sans carte » ne montre que les libres et le
+  bruit, avec « Créer la carte » ; une section « Rappels à l'écran », sans bouton, donne pour chaque rappel le titre,
+  le minutage, l'accès et la carte de rattachement ; le signal « Écran : … » de « À vérifier » sort quand un bandeau
+  fondu a un titre différent de sa carte ; la route `/add-bandeau` refuse un bandeau fondu (« déjà une carte ») ou
+  rappelé (« rappel de … »).
+- **Les cartes retrouvées à l'audio** : juste après le calage des citations, la chaîne (`_extract_one`) réécoute
+  l'audio autour de chaque groupe de bandeaux libres (`nouvelle_reco.cartes_des_bandeaux`, puis
+  `reecoute_bandeaux.py`), seulement avec `RECO_BANDEAUX=1` et un fichier `lu`.
+  - **L'appel** : le modèle relit les lignes de transcription de la fenêtre du groupe, de 90 s avant le début de
+    chaque bandeau à 30 s après sa fin. La première ligne de l'extrait dit ce que l'écran affiche, et que l'œuvre peut
+    être citée, comparée, dite en anglais ou approximativement. Des fenêtres qui se chevauchent font un seul appel
+    (environ 4 appels par épisode, de 10 à 30 s chacun, sous le verrou de la chaîne : la page de validation reste
+    arrêtée jusqu'à 2 min de plus). Le modèle est celui de l'extraction, puis son secours s'il est introuvable.
+  - **La promo de l'émission** (le bandeau porte le titre de la source, « Un bon moment ») ne fait aucun appel :
+    elle reste dans la liste, avec son bouton.
+  - **Une carte au plus par groupe.** Une reco est refusée si elle porte le titre de la source, si son titre ne
+    ressemble pas strictement à un bandeau du groupe (jamais au créateur), si sa citation n'est dite dans aucune des
+    fenêtres de l'appel, si cette citation ne contient pas en entier, comme suite de mots,
+    un titre nommé : le titre proposé, le titre de l'écran, ou le champ `dit` que le modèle ajoute (les mots exacts par
+    lesquels l'œuvre y est nommée, son titre anglais ou inexact : « Strangelove » pour « Docteur Folamour », « Rumors »
+    pour « Rumours » ; un `dit` d'un seul mot de moins de 4 lettres qui n'est pas un titre ne compte pas). Un mot
+    courant du titre ne suffit pas, un titre court cité tel quel (« Her ») passe. La carte est refusée aussi si une carte de l'épisode a déjà un titre
+    qui lui ressemble avec la même ressemblance stricte que celle des rappels. Le minutage de la carte est celui de la
+    ligne où la citation est dite, jamais celui du bandeau ni celui que le modèle annonce.
+  - **Une fiche illisible de la source, ou une transcription illisible, arrête la réécoute** de l'épisode avant tout
+    appel (toutes les fiches de la source se lisent, pas seulement celles de l'épisode), avec la cause dans le message
+    (« fiche 0042.json illisible ») : une carte de l'audio qu'on n'a pas pu lire ferait un doublon. S'arrêter ne perd
+    rien : les bandeaux restent dans la liste de la relecture, avec leur bouton. Une
+    transcription absente n'est pas illisible : les groupes restent « sans transcription ». La page de relecture, elle,
+    ignore une fiche illisible.
+  - **Une panne à la création d'une carte** est dite pour son groupe ; les groupes suivants, déjà payés, sont créés.
+    Si la carte était déjà écrite (« carte ds-0002 créée, mais … »), elle compte parmi les cartes retrouvées et sa
+    cause est dite à part, sans « réécoute impossible ».
+  - **Un doublon voulu** : si Étienne a fait une carte par « Créer la carte » (`extractors: ["bandeau"]`) puis qu'une
+    ré-extraction retrouve la même œuvre à l'audio, la ré-extraction crée sa carte de l'audio sans toucher à la carte
+    du bouton ; la relecture regroupe les deux. Ne pas créer la carte de l'audio la ferait perdre.
+  - **La carte** est un brouillon, aux champs d'une carte de l'audio, avec `worker: bandeau` (une trace, qu'aucun
+    code ne lit : la première ré-extraction avec le même modèle l'écrase). Son `extractors` est celui du fournisseur,
+    car le schéma du site n'en admet pas d'autre. La chaîne ne touche jamais une carte de l'audio.
+  - **Le message de la chaîne** : « + k carte(s) retrouvée(s) à l'audio grâce à l'écran », puis
+    « (n bandeau(x) de l'écran sans œuvre à l'audio) », puis « (réécoute impossible pour n bandeau(x) de l'écran :
+    <cause>) » (des bandeaux, comme la liste de la relecture, et non des œuvres). Rien n'est relancé de soi-même
+    après un échec. Un groupe dont la carte a été créée se fond avec son bandeau et ne refait aucun appel ; un groupe
+    resté sans carte (réponse vide, recos refusées, œuvre déjà couverte, appel en échec) refait son appel à chaque
+    relance manuelle de l'épisode, qui refait aussi toute l'extraction, payante. Une ré-extraction
+    (`extract_recos --guid`) ne fait aucun appel de réécoute.
+  - **Ce qu'Étienne voit** : un bandeau dont l'audio ne dit pas l'œuvre, ou dont l'appel a échoué, reste dans la
+    liste « sans carte » avec son bouton. Le bouton « Créer la carte » est le seul moyen de faire une carte du texte
+    lu à l'écran, et c'est Étienne qui clique. Un bandeau lu après l'attente de 30 min reste aussi dans la liste :
+    créer sa carte plus tard rouvrirait un épisode relu.
+  - **Le coût** de chaque appel est une étape `banner_relisten`, comptée dans le coût de l'épisode quelle que soit
+    l'intention que lui donne la télémétrie (`unknown` pour un appel de plus, `retry` pour le secours après un 404) ;
+    l'empreinte de la consigne de l'étape inclut le texte de l'indication (`../docs/workflow-metrics.md`).
+- **Les liens** : `liens_avant_relecture.py` saute les cartes faites par le bouton « Créer la carte » : leur titre lu
+  à l'écran chercherait de faux liens, Étienne les ajoute après avoir corrigé le titre. Les cartes retrouvées à
+  l'audio ont un vrai titre : elles reçoivent leurs liens comme celles de l'audio.
+- **L'allocation** (`nouvelle_reco.allouer`, aussi celle de `/add-reco`) : le numéro est le plus grand de l'`id` et du
+  nom de fichier, plus un (une fiche illisible ne fausse pas le numéro), et le fichier est créé sans jamais en
+  remplacer un ; s'il existe déjà, le numéro suivant est pris et le journal le dit.
+- **Mesurer sans écrire** : `python tools/mesure_bandeaux.py --source un-bon-moment --guids yt-AAA,yt-BBB [--sortie DOSSIER]`
+  imprime chaque bandeau avec son sort, sa carte, l'écart, les deux plages, les deux titres et la raison, puis les cartes
+  proposées et les totaux par sort. Il ne fait aucun appel réseau et n'écrit rien (son test compare le dossier avant
+  et après) ; `--sortie` lit les fichiers d'un autre dossier que `tools/output`. Code 1 si un épisode n'a pas de fichier `lu`.
+- **Mesurer la réécoute** : la même commande avec `--reecouter` fait de vrais appels au modèle (payants), un par fenêtre.
+  Pour chaque groupe à créer, elle imprime le bandeau, la carte que le modèle proposerait (titre, créateur, minutage,
+  citation), les recos refusées avec leur raison, les réponses vides et l'état du groupe, puis le coût relevé. Elle ne
+  crée aucune carte et n'écrit aucun fichier de bandeaux ; avec `--sortie`, le rendu est aussi écrit dans
+  `DOSSIER/reecoute.txt`. Son passage de télémétrie (intention `experiment`, une étape `banner_relisten` par appel) va
+  dans la base habituelle, jamais sous `--sortie`.
+- **La V2** reste en série (le modèle y reçoit encore les bandeaux) : une PR jumelle lui portera la même règle.
 
 **Étapes** de `traiter_nouveaux_episodes.py`, appelées par `deploy/venus/tick.sh` :
 
@@ -214,18 +317,10 @@ python traiter_nouveaux_episodes.py --source un-bon-moment lire-bandeaux --guid 
 `--guid` passe outre l'interrupteur et « pas encore extrait » (un épisode déjà extrait se relit, pour la mesure ;
 effacer son fichier avant). L'étape rend 0 même quand l'épisode échoue : l'échec est dans le fichier et au journal.
 
-**Le banc de modèles** (`banc_modeles.py`) mesure avec et sans les bandeaux, sur des épisodes choisis, même
-interrupteur coupé :
-- `--guids <GUID>…` : ces épisodes-là, relus ou non, dans l'ordre donné (un épisode inconnu, sans transcription ou
-  nommé deux fois refuse tout) ;
-- `--bandeaux oui|non` (défaut `non`) : `oui` joint les lignes `[À L'ÉCRAN]` du fichier lu et pose la consigne v2 ;
-  `non` laisse la transcription seule (consigne v1), même avec un fichier lu. Un épisode dont le fichier n'est pas
-  `lu` arrête un passage `oui` avant tout appel.
-
-Le rapport (`tools/output/banc_modeles/`) ajoute `bandeaux_joints` (oui ou non) et, par épisode, `lignes_jointes`
-(le nombre de lignes parties au modèle) et `bandeaux_sans_validee` (`null` sans fichier lu ; les bandeaux qu'aucune carte validée
-n'apparie : la borne de la hausse des « autres »). On lance un passage par option, avec un seul modèle
-(`--modeles`), sans quoi le banc lance aussi le secours.
+**Le banc de modèles** (`banc_modeles.py`) ne joint plus les bandeaux : le modèle ne les reçoit jamais (décision du
+1/12/2026, voir plus haut). L'option `--guids <GUID>…` reste : ces épisodes-là, relus ou non, dans l'ordre donné (un
+épisode inconnu, sans transcription ou nommé deux fois refuse tout). Le banc des bandeaux joints (consigne v2) a
+perdu 5 recos validées : c'est ce qui a fait passer l'écran en parallèle.
 
 ## Tableau de bord `/bord` (R2 B du 27/11/2026, TB-1 C du 28/11/2026)
 
@@ -241,47 +336,47 @@ exploitation : `../deploy/venus/README.md`. Modules :
   appelé par `deploy/venus/tick.sh` ; `--apercu` lit le cache : sans appel réseau, sans envoi ni écriture. Variable et exploitation : `../deploy/venus/README.md`.
 - `bord_chaine.py` : l'épisode en cours, ses étapes et les passages de `tick.sh`
   (`passages.jsonl`, que `lance` de `tick.sh` remplit : un passage sans étape suivie dit « aucune
-  étape suivie », car la détection et la transcription n'en sont pas, revue globale, M5) ; une fiche d'épisode illisible, ou lisible mais qui n'est pas une fiche YouTube (fichier `yt-*` dont
+  étape suivie », car la détection et la transcription n'en sont pas) ; une fiche d'épisode illisible, ou lisible mais qui n'est pas une fiche YouTube (fichier `yt-*` dont
   le contenu n'est pas un objet ou dont le `guid` ne commence pas par `yt-`), est comptée et dite (« 1 fiche d'épisode
-  illisible », T2-5), sinon un épisode plus ancien passerait pour celui de la semaine (revue globale, D9).
+  illisible »), sinon un épisode plus ancien passerait pour celui de la semaine.
 - `bord_reseaux.py` : les cases des réseaux (`reseaux.json`), pour les 3 derniers publiés ; la
-  vérification de la publication regarde les 10 derniers (`N_PUBLICATION`, revue globale, E1).
+  vérification de la publication regarde les 10 derniers (`N_PUBLICATION`).
 - `bord_distant.py` : l'audience du site, lue par `GET /api/bord` avec `RECO_AUDIENCE_KEY` ;
   la page ne lit que le cache `distant.json`, `python tools/bord_distant.py rafraichir` le
   relit (lancé détaché par la page quand il a 10 min, sa sortie ajoutée à `distant.log`,
   remis à zéro au-delà de 200 Ko). Chaque lancement inscrit son heure dans `lance-<source>`
   (`lance-audience`, `lance-github`) : tant qu'il date de moins de 2 min (`LANCEMENT_MIN`), aucun
-  autre ne part, donc une page appelée en boucle n'empile pas de processus (revue globale, M1).
-  Un marqueur illisible ou daté du futur compte comme absent (T2-2). Pendant ces 2 min, la page dit
+  autre ne part, donc une page appelée en boucle n'empile pas de processus.
+  Un marqueur illisible ou daté du futur compte comme absent. Pendant ces 2 min, la page dit
   « lancée » (`relance` vrai) tant que le lancement est en route ; un lancement raté laisse son
-  marqueur, noté « echec », et la page dit qu'il n'a pas pu être lancé (T2-1). Des données « ok » de plus de 20 min (2 fois la
+  marqueur, noté « echec », et la page dit qu'il n'a pas pu être lancé. Des données « ok » de plus de 20 min (2 fois la
   fraîcheur, `donnees_perimees`) sont dites « Périmé » pour l'audience comme pour Santé ; leurs
   lignes de « À faire d'abord » et du message du dimanche restent des tâches, avec
-  « (données du jj/mm) » (revue globale, M2).
+  « (données du jj/mm) ».
 - `bord_rendu_audience.py` : la colonne Audience (pure) ; `bord_rendu_blocs.bloc_signalements`
   et `bord_afaire.lignes_signalements` lisent les signalements dans le même état, avec leur
   total (`bord_afaire.total_signalements`) : le site n'envoie que les 5 plus récents, et un cache
-  sans `total` se rabat sur la longueur de la liste (revue globale, S4). La carte dit « Périmé »
+  sans `total` se rabat sur la longueur de la liste. La carte dit « Périmé »
   comme la colonne Audience (`bord_distant.donnees_perimees`).
 - `bord_github.py` : les PR ouvertes et fusionnées, la CI de `main` et le dernier déploiement,
   lus par l'API publique de GitHub (jeton `RECO_GITHUB_TOKEN` facultatif) dans le même cache
   `distant.json` et sous le même verrou que l'audience. La CI de `main` saute les exécutions
   « annulées » (`ci.yml` annule l'exécution en cours quand une nouvelle démarre), comme le
-  déploiement saute les « sautées » (revue globale, D10).
+  déploiement saute les « sautées ».
 - `bord_systeme.py` : coûts et modèles (télémétrie locale) et image de la chaîne (`compose.yml`).
 - `bord_contenu.py` : sorties à venir, graphies apprises et liens morts, lus sur le disque.
 - `bord_rendu_systeme.py` : les blocs « Santé et versions », « Coûts et modèles », « Sorties à
   venir », « Liens morts » et « Graphies apprises » (purs).
 - `review_polices/` : Bebas Neue et Inter en WOFF2, copiées de `@fontsource`, licence OFL.
 
-**Ce que dit « inconnu »** (tranches 3a à 3d-2, 28/11/2026) : la source n'a pas pu être lue
+**Ce que dit « inconnu »** (28/11/2026) : la source n'a pas pu être lue
 (pas encore lue, en panne, forme inattendue, rapport absent). Ce n'est jamais « aucun », « 0 $ »
 ni « verte » : un « aucun » est une vraie mesure (la liste lue est vide). Sur la page,
 une ligne « inconnu » de « À faire d'abord » est grisée et ne compte pas.
 
-**Les durées et les dates** (revue globale, 28/11/2026) : une durée passe aux jours dès 48 h (« il y a 2 j 7 h »),
+**Les durées et les dates** : une durée passe aux jours dès 48 h (« il y a 2 j 7 h »),
 le premier du mois s'écrit « mardi 1er décembre », et un passage de la chaîne qui n'est pas du jour même
-(heure de Paris) porte son jour (« sam. 23 h 05 »), ou sa date (« 22/11 10 h 00 ») au-delà de 6 jours (T2-6). Le déploiement est « réussi » et la CI « réussie » ; une ligne
+(heure de Paris) porte son jour (« sam. 23 h 05 »), ou sa date (« 22/11 10 h 00 ») au-delà de 6 jours. Le déploiement est « réussi » et la CI « réussie » ; une ligne
 « ouvrir puis fusionner la PR de … » (branche poussée, aucune PR) a un bouton « Créer la PR », les autres « Ouvrir la PR ».
 
 **Les largeurs** : 39 pouces à partir de 2 200 px (cinq colonnes) ; en dessous, 13 pouces (menu, colonne
@@ -308,7 +403,7 @@ ancien, est une tâche, « fusionner la PR #N : titre », car une PR ouverte est
 la vérification porte sur les 10 derniers publiés, pas sur les 3 des cases des réseaux, car la chaîne
 ne crée pas de PR et un épisode non fusionné ne doit pas disparaître en vieillissant ; au-delà, une
 note grisée dit « N épisodes plus anciens non vérifiés » (seuls comptent ceux absents du clone), aussi
-sans GitHub lisible (T2-4) ;
+sans GitHub lisible ;
 sans GitHub lisible, l'état de la chaîne ; sans état de la chaîne, les PR ouvertes se listent et
 « publication des épisodes : inconnu » est grisée), `sorties` (PR ouvertes de sorties `contenu/sorties-*` ; les
 relances partent seules, rien à faire pour Étienne : décision du 28/11/2026) et `liens` (nombre
@@ -317,8 +412,8 @@ pas). L'étape « Publié » de la chaîne se lit aussi sur la PR fusionnée (sa
 
 Les PR fusionnées s'accumulent d'une lecture à l'autre (par branche, la date de fusion la plus
 récente, 200 au plus) : la fenêtre de GitHub ne compte que les 30 PR fermées les plus récentes, et une
-panne de cet appel garde la liste d'avant, mais les PR fusionnées se disent alors « non lues » : « inconnu »
-(revue globale, D4), jamais « ouvrir puis fusionner » sur une liste peut-être incomplète. La chaîne, elle, lit la liste gardée malgré la panne : une PR fusionnée le reste, et « Publié » ne repasse pas à « à venir » (T2-3). Limite connue : une branche `contenu/<slug>` réutilisée pour
+panne de cet appel garde la liste d'avant, mais les PR fusionnées se disent alors « non lues » : « inconnu »,
+jamais « ouvrir puis fusionner » sur une liste peut-être incomplète. La chaîne, elle, lit la liste gardée malgré la panne : une PR fusionnée le reste, et « Publié » ne repasse pas à « à venir ». Limite connue : une branche `contenu/<slug>` réutilisée pour
 un nouvel épisode est masquée par sa PR fusionnée d'avant (même branche, donc « fusionné ») ; rien n'est
 codé contre cela, la chaîne ne réutilise pas de branche.
 

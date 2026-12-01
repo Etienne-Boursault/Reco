@@ -1,5 +1,4 @@
-"""Garde des noms d'hôte du serveur de relecture (tableau de bord, 28/11/2026,
-relecture du plan R16 ; faille du rebinding DNS).
+"""Garde des noms d'hôte du serveur de relecture (tableau de bord, 28/11/2026 ; faille du rebinding DNS).
 
 Une page piégée par « DNS rebinding » parle au serveur sous SON nom de
 domaine : l'`Origin` égale le `Host`, l'anti-CSRF passe. La garde refuse donc
