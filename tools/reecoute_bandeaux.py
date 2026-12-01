@@ -289,14 +289,19 @@ def _creer_un(source_id: str, guid: str, episode: dict[str, Any], res: Resultat,
 
 
 def reecouter_episode(source_id: str, guid: str, client: Any, modele: str, secours: str | None = None,
-                      provider: str = "anthropic") -> list[Resultat]:
+                      provider: str = "anthropic", choisir: Any = None) -> list[Resultat]:
     """La règle entière pour un épisode : rien, interrupteur `RECO_BANDEAUX` coupé ou fichier des bandeaux pas `lu` ;
-    sinon `reecouter`, puis `creer` (sans groupe à créer, aucun appel)."""
+    sinon `reecouter`, puis `creer` (sans groupe à créer, aucun appel).
+
+    `choisir(lus, classement)` rend les groupes à demander (des rangs dans `lus`) ; par défaut, ceux de
+    `classement.a_creer()`. L'étape `rapprocher` passe le sien : il retire les bandeaux déjà vus et note la marque avant
+    tout appel (s'il lève, aucun appel n'a lieu)."""
     if not bandeaux_v1.actif() or not (lus := lire_bandeaux.bandeaux_lus(source_id, guid)):
         return []
     chemin = common.transcript_path_for(source_id, guid)
     lignes = cartes_bandeaux.lire_lignes(chemin, strict=True)
-    groupes = cartes_bandeaux.classer(lus, nouvelle_reco.cartes_episode(source_id, guid, strict=True), lignes).a_creer()
+    classement = cartes_bandeaux.classer(lus, nouvelle_reco.cartes_episode(source_id, guid, strict=True), lignes)
+    groupes = classement.a_creer() if choisir is None else choisir(lus, classement)
     episode = read_json(common.find_episode_by_guid(source_id, guid))
     resultats = reecouter(source_id, episode, lus, groupes, chemin, client, modele, secours, provider)
     creer(source_id, episode, resultats, chemin, provider)
