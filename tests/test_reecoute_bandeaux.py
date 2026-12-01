@@ -41,7 +41,8 @@ def test_le_texte_de_l_indication():
     assert ce.INDICATION_REECOUTE.format(titre="DOCTEUR FOLAMOUR 7", heure="00:14:49") == (
         "[Indication, pas dans l'audio] L'écran affiche « DOCTEUR FOLAMOUR 7 » à 00:14:49. Cherche dans cet "
         "extrait l'œuvre que l'écran affiche, même si elle n'est que citée ou comparée ; elle peut être dite par "
-        "son titre anglais ou par un titre approximatif. Donne son titre exact, en français s'il existe.")
+        "son titre anglais ou par un titre approximatif. Donne son titre exact, en français s'il existe. La citation "
+        "est la phrase où l'œuvre est nommée.")
 
 
 # ===== la fenêtre et l'appel ===================================================
@@ -270,8 +271,10 @@ def test_deux_groupes_qui_rendent_le_meme_titre_ne_font_qu_une_carte(depot):
 def test_la_meilleure_reco_est_celle_au_meme_titre_avant_celle_au_morceau_commun(depot):
     """Deux recos passent : celle au titre du bandeau l'emporte sur « Docteur Folamour » (morceau commun de 15 lettres)."""
     titre = "DOCTEUR FOLAMOUR 7 AVEC PETER SELLERS"
+    citation = "on revoit Docteur Folamour 7 avec Peter Sellers, un classique, vraiment"
+    _transcription(f"[00:14:42] {citation}\n")
     _bandeaux({"debut": 889, "fin": 891, "titre": titre, "acces": "VOD"})
-    recos = [_reco("Docteur Folamour", CITATION_FOLAMOUR), _reco("Docteur Folamour 7 avec Peter Sellers", CITATION_FOLAMOUR)]
+    recos = [_reco("Docteur Folamour", citation), _reco("Docteur Folamour 7 avec Peter Sellers", citation)]
 
     resultats = _reecouter(Client(recos))
 
@@ -288,3 +291,77 @@ def test_entre_deux_morceaux_communs_le_plus_long_l_emporte(depot):
 
     assert [f["title"] for f in _fiches().values()] == ["Docteur Folamour"]
     assert resultats[0].refusees == [("Folamour", "une autre reco ressemble davantage")]
+
+
+# ===== la citation nomme l'œuvre (revue du tour 1, T1-2) ========================
+def test_une_citation_qui_ne_nomme_pas_l_oeuvre_ne_cree_pas_de_carte(depot, caplog):
+    """Le bandeau est « DOCTEUR FOLAMOUR 7 », le modèle recopie le titre de l'écran et cite une phrase sur Rumours."""
+    _bandeaux(FOLAMOUR)
+    caplog.set_level(logging.INFO)
+
+    resultats = _reecouter(Client([_reco("Docteur Folamour", CITATION_RUMOURS)]))
+
+    assert (_fiches(), resultats[0].etat) == ({}, "refusees")
+    assert resultats[0].refusees == [("Docteur Folamour", "la citation ne nomme pas l'œuvre")]
+    assert "la citation ne nomme pas l'œuvre" in caplog.text
+
+
+def test_thomas_wiesel_dont_la_citation_ne_nomme_pas_l_artiste_reste_sans_carte(depot):
+    _transcription("[00:10:00] Il y en a qui sont dispo sur YouTube.\n")
+    _bandeaux({"debut": 600, "fin": 602, "titre": "THOMAS WIESEL", "acces": "TV"})
+
+    resultats = _reecouter(Client([_reco("Thomas Wiesel", "Il y en a qui sont dispo sur YouTube.")]))
+
+    assert (_fiches(), resultats[0].etat) == ({}, "refusees")
+
+
+@pytest.mark.parametrize(("bandeau", "titre", "citation", "transcription"), [
+    ("RUMOURS, NUIT BLANCHE AU SOMMET", "Rumours, nuit blanche au sommet", "On est loin du président de Rumors.",
+     "[00:14:54] On est loin du président de Rumors.\n"),
+    ("EN THERAPIE", "En thérapie", "on a regardé En thérapie hier soir, la saison trois",
+     "[00:14:54] on a regardé En thérapie hier soir, la saison trois\n"),
+], ids=["rumours", "en-therapie"])
+def test_une_citation_qui_nomme_l_oeuvre_sous_un_titre_approche_cree_la_carte(depot, bandeau, titre, citation,
+                                                                            transcription):
+    _transcription(transcription)
+    _bandeaux({"debut": 898, "fin": 900, "titre": bandeau, "acces": "VOD"})
+
+    resultats = _reecouter(Client([_reco(titre, citation)]))
+
+    assert [r.etat for r in resultats] == ["creee"]
+    assert _fiches()["0001.json"]["title"] == titre
+
+
+def test_l_indication_dit_que_la_citation_est_la_phrase_ou_l_oeuvre_est_nommee():
+    assert "La citation est la phrase où l'œuvre est nommée." in ce.INDICATION_REECOUTE
+
+
+# ===== la citation se cherche dans toutes les fenêtres de l'appel (T1-14, T1-11) ===
+def _lignes_de(debut: int, fin: int, pas: int = 10, **speciales: str) -> str:
+    return "".join(f"[{s // 3600:02d}:{s % 3600 // 60:02d}:{s % 60:02d}] {speciales.get(str(s), f'ligne {s}')}\n"
+                   for s in range(debut, fin, pas))
+
+
+def test_une_citation_dite_dans_la_fenetre_du_groupe_voisin_de_l_appel_est_acceptee(depot):
+    """Fenêtres de 910 à 1032 et de 1010 à 1132, un seul appel : l'œuvre du premier groupe est dite à 1050."""
+    _transcription(_lignes_de(900, 1200, **{"1050": "on parle de Fiascorama ici, vraiment"}))
+    _bandeaux({"debut": 1000, "fin": 1002, "titre": "FIASCORAMA", "acces": "TV"},
+              {"debut": 1100, "fin": 1102, "titre": "HIPPOCRATE", "acces": "TV"})
+
+    resultats = _reecouter(Client([_reco("Fiascorama", "on parle de Fiascorama ici, vraiment")]))
+
+    assert [r.etat for r in resultats] == ["creee", "refusees"]
+    assert (_fiches()["0001.json"]["title"], _fiches()["0001.json"]["timestamp"]) == ("Fiascorama", "00:17:30")
+
+
+def test_une_citation_recollee_de_deux_fenetres_lointaines_est_refusee(depot):
+    """Le début de la citation finit la première fenêtre, sa fin commence la seconde : jamais dite d'un trait."""
+    _transcription(_lignes_de(900, 1100, **{"1030": "dans le film Fiascorama alpha beta"})
+                   + _lignes_de(2900, 3100, **{"2910": "gamma delta epsilon zeta fin"}))
+    _bandeaux({"debut": 1000, "fin": 1002, "titre": "FIASCORAMA", "acces": "TV"},
+              {"debut": 3000, "fin": 3002, "titre": "FIASCORAMA", "acces": "TV"})
+
+    resultats = _reecouter(Client([_reco("Fiascorama", "film Fiascorama alpha beta gamma delta epsilon zeta")]))
+
+    assert (_fiches(), resultats[0].etat) == ({}, "refusees")
+    assert resultats[0].refusees == [("Fiascorama", "citation introuvable dans la fenêtre")]

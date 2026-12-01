@@ -33,6 +33,7 @@ de la V2, gardées par empreinte : elles ne changent pas ici), `caler_citations.
 """
 from __future__ import annotations
 
+import re
 from difflib import SequenceMatcher
 from pathlib import Path
 from typing import NamedTuple
@@ -79,12 +80,18 @@ class Classement(NamedTuple):
         return self.groupes
 
 
-def lire_lignes(chemin: Path) -> list[Ligne]:
+def lire_lignes(chemin: Path, *, strict: bool = False) -> list[Ligne]:
     """Les lignes de la transcription, ou aucune si elle manque : les plages se réduisent alors à
-    l'instant du minutage (`Sort.plage == "instant"`, que l'appelant peut dire au journal)."""
+    l'instant du minutage (`Sort.plage == "instant"`, que l'appelant peut dire au journal). Une transcription qui
+    existe mais ne se lit pas rend aussi aucune ligne (l'affichage de la relecture), ou, avec `strict`, lève
+    `OSError` : la réécoute ne dit jamais « sans transcription » d'un fichier qu'elle n'a pas pu lire."""
     try:
         return lire_transcription(chemin)
-    except OSError:
+    except FileNotFoundError:
+        return []
+    except OSError as exc:
+        if strict:
+            raise OSError(f"transcription illisible ({exc})") from exc
         return []
 
 
@@ -141,9 +148,12 @@ def _morceau(a: str, b: str) -> int:
 
 
 def _ressemble(titre_bandeau: str, noms: list[str], titre_carte: str) -> str:
-    """`meme_titre` entre une moitié du bandeau et l'un des noms de la carte, sinon le morceau commun avec
-    le **titre** de la carte (jamais son créateur) ; `""` si rien ne ressemble."""
-    if any(meme_titre(nb, nc) for nb in _noms_bandeau(titre_bandeau) for nc in noms):
+    """`meme_titre` entre le bandeau entier et l'un des noms de la carte (titre, « créateur - titre »), ou entre une
+    moitié du bandeau et le seul **titre** de la carte : la moitié « créateur » du bandeau ne rapproche jamais d'une
+    œuvre du même créateur (« BONG JOON-HO - MEMORIES OF MURDER » face à « Parasite »). Sinon le morceau commun avec
+    le titre de la carte ; `""` si rien ne ressemble."""
+    entier, *moities = _noms_bandeau(titre_bandeau)
+    if any(meme_titre(entier, nc) for nc in noms) or any(meme_titre(m, titre_carte) for m in moities):
         return "meme_titre"
     n = _morceau(titre_bandeau, titre_carte)
     return f"morceau {n}" if n else ""
@@ -172,23 +182,55 @@ def _fusions(bandeaux, cartes, plages, sorts, libres_b, libres_c, exacte: bool) 
             libres_c.discard(j)
 
 
+def _morceau_mots(a: str, b: str) -> int:
+    """Lettres du plus long morceau commun aux deux textes en mots entiers (un mot coupé ne compte pas), 0 sous 5."""
+    mots_a, mots_b = normalize_text(a).split(), normalize_text(b).split()
+    m = SequenceMatcher(None, mots_a, mots_b, autojunk=False).find_longest_match(0, len(mots_a), 0, len(mots_b))
+    n = sum(len(w) for w in mots_a[m.a:m.a + m.size])
+    return n if n >= MORCEAU_MIN else 0
+
+
+def _lettres(texte: str) -> int:
+    return len(normalize_text(texte).replace(" ", ""))
+
+
 def ressemblance_stricte(titre_bandeau: str, titre_reco: str) -> str:
-    """Pour la réécoute : `meme_titre` entre une moitié du bandeau et le titre de la reco, sinon un morceau commun
-    de 5 lettres au moins qui couvre 80 % des lettres de ce titre ; `""` si rien ne ressemble (« Le Sommet des
-    dieux » ne ressemble pas à « RUMOURS, NUIT BLANCHE AU SOMMET » : « sommet » couvre 6 lettres sur 17)."""
+    """La ressemblance des rappels, de la couverture et de la réécoute : `meme_titre` entre une moitié du bandeau et
+    le titre de la reco, sinon un morceau commun de 5 lettres au moins, en mots entiers, qui couvre 80 % des lettres
+    du plus court des deux titres ; `""` si rien ne ressemble (« Le Sommet des dieux » ne ressemble pas à
+    « RUMOURS, NUIT BLANCHE AU SOMMET » : « sommet » couvre 6 lettres sur 16 ; « Les Fils de l'homme » ne ressemble
+    pas à « Le Fils de Saul »)."""
     if any(meme_titre(nb, titre_reco) for nb in _noms_bandeau(titre_bandeau)):
         return "meme_titre"
-    n = _morceau(titre_bandeau, titre_reco)
-    lettres = len(normalize_text(titre_reco).replace(" ", ""))
-    return f"morceau {n}" if n and n * 5 >= lettres * 4 else ""
+    n = _morceau_mots(titre_bandeau, titre_reco)
+    return f"morceau {n}" if n and n * 5 >= min(_lettres(titre_bandeau), _lettres(titre_reco)) * 4 else ""
+
+
+_PARTIES_TITRE = re.compile(r"[,:;()]|\s[-–—]\s")  # « RUMOURS, NUIT BLANCHE AU SOMMET » se dit aussi « Rumours »
+
+
+def cite(citation: str, titre: str) -> bool:
+    """La citation nomme l'œuvre : une suite de ses mots ressemble (`meme_titre`) au titre ou à l'une de ses parties
+    (le titre coupé aux virgules, deux-points, parenthèses et tirets entourés d'espaces), ou un morceau commun en
+    mots entiers de 5 lettres au moins couvre 80 % des lettres du titre (revue du tour 1, T1-2 : « On est loin du
+    président de Rumors. » nomme « Rumours, nuit blanche au sommet » ; « Il y en a qui sont dispo sur YouTube. »
+    ne nomme pas « THOMAS WIESEL »)."""
+    dits = normalize_text(citation).split()
+    for partie in (titre, *_PARTIES_TITRE.split(titre)):
+        if _lettres(partie) < 4:
+            continue
+        for k in range(1, len(normalize_text(partie).split()) + 2):
+            if any(meme_titre(" ".join(dits[i:i + k]), partie) for i in range(len(dits) - k + 1)):
+                return True
+    n = _morceau_mots(citation, titre)
+    return bool(n) and n * 5 >= _lettres(titre) * 4
 
 
 def rappel(titre_bandeau: str, cartes: list[dict]) -> tuple[int, str] | None:
-    """La première carte dont le **titre** (jamais le créateur) ressemble au bandeau, à toute distance. La réécoute
-    s'en sert aussi pour savoir si le titre d'une reco est déjà celui d'une carte."""
+    """La première carte dont le **titre** (jamais le créateur) ressemble au bandeau (`ressemblance_stricte`), à toute
+    distance. La réécoute s'en sert aussi pour savoir si le titre d'une reco est déjà celui d'une carte."""
     for j, c in enumerate(cartes):
-        titre = c.get("title") or ""
-        if raison := _ressemble(titre_bandeau, [titre], titre):
+        if raison := ressemblance_stricte(titre_bandeau, c.get("title") or ""):
             return j, raison
     return None
 

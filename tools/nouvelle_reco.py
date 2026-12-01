@@ -78,13 +78,17 @@ def allouer(source_id: str, episode_guid: str, champs: dict | None = None) -> tu
         return new_id, chemin
 
 
-def cartes_episode(source_id: str, guid: str) -> list[dict]:
-    """Toutes les cartes de l'épisode, écartées et cartes de bandeau comprises ; une fiche illisible est dite au journal."""
+def cartes_episode(source_id: str, guid: str, *, strict: bool = False) -> list[dict]:
+    """Toutes les cartes de l'épisode, écartées et cartes de bandeau comprises. Une fiche illisible est dite au journal
+    et ignorée (l'affichage de la relecture), ou, avec `strict`, lève `ValueError` : la réécoute ne prend jamais une
+    carte qu'elle n'a pas pu lire pour une carte qui n'existe pas (celle de l'audio ferait un doublon)."""
     cartes = []
     for chemin in sorted(recos_dir_for(source_id).glob("*.json")):
         try:
             carte = read_json(chemin)
         except (OSError, ValueError) as exc:
+            if strict:
+                raise ValueError(f"fiche {chemin.name} illisible ({exc})") from exc
             log.warning("Cartes des bandeaux : fiche %s illisible, ignorée (%s)", chemin.name, exc)
             continue
         if isinstance(carte, dict) and carte.get("episodeGuid") == guid:
@@ -96,9 +100,9 @@ def _suffixe(resultats: list) -> str:
     """Le suffixe du message : les cartes retrouvées à l'audio, les bandeaux restés sans œuvre à l'audio (réponse vide ou
     recos toutes refusées), puis la cause de chaque appel en échec. La promo et un groupe sans transcription n'y sont pas."""
     k = sum(r.etat == "creee" for r in resultats)
-    sans = sum(r.etat in ("vide", "refusees") for r in resultats)
+    sans = sum(len(r.groupe) for r in resultats if r.etat in ("vide", "refusees"))  # des bandeaux, comme la relecture
     causes = sorted({r.cause for r in resultats if r.etat == "echec"})
-    echecs = sum(r.etat == "echec" for r in resultats)
+    echecs = sum(len(r.groupe) for r in resultats if r.etat == "echec")
     return ((f" + {k} carte(s) retrouvée(s) à l'audio grâce à l'écran" if k else "")
             + (f" ({sans} bandeau(x) de l'écran sans œuvre à l'audio)" if sans else "")
             + (f" (réécoute impossible pour {echecs} bandeau(x) de l'écran : {'; '.join(causes)})" if echecs else ""))

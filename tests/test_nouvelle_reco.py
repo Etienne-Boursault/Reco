@@ -282,7 +282,7 @@ def test_un_appel_en_echec_ne_cree_aucune_carte_dit_sa_cause_et_les_groupes_suiv
 
     suffixe = _cartes(client)
 
-    assert suffixe == UNE_CARTE + " (réécoute impossible pour 1 bandeau(x) de l'écran : quota dépassé)"
+    assert suffixe == UNE_CARTE + " (réécoute impossible pour 2 bandeau(x) de l'écran : quota dépassé)"  # « Fiascorama » : 2
     assert len(client.appels) == 2
     assert [f["title"] for f in _fiches().values()] == ["Mortel", "Hippocrate"]
     assert _audio() == audio
@@ -291,7 +291,7 @@ def test_un_appel_en_echec_ne_cree_aucune_carte_dit_sa_cause_et_les_groupes_suiv
 def test_deux_appels_en_echec_pour_la_meme_cause_la_disent_une_fois(depot):
     client = Client(RuntimeError("quota dépassé"), RuntimeError("quota dépassé"))
 
-    assert _cartes(client) == " (réécoute impossible pour 2 bandeau(x) de l'écran : quota dépassé)"
+    assert _cartes(client) == " (réécoute impossible pour 3 bandeau(x) de l'écran : quota dépassé)"  # 2 + 1
     assert list(_fiches()) == ["0001.json"]
 
 
@@ -301,7 +301,7 @@ def test_un_bandeau_sans_oeuvre_a_l_audio_est_compte_a_part_et_n_a_pas_de_carte(
 
     suffixe = _cartes(client)
 
-    assert suffixe == UNE_CARTE + " (1 bandeau(x) de l'écran sans œuvre à l'audio)"
+    assert suffixe == UNE_CARTE + " (2 bandeau(x) de l'écran sans œuvre à l'audio)"  # « Fiascorama » : 2 bandeaux
     assert [f["title"] for f in _fiches().values()] == ["Mortel", "Hippocrate"]
 
 
@@ -315,14 +315,48 @@ def test_la_promo_de_l_emission_ne_fait_aucun_appel(depot):
     assert list(_fiches()) == ["0001.json"]
 
 
-def test_une_fiche_illisible_est_ignoree_et_le_journal_la_nomme(depot, caplog):
+def test_une_fiche_illisible_arrete_la_reecoute_avant_tout_appel_et_le_message_dit_laquelle(depot, caplog):
+    """Une fiche illisible peut être la carte de l'audio d'un bandeau : le prendre pour libre ferait un doublon (F22)."""
     (common.recos_dir_for(SOURCE) / "9999.json").write_bytes(b"{pas du json")
+    client = _deux_oeuvres()
 
-    with caplog.at_level("WARNING"):
-        suffixe = _cartes(_deux_oeuvres())
+    with caplog.at_level("ERROR"):
+        suffixe = _cartes(client)
 
-    assert suffixe == DEUX_CARTES
-    assert "9999.json" in caplog.text
+    assert suffixe.startswith(" (réécoute des bandeaux de l'écran impossible : fiche 9999.json illisible")
+    assert client.appels == []
+    assert sorted(f.name for f in common.recos_dir_for(SOURCE).glob("*.json")) == ["0001.json", "9999.json"]
+    assert "fiche 9999.json illisible" in caplog.text
+
+
+def test_une_transcription_illisible_n_est_pas_une_transcription_absente(depot):
+    chemin = common.transcript_path_for(SOURCE, GUID)
+    chemin.unlink()
+    chemin.mkdir()  # le chemin existe mais ne se lit pas : ni absent ni vide
+    client = _deux_oeuvres()
+
+    suffixe = _cartes(client)
+
+    assert suffixe.startswith(" (réécoute des bandeaux de l'écran impossible : transcription illisible")
+    assert client.appels == [] and list(_fiches()) == ["0001.json"]
+
+
+def test_une_panne_a_la_creation_d_un_groupe_n_arrete_ni_les_suivants_ni_le_compte(depot, monkeypatch):
+    """Revue du tour 1, T1-8 : le registre des graphies échoue pour la première carte, la seconde est créée et comptée."""
+    import graphies
+    appels = []
+
+    def garder(source_id, carte):
+        appels.append(carte["id"])
+        if len(appels) == 1:
+            raise OSError("disque plein")
+
+    monkeypatch.setattr(graphies, "garder_brouillon", garder)
+
+    suffixe = _cartes(_deux_oeuvres())
+
+    assert suffixe == UNE_CARTE + " (réécoute impossible pour 2 bandeau(x) de l'écran : carte ds-0002 créée, mais disque plein)"
+    assert [f["title"] for f in _fiches().values()] == ["Mortel", "Fiascorama", "Hippocrate"]
 
 
 def test_une_fiche_d_un_autre_episode_ou_hors_forme_ne_compte_pas(depot):
@@ -338,7 +372,7 @@ def test_une_exception_dit_sa_cause_au_message_et_au_journal(depot, monkeypatch,
     def boom(*_a, **_k):
         raise OSError("disque plein")
 
-    monkeypatch.setattr(nr, "allouer", boom)
+    monkeypatch.setattr(reecoute_bandeaux, "reecouter", boom)
     with caplog.at_level("ERROR"):
         suffixe = _cartes(_deux_oeuvres())
 
@@ -405,7 +439,7 @@ def test_une_exception_laisse_l_episode_extrait_et_le_message_dit_pourquoi(depot
     def boom(*_a, **_k):
         raise OSError("disque plein")
 
-    monkeypatch.setattr(nr, "allouer", boom)
+    monkeypatch.setattr(reecoute_bandeaux, "reecouter", boom)
 
     messages, state = _extraire(depot, client=_deux_oeuvres())
 

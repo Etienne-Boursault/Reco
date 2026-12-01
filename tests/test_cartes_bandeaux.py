@@ -234,11 +234,12 @@ def test_rappel_jamais_par_le_createur_thomas_wiesel_devient_une_carte():
 
 
 def test_rappel_par_le_morceau_commun_du_titre_de_la_carte():
-    # le second bandeau, voisin par le seul morceau commun, devient un rappel et non une carte de plus
-    bandeaux = [_b(100, "MARE OF EASTTOWN", fin=100), _b(110, "XQ MAREEASTTOWN ZZ", fin=110)]
+    # le second bandeau, voisin par le seul morceau commun (en mots entiers, 80 % du titre), devient un rappel
+    # et non une carte de plus
+    bandeaux = [_b(100, "MARE OF EASTTOWN", fin=100), _b(110, "THE MARE OF EASTTOWN FINALE SAISON UN", fin=110)]
     c = cb.classer(bandeaux, [_c("Mare of Easttown", "00:01:40")], [])
     assert c.sorts[0].sort == "fondu"
-    assert c.sorts[1] == cb.Sort("rappel", 0, None, "morceau 8", "")
+    assert c.sorts[1] == cb.Sort("rappel", 0, None, "morceau 14", "")
     assert c.a_creer() == []
 
 
@@ -309,7 +310,7 @@ def test_un_fichier_sans_bandeau_ou_sans_carte():
     assert cb.classer([], [_c("Zorro", "00:01:40")], []) == cb.Classement([], [])
 
 
-# --- une carte minutée après la dernière ligne (tranche E) --------------------------------------------
+# --- une carte minutée après la dernière ligne --------------------------------------------
 def test_plage_apres_la_derniere_ligne_est_l_instant_du_minutage():
     lignes = _l((100, "a b"), (110, "c d"))
     # la dernière ligne finit à 113 s : 112 s est encore sur elle, 113 s et au-delà n'y est plus
@@ -332,9 +333,9 @@ def test_un_bandeau_voisin_d_une_carte_apres_la_transcription_se_fond():
     ("RUMOURS, NUIT BLANCHE AU SOMMET", "Rumours", "morceau 7"),
     ("RUMOURS, NUIT BLANCHE AU SOMMET", "Le Sommet des dieux", ""),  # « sommet » : 6 lettres sur 17
     ("DOCTEUR FOLAMOUR 7", "Docteur Strangelove", ""),  # « docteur » : 7 lettres sur 18
-    ("XXBATAILLEXX", "BATAILLEYY", "morceau 8"),  # 8 lettres sur 10 : 80 % pile
-    ("XXBATAILLEXX", "BATAILLEYYY", ""),  # 8 lettres sur 11
-    ("XXBATAILLEXX", "Bataille YY", "morceau 8"),  # les espaces du titre ne comptent pas : 8 lettres sur 10
+    ("XX BATAILLE XX", "BATAILLE YY", "morceau 8"),  # 8 lettres sur 10 (le plus court des deux) : 80 % pile
+    ("XX BATAILLE XX", "BATAILLE YYY", ""),  # 8 lettres sur 11
+    ("XXBATAILLEXX", "BATAILLEYY", ""),  # un mot coupé ne fait pas un morceau commun
     ("UP", "Upside", ""),  # sous 5 lettres, jamais de morceau commun
 ])
 def test_ressemblance_stricte(bandeau, titre, attendu):
@@ -345,3 +346,49 @@ def test_rappel_rend_la_premiere_carte_dont_le_titre_ressemble():
     cartes = [_c("Dune", "00:40:00"), _c("Girls (série)", "01:00:00"), _c("Girls", "01:01:00")]
     assert cb.rappel("Girls", cartes) == (1, "meme_titre")
     assert cb.rappel("Alien", cartes) is None
+
+
+# --- revue du tour 1 : le rappel et la fusion ne rapprochent plus deux œuvres différentes ------------
+@pytest.mark.parametrize(("bandeau", "carte"), [
+    ("LA VIE DE CHATEAU", "La Vie est belle"),
+    ("DOCTEUR FOLAMOUR 7", "Docteur House"),
+    ("HOUSE OF THE DRAGON", "A House of Dynamite"),
+    ("LE COMTE DE MONTE-CRISTO", "Monte-Carlo"),
+    ("LES FILS DE L'HOMME", "Le Fils de Saul"),
+])
+def test_deux_oeuvres_qui_partagent_quelques_lettres_ne_font_ni_rappel_ni_fusion(bandeau, carte):
+    assert _sorts([_b(7200, bandeau)], [_c(carte, "01:00:00")]) == [("libre", None)]
+
+
+def test_un_vrai_rappel_a_quarante_minutes_le_reste():
+    assert _sorts([_b(3000, "DOCTEUR FOLAMOUR")], [_c("Docteur Folamour", "00:10:00")]) == [("rappel", 0)]
+
+
+def test_le_createur_du_bandeau_ne_fond_pas_une_autre_oeuvre_du_meme_createur():
+    carte = _c("Parasite", "00:50:00", creator="Bong Joon-ho")
+    assert _sorts([_b(3010, "BONG JOON-HO - MEMORIES OF MURDER")], [carte]) == [("libre", None)]
+
+
+@pytest.mark.parametrize(("bandeau", "carte"), [
+    ("BONG JOON-HO - PARASITE", _c("Parasite", "00:50:00", creator="Bong Joon-ho")),
+    ("BONG JOON HO PARASITE", _c("Parasite", "00:50:00", creator="Bong Joon-ho")),  # le texte entier, face à « créateur - titre »
+    ("CHRISTIAN BOBIN- LE PLATRIER SIFFLEUR", _c("Le Plâtrier siffleur", "00:50:00", creator="Christian Bobin")),
+    ("LOUIS CATTELAT- ARECIBO", _c("Louis Cattelat", "00:50:00")),
+])
+def test_une_fusion_voulue_par_le_titre_reste_fondue(bandeau, carte):
+    assert _sorts([_b(3010, bandeau)], [carte]) == [("fondu", 0)]
+
+
+# --- la citation nomme l'œuvre (revue du tour 1, T1-2) ---------------------------------------------------
+@pytest.mark.parametrize(("citation", "titre", "attendu"), [
+    ("un huis clos un peu à la Docteur Strangelove, à Docteur Folamour justement,", "Docteur Folamour", True),
+    ("On est loin du président de Rumors.", "Rumours, nuit blanche au sommet", True),  # « Rumors » ~ « Rumours »
+    ("Il y a eu le succès énorme de De Gaulle, là, en salle.", "La Bataille de Gaulle", True),
+    ("on a regardé En thérapie hier soir, la saison trois", "En thérapie", True),
+    ("la dernière saison d'une série sur les psys", "En thérapie", False),
+    ("C'était la satire Rumors. C'était une satire sur un G7 Apocalypse.", "DOCTEUR FOLAMOUR 7", False),
+    ("Il y en a qui sont dispo sur YouTube.", "THOMAS WIESEL", False),
+    ("un sommet du G7, vraiment", "Le Sommet des dieux", False),  # un mot du titre ne suffit pas
+])
+def test_la_citation_nomme_l_oeuvre(citation, titre, attendu):
+    assert cb.cite(citation, titre) is attendu

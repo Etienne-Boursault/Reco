@@ -228,9 +228,12 @@ une carte n'existe que si l'audio dit l'œuvre.
   deux plages se recouvrent ou se touchent, sinon la distance qui les sépare ; **la borne est de 30 s**, et la
   ressemblance reste exigée : jamais le temps seul (« LES FILS DE L'HOMME » recouvre la phrase de « Birdman »).
 - **Les passes**, dans cet ordre, sur tous les bandeaux : 1. *fondu*, titre égal à une carte, écart de 30 s au
-  plus ; 2. *fondu*, titre ressemblant (`meme_titre`, ou un morceau commun de 5 lettres avec le **titre** de la carte,
-  jamais son créateur), écart de 30 s au plus ; 3. *rappel* : l'œuvre d'une carte est montrée de nouveau, à toute
-  distance, rattaché à la carte ; 4. *bruit* : aucun mot de 4 lettres, ou résidu d'un fondu (lu une seconde, juste
+  plus ; 2. *fondu*, titre ressemblant, écart de 30 s au plus : `meme_titre` entre le bandeau entier et le titre ou
+  « créateur - titre » de la carte, ou entre une moitié du bandeau et le seul **titre** de la carte (la moitié
+  « créateur » du bandeau ne rapproche jamais d'une autre œuvre du même créateur), ou un morceau commun de 5 lettres
+  avec le titre de la carte ; 3. *rappel* : l'œuvre d'une carte est montrée de nouveau, à toute distance, rattaché à
+  la carte, sur une ressemblance plus stricte que la fusion (`meme_titre`, ou un morceau commun en mots entiers qui
+  couvre 80 % du plus court des deux titres : « Les Fils de l'homme » n'est pas un rappel du « Fils de Saul ») ; 4. *bruit* : aucun mot de 4 lettres, ou résidu d'un fondu (lu une seconde, juste
   après un autre bandeau) ; 5. *libre* : une œuvre sans carte, les bandeaux libres de la même œuvre formant un groupe.
 - **Ce qu'Étienne voit en relecture** : la liste « Bandeaux lus à l'écran, sans carte » ne montre que les libres et le
   bruit, avec « Créer la carte » ; une section « Rappels à l'écran », sans bouton, donne pour chaque rappel le titre,
@@ -248,23 +251,37 @@ une carte n'existe que si l'audio dit l'œuvre.
   - **La promo de l'émission** (le bandeau porte le titre de la source, « Un bon moment ») ne fait aucun appel :
     elle reste dans la liste, avec son bouton.
   - **Une carte au plus par groupe.** Une reco est refusée si elle porte le titre de la source, si son titre ne
-    ressemble pas strictement à un bandeau du groupe (jamais au créateur), si sa citation n'est pas dite dans la
-    fenêtre, ou si une carte de l'épisode a déjà ce titre. Le minutage de la carte est celui de la ligne où la
-    citation est dite, jamais celui du bandeau ni celui que le modèle annonce.
+    ressemble pas strictement à un bandeau du groupe (jamais au créateur), si sa citation n'est dite dans aucune des
+    fenêtres de l'appel, si cette citation ne nomme pas l'œuvre (ni le titre proposé, ni le titre de l'écran, même
+    approché : « On est loin du président de Rumors. » nomme « Rumours »), ou si une carte de l'épisode a déjà un titre
+    qui lui ressemble avec la même ressemblance stricte que celle des rappels. Le minutage de la carte est celui de la
+    ligne où la citation est dite, jamais celui du bandeau ni celui que le modèle annonce.
+  - **Une fiche ou une transcription illisible arrête la réécoute** de l'épisode avant tout appel, avec la cause dans
+    le message (« fiche 0042.json illisible ») : une carte de l'audio qu'on n'a pas pu lire ferait un doublon. Une
+    transcription absente n'est pas illisible : les groupes restent « sans transcription ». La page de relecture, elle,
+    ignore une fiche illisible.
+  - **Une panne à la création d'une carte** est dite pour son groupe (« carte ds-0002 créée, mais … » si la fiche
+    existe déjà) ; les groupes suivants, déjà payés, sont créés.
+  - **Un doublon voulu** : si Étienne a fait une carte par « Créer la carte » (`extractors: ["bandeau"]`) puis qu'une
+    ré-extraction retrouve la même œuvre à l'audio, la ré-extraction crée sa carte de l'audio sans toucher à la carte
+    du bouton ; la relecture regroupe les deux. Ne pas créer la carte de l'audio la ferait perdre.
   - **La carte** est un brouillon, aux champs d'une carte de l'audio, avec `worker: bandeau` (une trace, qu'aucun
     code ne lit : la première ré-extraction avec le même modèle l'écrase). Son `extractors` est celui du fournisseur,
     car le schéma du site n'en admet pas d'autre. La chaîne ne touche jamais une carte de l'audio.
   - **Le message de la chaîne** : « + k carte(s) retrouvée(s) à l'audio grâce à l'écran », puis
     « (n bandeau(x) de l'écran sans œuvre à l'audio) », puis « (réécoute impossible pour n bandeau(x) de l'écran :
-    <cause>) ». Rien n'est relancé de soi-même après un échec ; un second passage ne fait aucun appel et ne crée
-    rien (la carte retrouvée se fond avec son bandeau), et une ré-extraction (`extract_recos --guid`) n'en fait
-    aucun non plus. Relancer l'épisode à la main refait toute l'extraction, qui est payante, puis la réécoute.
+    <cause>) » (des bandeaux, comme la liste de la relecture, et non des œuvres). Rien n'est relancé de soi-même
+    après un échec. Un groupe dont la carte a été créée se fond avec son bandeau et ne refait aucun appel ; un groupe
+    resté sans carte (réponse vide, recos refusées, œuvre déjà couverte, appel en échec) refait son appel à chaque
+    relance manuelle de l'épisode, qui refait aussi toute l'extraction, payante. Une ré-extraction
+    (`extract_recos --guid`) ne fait aucun appel de réécoute.
   - **Ce qu'Étienne voit** : un bandeau dont l'audio ne dit pas l'œuvre, ou dont l'appel a échoué, reste dans la
     liste « sans carte » avec son bouton. Le bouton « Créer la carte » est le seul moyen de faire une carte du texte
     lu à l'écran, et c'est Étienne qui clique. Un bandeau lu après l'attente de 30 min reste aussi dans la liste :
     créer sa carte plus tard rouvrirait un épisode relu.
-  - **Le coût** de chaque appel est une étape `banner_relisten`, comptée dans le coût de l'épisode
-    (`../docs/workflow-metrics.md`).
+  - **Le coût** de chaque appel est une étape `banner_relisten`, comptée dans le coût de l'épisode quelle que soit
+    l'intention que lui donne la télémétrie (`unknown` pour un appel de plus, `retry` pour le secours après un 404) ;
+    l'empreinte de la consigne de l'étape inclut le texte de l'indication (`../docs/workflow-metrics.md`).
 - **Les liens** : `liens_avant_relecture.py` saute les cartes faites par le bouton « Créer la carte » : leur titre lu
   à l'écran chercherait de faux liens, Étienne les ajoute après avoir corrigé le titre. Les cartes retrouvées à
   l'audio ont un vrai titre : elles reçoivent leurs liens comme celles de l'audio.

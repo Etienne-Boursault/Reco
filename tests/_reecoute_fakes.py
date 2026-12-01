@@ -33,7 +33,8 @@ TRANSCRIPTION = """\
 INDICATION_FOLAMOUR = (
     "[Indication, pas dans l'audio] L'écran affiche « DOCTEUR FOLAMOUR 7 » à 00:14:49. Cherche dans cet extrait "
     "l'œuvre que l'écran affiche, même si elle n'est que citée ou comparée ; elle peut être dite par son titre "
-    "anglais ou par un titre approximatif. Donne son titre exact, en français s'il existe.")
+    "anglais ou par un titre approximatif. Donne son titre exact, en français s'il existe. La citation est la "
+    "phrase où l'œuvre est nommée.")
 LIGNE_FOLAMOUR = ("[00:14:42] Et là, on rentre dans un thriller, un huis clos un peu à la Docteur Strangelove, "
                   "à Docteur Folamour justement,")
 CITATION_FOLAMOUR = "un huis clos un peu à la Docteur Strangelove, à Docteur Folamour justement,"

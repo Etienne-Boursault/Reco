@@ -13,10 +13,16 @@ venues de groupes différents, font un seul appel. La promo de l'émission (le b
 la source) ne déclenche aucun appel : « UN BON MOMENT- ALBERT DUPONTEL » n'est pas une œuvre recommandée.
 
 Une carte au plus par groupe. Une reco est refusée si : elle porte le titre de la source ; elle ne ressemble strictement à
-aucun bandeau du groupe (`cartes_bandeaux.ressemblance_stricte`) ; sa citation n'est pas dite dans la fenêtre
-(`caler_citations.trouver`, sur les lignes lues dans le fichier, jamais dans l'extrait, qui porte l'indication). Entre les
-recos restantes : le même titre avant le morceau commun, puis le plus long morceau. La carte est refusée à la création si le
-titre de la reco est déjà celui d'une carte de l'épisode (`cartes_bandeaux.rappel`, cartes relues juste avant chaque création).
+aucun bandeau du groupe (`cartes_bandeaux.ressemblance_stricte`) ; sa citation n'est dite dans aucune des fenêtres de
+l'appel (`caler_citations.trouver`, fenêtre par fenêtre, sur les lignes lues dans le fichier, jamais dans l'extrait, qui
+porte l'indication) ; sa citation ne nomme ni le titre proposé ni le titre de l'écran (`cartes_bandeaux.cite` : sans
+elle, une phrase quelconque de la fenêtre ferait une œuvre que l'audio ne dit pas). Entre les recos restantes : le même
+titre avant le morceau commun, puis le plus long morceau. La carte est refusée à la création si le titre de la reco
+ressemble à celui d'une carte de l'épisode (`cartes_bandeaux.rappel`, cartes relues juste avant chaque création).
+
+Une fiche ou une transcription illisible arrête la réécoute de l'épisode avant tout appel (`nouvelle_reco.cartes_episode`
+et `cartes_bandeaux.lire_lignes`, `strict`) : une carte de l'audio qu'on n'a pas pu lire ferait un doublon, une transcription
+qu'on n'a pas pu lire ferait dire « sans transcription ». Une panne à la création d'un groupe est dite pour ce groupe seul.
 
 `reecouter` appelle le modèle et choisit, sans rien écrire. `creer` écrit, par `nouvelle_reco.allouer` : jamais par
 `extract_recos._persist_recos`, donc une carte de l'audio n'est jamais modifiée ni retirée. Un appel en échec n'est jamais
@@ -49,7 +55,7 @@ from caler_citations import (
     trouver,
 )
 from common import log, read_json, reco_prefix
-from consigne_extraction import INDICATION_REECOUTE
+from consigne_extraction import INDICATION_REECOUTE, SYSTEM_PROMPT, USER_TEMPLATE
 from titres import meme_titre
 from transcription_mesures import saison
 
@@ -133,9 +139,12 @@ def _appeler(client: Any, source_id: str, source: dict, episode: dict, extrait: 
     hotes = er._intervenants(source, episode)
 
     def essayer(m: str) -> list[dict[str, Any]]:
+        champs = _mesures.champs_etape(provider, m, "sync")
+        # l'indication est hors des gabarits de l'extraction : son texte entre dans l'empreinte de l'étape (T1-15)
+        empreinte = telemetry.llm.prompt_sha256(SYSTEM_PROMPT, USER_TEMPLATE, INDICATION_REECOUTE)
+        champs = {**champs, "prompt_sha256": empreinte, "config": {**champs["config"], "prompt_sha256": empreinte}}
         with telemetry.stage("banner_relisten", source_id=source_id, command="reecoute_bandeaux",
-                             episode_guid=episode["guid"], season=saison(episode),
-                             **_mesures.champs_etape(provider, m, "sync")):
+                             episode_guid=episode["guid"], season=saison(episode), **champs):
             brutes = er._call_llm(client, m, source.get("title", source_id), hotes, extrait, provider)
         return [reco for reco in map(er._normalize_reco, brutes) if reco]
 
@@ -159,6 +168,7 @@ def _rang(raison: str) -> tuple[int, int]:
 def _choisir(grappe: list[int], resultats: list[Resultat], lus: list[dict], lignes: list, fenetres: dict,
              recos: list[dict[str, Any]], titre_source: str, modele: str) -> None:
     gardees: dict[int, list[tuple[tuple[int, int], dict, int]]] = {r: [] for r in grappe}
+    tout = _reunir(i for g in grappe for i in fenetres[g])  # la citation se cherche fenêtre par fenêtre, dans tout l'appel
     for reco in recos:
         titre = reco["title"]
         if meme_titre(titre, titre_source):
@@ -172,9 +182,12 @@ def _choisir(grappe: list[int], resultats: list[Resultat], lus: list[dict], lign
             for g in grappe:
                 _refuser(resultats[g], titre, "ne ressemble à aucun bandeau à créer")
             continue
-        seconde = trouver(reco.get("quote"), [ligne for ligne in lignes if _dans(ligne[0], fenetres[r])])
+        seconde = next((s for debut, fin in tout if (s := trouver(
+            reco.get("quote"), [ligne for ligne in lignes if debut <= ligne[0] <= fin])) is not None), None)
         if seconde is None:
             _refuser(resultats[r], titre, "citation introuvable dans la fenêtre")
+        elif not any(cartes_bandeaux.cite(reco["quote"], t) for t in (titre, *(lus[i]["titre"] for i in resultats[r].groupe))):
+            _refuser(resultats[r], titre, "la citation ne nomme pas l'œuvre")
         else:
             gardees[r].append((rangs[r], reco, seconde))
     for r, candidates in gardees.items():
@@ -194,7 +207,7 @@ def reecouter(source_id: str, episode: dict[str, Any], lus: list[dict], groupes:
     `chemin` : la transcription de l'épisode. Un appel en échec, ou une réponse vide, laisse son groupe sans reco."""
     source = common.load_source(source_id)
     titre_source = source.get("title", source_id)
-    lignes = cartes_bandeaux.lire_lignes(chemin)
+    lignes = cartes_bandeaux.lire_lignes(chemin, strict=True)
     resultats = [Resultat(g, lus[g[0]]["titre"]) for g in groupes]
     fenetres: dict[int, list[Intervalle]] = {}
     for r, res in enumerate(resultats):
@@ -229,29 +242,38 @@ def creer(source_id: str, episode: dict[str, Any], resultats: list[Resultat], ch
           provider: str = "anthropic") -> None:
     """Écrit la carte brouillon de chaque résultat `retenue`, par `nouvelle_reco.allouer`. Les cartes de l'épisode sont
     relues juste avant chaque création, celles de ce passage comprises : un titre déjà pris (`rappel`) ne crée rien."""
-    import extract_recos as er
     guid = episode["guid"]
-    courants = None
+    courants: list = []  # lus au premier groupe qui crée, une fois
     for res in resultats:
         if res.etat != "retenue":
             continue
-        cartes = nouvelle_reco.cartes_episode(source_id, guid)
-        if trouvee := cartes_bandeaux.rappel(res.reco["title"], cartes):
-            carte = cartes[trouvee[0]]
-            _fixer(res, "couverte", f"{carte.get('id')} « {carte.get('title')} »")
-            continue
-        if courants is None:
-            courants = mots_courants_source(source_id) or mots_courants(cartes_bandeaux.lire_lignes(chemin))
-        reco = {**res.reco, "timestamp": horodatage(res.minutage)}  # sa citation a été trouvée : `quote` existe
-        reco["quote"] = corriger_noms(reco["quote"], noms_de(reco), courants)[0]
-        carte = er._create_reco(source_id, guid, reco, reco_prefix(source_id), 0, provider,
-                                transcript_source=episode.get("transcriptSource") or "acast",
-                                transcript_model=episode.get("transcriptModel"), llm_model=res.modele, worker="bandeau")
-        carte.pop("id")  # l'id est celui du nom de fichier, donné par l'allocation
-        new_id, fichier = nouvelle_reco.allouer(source_id, guid, carte)
-        graphies.garder_brouillon(source_id, {**carte, "id": new_id})
-        res.carte = (new_id, fichier)
-        _fixer(res, "creee", new_id)
+        try:  # une panne ne coupe ni les groupes suivants, déjà payés, ni le compte de ce qui est créé
+            _creer_un(source_id, guid, episode, res, chemin, provider, courants)
+        except Exception as exc:  # noqa: BLE001
+            cause = f"{exc}" or type(exc).__name__
+            _fixer(res, "echec", f"carte {res.carte[0]} créée, mais {cause}" if res.carte else cause)
+
+
+def _creer_un(source_id: str, guid: str, episode: dict[str, Any], res: Resultat, chemin: Path, provider: str,
+              courants: list) -> None:
+    import extract_recos as er
+    cartes = nouvelle_reco.cartes_episode(source_id, guid, strict=True)
+    if trouvee := cartes_bandeaux.rappel(res.reco["title"], cartes):
+        carte = cartes[trouvee[0]]
+        _fixer(res, "couverte", f"{carte.get('id')} « {carte.get('title')} »")
+        return
+    if not courants:
+        courants.append(mots_courants_source(source_id) or mots_courants(cartes_bandeaux.lire_lignes(chemin, strict=True)))
+    reco = {**res.reco, "timestamp": horodatage(res.minutage)}  # sa citation a été trouvée : `quote` existe
+    reco["quote"] = corriger_noms(reco["quote"], noms_de(reco), courants[0])[0]
+    carte = er._create_reco(source_id, guid, reco, reco_prefix(source_id), 0, provider,
+                            transcript_source=episode.get("transcriptSource") or "acast",
+                            transcript_model=episode.get("transcriptModel"), llm_model=res.modele, worker="bandeau")
+    carte.pop("id")  # l'id est celui du nom de fichier, donné par l'allocation
+    new_id, fichier = nouvelle_reco.allouer(source_id, guid, carte)
+    res.carte = (new_id, fichier)
+    graphies.garder_brouillon(source_id, {**carte, "id": new_id})
+    _fixer(res, "creee", new_id)
 
 
 def reecouter_episode(source_id: str, guid: str, client: Any, modele: str, secours: str | None = None,
@@ -261,8 +283,8 @@ def reecouter_episode(source_id: str, guid: str, client: Any, modele: str, secou
     if not bandeaux_v1.actif() or not (lus := lire_bandeaux.bandeaux_lus(source_id, guid)):
         return []
     chemin = common.transcript_path_for(source_id, guid)
-    lignes = cartes_bandeaux.lire_lignes(chemin)
-    groupes = cartes_bandeaux.classer(lus, nouvelle_reco.cartes_episode(source_id, guid), lignes).a_creer()
+    lignes = cartes_bandeaux.lire_lignes(chemin, strict=True)
+    groupes = cartes_bandeaux.classer(lus, nouvelle_reco.cartes_episode(source_id, guid, strict=True), lignes).a_creer()
     episode = read_json(common.find_episode_by_guid(source_id, guid))
     resultats = reecouter(source_id, episode, lus, groupes, chemin, client, modele, secours, provider)
     creer(source_id, episode, resultats, chemin, provider)

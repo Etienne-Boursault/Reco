@@ -81,9 +81,10 @@ def test_un_second_passage_ne_fait_aucun_appel(depot):
 
 # ===== les pannes et le modèle de secours ======================================
 def test_un_appel_en_echec_dit_sa_cause_et_les_groupes_suivants_continuent(depot, caplog):
-    _transcription(TRANSCRIPTION + "".join(f"[01:30:{s:02d}] phrase {s}\n" for s in range(0, 60, 5)))
+    _transcription(TRANSCRIPTION + "[01:30:10] ce soir on parle d'Hippocrate et de médecine\n"
+                   + "".join(f"[01:30:{s:02d}] phrase {s}\n" for s in range(15, 60, 5)))
     _bandeaux(FOLAMOUR, {"debut": 5405, "fin": 5407, "titre": "HIPPOCRATE", "acces": "TV"})
-    client = Client(RuntimeError("boum"), [_reco("Hippocrate", "phrase 10 phrase 15")])
+    client = Client(RuntimeError("boum"), [_reco("Hippocrate", "ce soir on parle d'Hippocrate et de médecine")])
 
     resultats = _reecouter(client)
 
@@ -190,3 +191,48 @@ def test_chaque_appel_est_une_etape_banner_relisten(depot, metrics_db):
         assert conn.execute("SELECT count(*) FROM llm_calls").fetchone() == (1,)
     finally:
         conn.close()
+
+
+def test_l_empreinte_de_la_consigne_de_la_reecoute_suit_son_indication(depot, metrics_db, monkeypatch):
+    """Changer le texte de l'indication change l'empreinte notée par l'étape (revue du tour 1, T1-15)."""
+    import sqlite3
+
+    import extraction_mesures
+    import reecoute_bandeaux as rb
+    _bandeaux(FOLAMOUR)
+
+    _reecouter(Client([]))
+    monkeypatch.setattr(rb, "INDICATION_REECOUTE", rb.INDICATION_REECOUTE + " Une phrase de plus.")
+    _reecouter(Client([]))
+
+    conn = sqlite3.connect(metrics_db)
+    try:
+        empreintes = [ligne[0] for ligne in conn.execute("SELECT prompt_sha256 FROM stage_attempts ORDER BY started_at")]
+    finally:
+        conn.close()
+    assert len(set(empreintes)) == 2 and extraction_mesures.empreinte_prompt() not in empreintes
+
+
+def test_une_fiche_illisible_qui_porte_le_titre_du_bandeau_ne_fait_ni_appel_ni_doublon(depot):
+    """Revue du tour 1, T1-4 : la carte de l'audio « Docteur Folamour » est illisible ; le bandeau n'est pas « libre »."""
+    _carte("0001", "ds-0001", "Docteur Folamour", "00:14:42").write_bytes(b"{pas du json")
+    _bandeaux(FOLAMOUR)
+    client = Client([_reco("Docteur Folamour", CITATION_FOLAMOUR)])
+
+    with pytest.raises(ValueError, match=r"fiche 0001.json illisible"):
+        _reecouter(client)
+
+    assert client.appels == [] and sorted(p.name for p in common.recos_dir_for(SOURCE).glob("*.json")) == ["0001.json"]
+
+
+def test_une_transcription_illisible_arrete_la_reecoute_au_lieu_de_la_dire_vide(depot):
+    chemin = common.transcript_path_for(SOURCE, GUID)
+    chemin.unlink()
+    chemin.mkdir()
+    _bandeaux(FOLAMOUR)
+    client = Client()
+
+    with pytest.raises(OSError, match="transcription illisible"):
+        _reecouter(client)
+
+    assert client.appels == []
