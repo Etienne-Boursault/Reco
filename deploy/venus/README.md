@@ -5,8 +5,9 @@ aucun portable ne soit allumé, venus :
 
 1. **détecte** la vidéo sur la chaîne et crée l'épisode (`yt-<id>`) ;
 2. **transcrit** l'audio sur son processeur — `large-v3-turbo`, ~17 min pour 82 min ;
-3. **extrait** les recos candidates, en brouillon (avec `RECO_BANDEAUX=1`, après avoir lu à
-   l'écran les bandeaux de la vidéo, qui complètent la transcription : voir plus bas) ;
+3. **extrait** les recos candidates, en brouillon, à partir de la transcription seule (avec `RECO_BANDEAUX=1`, la
+   chaîne lit en parallèle, à l'écran, les bandeaux de la vidéo, qui complètent la transcription, puis les rapproche
+   de l'audio : voir plus bas) ;
 4. **réécoute** les quelques secondes d'où vient chaque citation, en soufflant à Whisper
    les noms que l'extraction a reconnus (`preciser_citations.py`) : la citation publiée
    vient telle quelle de la transcription, qui écorche les noms propres ;
@@ -127,13 +128,21 @@ bandeaux roses qu'*Un bon moment* affiche à l'écran (le titre d'une œuvre cit
 Dans la V1, fusionner met en service (le passage tire `main`) : tout ce qui se voit passe donc par
 un interrupteur.
 
+Le 1/12/2026 à 19 h 38, au vu du schéma de la chaîne, Étienne a demandé : « C'est encore du séquentiel,
+non ? ». Il a répondu « R1 A » : **l'extraction de l'audio n'attend plus jamais les bandeaux**, et le
+rapprochement des bandeaux avec l'audio, réécoute comprise, est une **étape à part**, lancée à chaque
+passage dès que l'audio et les bandeaux d'un épisode sont là, lecture à la main comprise. L'ordre d'un
+passage : détecter, transcrire, extraire, `lire-bandeaux`, `rapprocher`, chercher les liens, finaliser.
+
 - **L'interrupteur** : `RECO_BANDEAUX=1` dans le `.env`. Coupé par défaut (absent, vide ou toute
-  autre valeur) : l'étape ne part pas, l'extraction n'attend rien et sa consigne reste celle d'avant,
-  à l'octet près. Seule la valeur `1` l'active.
+  autre valeur) : les étapes `lire-bandeaux` et `rapprocher` ne partent pas, l'extraction n'inscrit rien
+  et n'attend rien, et sa consigne reste celle d'avant, à l'octet près. Seule la valeur `1` l'active.
 - **Ce qu'il active** :
-  1. **l'étape** `lire-bandeaux`, entre la transcription et l'extraction : elle télécharge la
+  1. **l'étape** `lire-bandeaux`, **indépendante de l'extraction** : lancée après elle dans le passage, et
+     jamais attendue. Elle télécharge la
      vidéo, lit les bandeaux (environ une minute au rejeu du 1/12/2026 : 53 à 58 s par épisode) et écrit `tools/output/bandeaux/<source>/<guid>.json`,
-     hors de Git, comme les transcriptions. Seuls les épisodes transcrits depuis YouTube en ont.
+     hors de Git, comme les transcriptions. Seuls les épisodes transcrits depuis YouTube en ont, tant que la chaîne
+     les suit (transcrits, pas finalisés, pas encore extraits ou inscrits au rapprochement).
      Elle lit chaque bandeau par ses deux cadres (le titre en rouge, l'accès en violet), recadrés dans
      la couleur de l'image, avec un repli `--psm 13` pour un mot seul ; elle écarte le code
      promotionnel (rejeu du 1/12/2026 : 73 titres exacts sur 77, puis 31 sur 37 sur deux épisodes
@@ -141,15 +150,15 @@ un interrupteur.
      bandeau, ni promotion, ni personne) est écrit au journal du passage : « Bandeaux de `<guid>` :
      N seconde(s) lue(s) dont l'accès est inconnu : … ». Les images de travail (356 Ko la seconde,
      en couleur) restent dans le dossier temporaire du conteneur, jamais sous `output/` ;
-  2. **la réécoute de l'audio autour des bandeaux sans carte**, à l'extraction : le modèle de l'extraction
+  2. **l'étape `rapprocher`, la réécoute de l'audio autour des bandeaux sans carte** : le modèle de l'extraction
      complète ne reçoit jamais les bandeaux (elle reste celle d'avant, `prompt_version`
      `recos-extraction-v1`, `docs/workflow-metrics.md`). L'audio et l'écran sont lus en parallèle (décision du
      1/12/2026), et un bandeau sans carte est réécouté dans l'audio, jamais transformé en carte d'après son
-     texte : juste après le calage des citations, la chaîne relit l'audio autour de chaque bandeau à créer
-     (quelques appels de 10 à 30 s sous le verrou, jusqu'à 2 min de plus par épisode) et crée en brouillon une
-     carte par œuvre que l'audio dit (« + k carte(s) retrouvée(s) à l'audio grâce à l'écran » dans son message,
-     avec les bandeaux restés sans œuvre à l'audio et la cause d'un appel en échec). Elle ne touche jamais une
-     carte de l'audio, et le bandeau sans œuvre reste dans la liste (point 3) ;
+     texte. À chaque passage, pour chaque épisode extrait et inscrit dont les bandeaux sont lus, la chaîne relit
+     l'audio autour de chaque bandeau libre qu'elle n'a **jamais vu** (quelques appels de 10 à 30 s sous le verrou,
+     jusqu'à 2 min de plus par épisode, la page de validation arrêtée) et crée en brouillon une
+     carte par œuvre que l'audio dit. Elle ne touche jamais une carte de l'audio, et le bandeau sans œuvre
+     reste dans la liste (point 3) ;
   3. **la liste** des bandeaux libres et du bruit, en tête de l'épisode dans la relecture, et **la section
      « Rappels à l'écran »** (sans bouton) des bandeaux qui rappellent une œuvre déjà là ;
   4. **le bouton** « Créer la carte » de cette liste (un brouillon rempli depuis le fichier lu ; la
@@ -160,24 +169,41 @@ un interrupteur.
 
   La relecture lit l'interrupteur dans l'environnement du service : après un changement du `.env`,
   `docker compose up -d --force-recreate review`, sous le verrou du passage.
-- **Les bornes** : l'étape est coupée à **10 min** (`timeout`, puis `docker stop` sur le conteneur,
+- **Les bornes de la lecture** : l'étape est coupée à **10 min** (`timeout`, puis `docker stop` sur le conteneur,
   qui porte un nom propre au passage, `reco-bandeaux-<n° du passage>`, parce que le service a déjà
   son `container_name`). Un échec est noté `echec lire-bandeaux` et le passage continue. La sonde
   `a-lire-bandeaux` répond 0 (un épisode à lire) ou 3 (rien à lire, ou interrupteur coupé) ; tout
   autre code est un échec noté `echec a-lire-bandeaux`, et la chaîne continue : 1 est ce que rend
   `docker compose run` quand le démon ne répond pas, 2 une panne de la sonde. Le passage ne lit qu'un
-  épisode à la fois, celui dont la transcription est la plus ancienne ; l'étape ne réécrit pas
+  épisode à la fois, celui sans échec d'abord, puis le moins essayé ; l'étape ne réécrit pas
   l'état de la chaîne : lancée à la main pendant un passage, elle ne corrompt rien et n'efface rien de ce que le
   passage y écrit. Mais ne pas lancer la lecture d'un épisode que le passage est en train de lire : deux lectures
   du même fichier comptent ses essais deux fois, et le troisième essai donne « sans ».
-  **L'extraction n'attend jamais plus de 30 min** après la fin de la transcription, quelle que soit
-  la panne (Docker refusé, image absente) : passé ce délai, ou si l'âge est inconnu, l'épisode part
-  sans bandeaux et le journal dit pourquoi. Hors des fenêtres de publication, où le passage ne vient
-  que toutes les deux heures, un échec passager donne donc un épisode extrait sans bandeaux. Le
-  tableau de bord dit, sous l'épisode transcrit, qu'il attend ses bandeaux et pourquoi (fichier
-  absent, ou à reprendre après *n* essais). Passé ce délai, la relecture de l'épisode dit « lecture
-  abandonnée » avec le renvoi à « Relire un épisode » ci-dessous, au lieu de « à reprendre » ; un fichier absent (épisode
-  d'avant la mise en service, transcription effacée) ne dit rien.
+  **L'extraction n'attend jamais la lecture**, quelle que soit la panne (Docker refusé, image absente) :
+  l'épisode est extrait comme d'habitude, et sa lecture se reprend au passage suivant, trois essais au plus, tant que
+  la chaîne le suit. Le tableau de bord dit, sous l'épisode, « Bandeaux de l'écran à lire » et pourquoi (fichier
+  absent, ou à reprendre après *n* essais). Quand la chaîne ne suit plus l'épisode (finalisé, ou extrait sans
+  inscription), la relecture de l'épisode dit « lecture abandonnée » avec le renvoi à « Relire un épisode »
+  ci-dessous, au lieu de « à reprendre » ; un fichier absent (épisode d'avant la mise en service, transcription
+  effacée) ne dit rien.
+- **Les bornes du rapprochement** : la sonde `a-rapprocher` répond 0 (un appel ou une écriture à faire), 3 (rien à
+  faire, ou interrupteur coupé) ou 2 (une fiche de la source est illisible, ou rien que des épisodes inconnus : elle ne
+  lance alors pas l'étape) ; tout autre code est un échec noté `echec a-rapprocher`, et la chaîne continue. Sur 0, le
+  passage arrête la page de validation (`docker compose stop review`), lance `rapprocher` sous le verrou de la chaîne,
+  puis relance la page ; un échec est noté `echec rapprocher`. Aucune borne de durée, comme pour l'extraction : un appel
+  qui pend garde la page arrêtée. Par bandeau : **3 essais au plus, une heure entre deux essais**, puis l'abandon. Un
+  verrou tenu (la page de validation en cours d'écriture) n'écrit rien et ne compte aucun essai : le message dit que le
+  rapprochement est repoussé, et le passage suivant le reprend. Un geste d'Étienne (supprimer, fusionner ou renommer
+  une carte, créer puis supprimer une carte de bandeau) ne relance jamais d'appel : un bandeau vu n'est plus redemandé.
+  Les épisodes **relus, finalisés ou publiés ne reçoivent aucun brouillon**, et **seuls les épisodes inscrits** sont
+  rapprochés : aucun ancien épisode ne l'est à l'allumage de l'interrupteur.
+- **Les messages** : le jour d'un épisode, deux messages sur Matrix. Celui de l'extraction est celui d'avant les
+  bandeaux. Celui de l'écran, « 🖥️ *titre* : réécoute autour des bandeaux de l'écran », part par épisode seulement si
+  l'étape a fait un appel, écrit un abandon ou mis la marque de côté ; il dit les cartes retrouvées à l'audio, les
+  bandeaux restés sans œuvre, la cause d'un échec (au premier essai seulement), l'abandon après 3 essais, puis le lien de
+  l'épisode. Si l'inscription de l'épisode au rapprochement échoue, l'épisode n'est pas extrait : « Extraction impossible
+  … inscription au rapprochement refusée », une fois, code 1. Les liens des cartes retrouvées sont cherchés dans le même
+  passage : `chercher-liens` suit `rapprocher`.
 - **Relire un épisode** : effacer son fichier, puis lancer, sans l'interrupteur s'il est coupé :
 
   ```sh
@@ -186,7 +212,8 @@ un interrupteur.
   ```
 
   `--guid` passe outre l'interrupteur et « pas encore extrait ». Pour la mesure au banc :
-  `tools/README.md`.
+  `tools/README.md`. Au passage suivant, `rapprocher` demande les bandeaux **neufs** du fichier relu (début, fin,
+  titre ou accès différents) et jamais ceux qu'il a déjà vus.
 
   Rien ne relit seul un fichier déjà écrit : il ne dit pas par quelle méthode il a été lu, et les
   épisodes lus avant le 1/12/2026 le sont par l'ancienne (la bande entière, en gris). Pour les relire
@@ -194,16 +221,44 @@ un interrupteur.
   passage (jamais pendant que le passage lit ce même épisode). Une carte déjà faite d'un ancien
   bandeau peut ne plus couvrir le titre relu : relever les cartes de l'épisode avant de le relire.
   L'image Docker ne change pas : Tesseract et ses langues y sont déjà.
+- **Forcer une nouvelle réécoute** (rare, parce qu'un bandeau vu n'est jamais redemandé de lui-même, même si sa
+  carte a été supprimée) : arrêter la page, effacer la marque de l'épisode,
+  `tools/output/rapprochement/<source>/<guid>.json` (le guid passé par `common.slugify`), puis lancer
+  `rapprocher --guid`, qui la recrée vide : tous les bandeaux de l'épisode sont alors jamais vus. Une marque effacée
+  sans cette commande désinscrit l'épisode : il n'est plus rapproché. Une transcription changée remet de même la marque
+  à zéro.
+
+  ```sh
+  docker compose stop review
+  docker compose run --rm pipeline python traiter_nouveaux_episodes.py \
+    --source un-bon-moment rapprocher --guid <guid>
+  docker compose start review
+  ```
+
+- **Inscrire un ancien épisode** (extrait avant la mise en service, ou avant que l'interrupteur soit mis : aucun n'est
+  rapproché à l'allumage) : même commande, page arrêtée et interrupteur mis. `rapprocher --guid` l'inscrit, puis le
+  rapproche tout de suite si son fichier de bandeaux est `lu` (sinon, lire d'abord le fichier avec `lire-bandeaux
+  --guid` : l'épisode inscrit est suivi, le passage le rapproche ensuite). Il **refuse**, en disant pourquoi au journal,
+  si l'interrupteur est coupé, si l'épisode est inconnu ou pas encore extrait, déjà finalisé ou publié, ou relu de bout
+  en bout : la chaîne ne crée aucun brouillon sur un épisode relu.
+- **Une carte supprimée avant la lecture** : si Étienne supprime une carte de l'audio avant que les bandeaux de
+  l'épisode aient été lus et rapprochés une première fois (lecture tardive), le bandeau qui la couvrait est alors
+  libre, et le premier rapprochement peut recréer une carte. C'est rare : d'ordinaire l'extraction, la lecture et
+  le rapprochement ont lieu au même passage. Une fois vu, un bandeau n'est plus jamais redemandé.
 - **Une panne des cartes** : si leur création échoue, le journal et le message de la chaîne disent pourquoi, l'épisode
-  reste extrait et relisible, et la liste de la relecture propose ses bandeaux. Elle relit toutes les fiches de la
-  source pour chaque carte créée : à mesurer au premier épisode.
-- **Ce qui change même interrupteur coupé** : une sonde de plus par passage (un conteneur de
-  quelques secondes, qui répond 3), l'image qui gagne Tesseract, la route « Créer la carte » qui
-  refuse, et un fichier JSON qui n'est pas en UTF-8 qui est réécrit au lieu de faire échouer l'écriture.
+  reste extrait et relisible, et la liste de la relecture propose ses bandeaux. Le passage dû suivant, au bout d'une
+  heure, refait la seule création, sans nouvel appel. La création relit toutes les fiches de la
+  source pour chaque carte créée, et la sonde `a-rapprocher` lit les fiches de la source et la transcription de chaque
+  épisode rapprochable à chaque passage : à mesurer au premier passage.
+- **Ce qui change même interrupteur coupé** : deux sondes de plus par passage (`a-lire-bandeaux` et `a-rapprocher` :
+  chacune un conteneur de quelques secondes, qui répond 3), l'image qui gagne Tesseract, la route « Créer la carte »
+  qui refuse, et un fichier JSON qui n'est pas en UTF-8 qui est réécrit au lieu de faire échouer l'écriture. L'étape
+  `rapprocher` ne fait rien (code 0), l'extraction n'inscrit rien, n'attend rien, et son message est celui d'avant. Les
+  marques déjà écrites restent, inactives, et reprennent quand on rallume.
 - **Les contrôles de l'image** : voir « Opérations courantes » ; en particulier
   `tesseract --list-langs`, qui doit lister `eng` et `fra`.
 - **Le retour arrière** : retirer la ligne `RECO_BANDEAUX` du `.env`, puis recréer `review` (la
-  commande ci-dessus). Les fichiers déjà lus restent, invisibles. Pour l'image elle-même, remettre
+  commande ci-dessus). Les fichiers déjà lus et les marques restent, invisibles. Pour l'image elle-même, remettre
   l'ancienne : `docker tag reco-atelier:2026-11-14-pillow13 reco-atelier:2026-12-01-bandeaux` (sans
   `build`), puis un commit qui remet l'ancienne étiquette dans `compose.yml`.
 
@@ -396,7 +451,7 @@ SPOTIFY_CLIENT_SECRET=…
 RECO_SPOTIFY=0                 # sans Premium, l'API répond 403 : liens posés à la publication (docs/reseaux-episode.md)
 RECO_GITHUB_TOKEN=…            # ouvre la PR de publication ; absent, le message porte le lien de comparaison ; /bord lit GitHub sans lui (appels anonymes, 60 par heure)
 RECO_SORTIES_ANNONCEES=1       # relance quotidienne des liens à la sortie annoncée ; absent, l'étape ne fait rien
-RECO_BANDEAUX=1                # bandeaux de l'écran (étape, cartes, liste, rappels, signal) ; absent, rien ne change
+RECO_BANDEAUX=1                # bandeaux de l'écran (lecture, rapprochement, cartes, liste, rappels, signal) ; absent, rien ne change
 RECO_RAPPEL_DIMANCHE=1        # message Matrix du dimanche soir à partir de 20 h ; absent, l'étape ne fait rien
 RECO_KUMA_PUSH_URL=…           # moniteur « push » Uptime Kuma ; absent, aucun ping n'est envoyé
 RECO_AUDIENCE_KEY=…            # la même clé que chez l'hébergeur : /bord lit l'audience par GET /api/bord ; absente, la page dit « clé absente »
