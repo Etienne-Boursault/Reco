@@ -345,3 +345,30 @@ export function evenementDeSignal({
     aVuFiche,
   };
 }
+
+/**
+ * La ligne d'un signal de fin de visite (BORD B, AUD-1 A, 2026-12-01), reçu par
+ * `signal.mjs`. Une tranche de durée en temps de page visible (jamais la durée
+ * exacte) et un oui/non « a interagi » (défilement, toucher ou touche) : rien
+ * d'autre ne vient du navigateur. L'empreinte est celle du jour, comme pour un
+ * signal « page vue ». Ce n'est jamais une visite : l'agrégat ne prend pour
+ * visite qu'une ligne sans `nature`.
+ */
+export function evenementDeFin({
+  chemin,
+  tranche,
+  interagi,
+  ip = null,
+  sel = null,
+  maintenant = new Date(),
+}) {
+  const jour = maintenant.toISOString().slice(0, 10);
+  return {
+    ts: heureRonde(maintenant),
+    nature: 'fin',
+    chemin: cheminSeul(chemin),
+    tranche,
+    interagi,
+    visiteur: empreinteDuJour(ip, sel, jour),
+  };
+}

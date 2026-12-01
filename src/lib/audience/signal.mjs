@@ -27,6 +27,12 @@
  *   27/11/2026) : la mesure gardée dans le navigateur ne le quitte jamais,
  *   seuls ces trois oui/non l'accompagnent, sans identifiant. Voir
  *   `lireSignal` pour ce qui est refusé (400) ou ignoré.
+ * - Le même point d'entrée reçoit le signal de FIN de visite (BORD B, AUD-1 A,
+ *   2026-12-01) : `{ nature: 'fin', chemin, tranche, interagi }`, tranche
+ *   parmi quatre valeurs, `interagi` booléen strict ; autre chose : 400. La
+ *   ligne écrite porte `nature: 'fin'` et n'est jamais comptée comme visite.
+ *   Elle a sa propre réserve de 30 par minute et compte dans le plafond du
+ *   jour (`maxLignesJour`).
  * - Sans sel (`RECO_AUDIENCE_SALT`), la ligne s'écrit avec `visiteur: null`,
  *   comme une visite : un sel absent ne fait pas taire la mesure.
  * - Origine : on compare le NOM D'HÔTE de `Origin` à celui de `Host`, sans le
@@ -44,7 +50,7 @@
  * remontée), 400 (corps, chemin ou oui/non invalide), 403 (origine), 405, 408
  * (corps trop lent), 413 (corps > 1 Kio), 429 (30 signaux par minute).
  */
-import { cheminSeul, estUnePage, evenementDeSignal } from './derive.mjs';
+import { cheminSeul, estUnePage, evenementDeFin, evenementDeSignal } from './derive.mjs';
 import { adresseCliente, sourceDuChemin } from './mesure.mjs';
 import { enregistrer } from './storage.mjs';
 
@@ -104,6 +110,9 @@ function lireCorps(req, max, delaiMs) {
 
 const CHAMPS_OUI_NON = ['revenant', 'aVuEpisode', 'aVuFiche'];
 
+/** Les durées de visite acceptées (`utils/finDeVisite.ts`), jamais la durée exacte. */
+const TRANCHES = ['moins-10s', '10s-1min', '1-5min', 'plus-5min'];
+
 /**
  * Le signal reçu : `{ chemin, …les trois oui/non }`, ou `null` s'il est refusé
  * (400). Les trois oui/non sont des booléens stricts, tous présents ou tous
@@ -122,6 +131,12 @@ function lireSignal(corps) {
   const chemin = valeur?.chemin;
   if (typeof chemin !== 'string' || chemin.length > 512) return null;
   if (!estUnePage(chemin, 'GET') || estMeta(chemin)) return null;
+  if (valeur.nature === 'fin') {
+    const { tranche, interagi } = valeur;
+    // Forme stricte : une tranche inconnue ou un non-booléen est un client cassé ou forgé.
+    if (!TRANCHES.includes(tranche) || typeof interagi !== 'boolean') return null;
+    return { nature: 'fin', chemin, tranche, interagi };
+  }
   const presents = CHAMPS_OUI_NON.filter((c) => c in valeur);
   if (presents.length === 0) return { chemin };
   if (presents.length < CHAMPS_OUI_NON.length) return null;
@@ -187,8 +202,12 @@ export function creerSignal(options = {}) {
       const recu = lireSignal(corps);
       if (recu === null) return repondre(res, 400);
 
-      const ligne = evenementDeSignal({ ...recu, ip, sel, maintenant });
-      if (limite(ligne.visiteur ?? ip ?? 'inconnu', maintenant.getTime())) {
+      const ligne = recu.nature === 'fin'
+        ? evenementDeFin({ ...recu, ip, sel, maintenant })
+        : evenementDeSignal({ ...recu, ip, sel, maintenant });
+      // La fin a sa propre réserve : elle ne prive pas la « page vue » suivante de son quota.
+      const cleLimite = `${ligne.nature}|${ligne.visiteur ?? ip ?? 'inconnu'}`;
+      if (limite(cleLimite, maintenant.getTime())) {
         return repondre(res, 429);
       }
 

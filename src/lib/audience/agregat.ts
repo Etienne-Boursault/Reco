@@ -27,6 +27,7 @@ import {
   compterColonnes,
   dateDeBascule,
   estSignal,
+  estVisite,
   joursEnPanne,
   sommerColonnes,
   type Colonnes,
@@ -346,7 +347,7 @@ export function agreger({
     const lignes = dossiers.flatMap((d) => lireJsonl<Visite | Signal>(join(d.visites, `${jour}.jsonl`)));
     return {
       jour,
-      v: lignes.filter((l) => !estSignal(l)) as Visite[],
+      v: lignes.filter(estVisite) as Visite[],
       signaux: lignes.filter(estSignal) as Signal[],
     };
   });

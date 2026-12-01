@@ -226,6 +226,7 @@ const estAccueil = Astro.url.pathname === '/';
       import { creerMesure } from '../utils/mesureNavigateur';
       import { cablerInterfaceMesure } from '../utils/interfaceMesure';
       import { cablerSignalVue } from '../utils/signalVue';
+      import { cablerFinDeVisite } from '../utils/finDeVisite';
 
       // AU-2 B (2026-11-27) : la mesure reste dans le navigateur ; seuls trois
       // oui/non partent avec le signal. `noterPage` est appelée à l'envoi.
@@ -238,6 +239,9 @@ const estAccueil = Astro.url.pathname === '/';
       // se branchent sur la même mesure ; la ligne n'apparaît qu'après l'envoi du signal.
       const { apresEnvoi } = cablerInterfaceMesure(document, window, mesure);
       cablerSignalVue({ navigator, document, location, fetch, mesure, apresEnvoi });
+      // BORD B (2026-12-01) : au premier passage en arrière-plan, UN signal de fin
+      // (tranche de temps visible, a interagi oui/non). Voir `utils/finDeVisite.ts`.
+      cablerFinDeVisite({ navigator, document, window, location, fetch, mesure, maintenant: () => Date.now() });
     </script>
   </body>
 </html>

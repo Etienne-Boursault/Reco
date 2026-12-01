@@ -13,6 +13,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { agreger, sourcesDisponibles } from '../../src/lib/audience/agregat';
+import { resumerBord } from '../../src/lib/bord/resume';
 import { AUJOURDHUI, SOURCE, clic, ecrire, effacerLaRacine, installerLaRacine, lire, racine, visite } from './_agregat_aide';
 
 beforeEach(installerLaRacine);
@@ -367,5 +368,54 @@ describe('robustesse', () => {
       visite({ dureeMs: 10 }), visite({ dureeMs: 20 }), visite({ dureeMs: 90 }),
     ]);
     expect(lire().dureeMedianeMs).toBe(20);
+  });
+});
+
+// ===== Les lignes d'une autre nature (BORD B, 2026-12-01) ===================
+describe('une ligne qui porte une nature', () => {
+  const signal = (over: Record<string, unknown> = {}) => ({
+    ts: '2026-08-25T10:00:00.000Z', nature: 'signal', chemin: '/un-bon-moment/films',
+    hebergeur: false, visiteur: 'aaaaaaaaaaaa', revenant: null, aVuEpisode: null, aVuFiche: null, ...over,
+  });
+  const fin = (over: Record<string, unknown> = {}) => ({
+    ts: '2026-08-25T10:00:00.000Z', nature: 'fin', chemin: '/un-bon-moment/films',
+    tranche: '1-5min', interagi: true, visiteur: 'aaaaaaaaaaaa', ...over,
+  });
+  const jours = (avecLignesAutres: boolean) => {
+    const autres = avecLignesAutres
+      ? [fin(), fin({ visiteur: 'bbbbbbbbbbbb' }), { ...fin(), nature: 'inconnue' }]
+      : [];
+    ecrire('audience', '2026-08-24', [visite({ visiteur: 'cccccccccccc' }), ...autres]);
+    ecrire('audience', '2026-08-25', [visite(), signal(), signal({ chemin: '/a-propos' }), ...autres]);
+  };
+
+  it('seule une ligne sans nature est une visite : fin et natures inconnues sont ignorées', () => {
+    jours(false);
+    const sans = lire();
+    effacerLaRacine();
+    installerLaRacine();
+    jours(true);
+    const avec = lire();
+
+    expect(avec).toEqual(sans);
+    expect(avec.pagesVues).toBe(2);
+    expect(avec.jours.map((j) => j.signaux)).toEqual([0, 2]);
+  });
+
+  it('le résumé du bord est le même avec ou sans ligne de fin', () => {
+    const resume = () => {
+      const donnees = lire();
+      const lecture = { sources: [SOURCE], libelle: SOURCE, donnees, erreur: null };
+      return resumerBord({
+        sept: lecture, trente: lecture, signalements: [], maintenant: AUJOURDHUI,
+      });
+    };
+    jours(false);
+    const sans = resume();
+    effacerLaRacine();
+    installerLaRacine();
+    jours(true);
+
+    expect(resume()).toEqual(sans);
   });
 });
