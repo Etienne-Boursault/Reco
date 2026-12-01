@@ -293,3 +293,25 @@ def test_remede_guid_relit_un_episode_deja_extrait_dont_le_fichier_a_ete_efface(
     assert _fichier("yt-a") == {"v": 1, "etat": "lu", "bandeaux": [
         {"debut": 2, "fin": 3, "titre": "TASK", "acces": "SPECTACLE DISPONIBLE SUR LA TV"}]}
     assert tne.load_state(SOURCE)["extracted"] == ["yt-a"]  # la lecture ne défait pas l'extraction
+
+
+def test_etape_ne_reecrit_pas_l_etat_de_la_chaine_qu_un_passage_a_change_pendant_la_lecture(contenu, monkeypatch):
+    """T1-1 : la lecture manuelle dure des minutes sans verrou ; elle ne touche pas à l'état, donc ne le sauve pas."""
+    monkeypatch.setenv("RECO_BANDEAUX", "1")
+    _transcrit(contenu)
+    appels: list = []
+    _doublures(monkeypatch, appels)
+    telecharger = lb._telecharger
+
+    def telecharger_pendant_un_passage(url, dossier):
+        etat = tne.load_state(SOURCE)  # un passage extrait yt-y pendant que la lecture tourne
+        etat["extracted"].append("yt-y")
+        tne.save_state(SOURCE, etat)
+        return telecharger(url, dossier)
+
+    monkeypatch.setattr(lb, "_telecharger", telecharger_pendant_un_passage)
+
+    assert tne.main(["lire-bandeaux", "--source", SOURCE, "--notify", "none", "--une"]) == 0
+
+    assert appels == [URL] and _fichier("yt-a")["etat"] == "lu"
+    assert tne.load_state(SOURCE)["extracted"] == ["yt-y"]
