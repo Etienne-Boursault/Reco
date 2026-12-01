@@ -654,7 +654,7 @@ reconnu mais absent du corpus est créé quand même.
 
 ## Retirer le service
 
-Dans l'ordre inverse de l'installation : `docker compose down`
+Dans cet ordre : `docker compose down`
 (sans `-v`), retirer les trois lignes de la crontab, la carte de Homepage, le moniteur
 d'Uptime Kuma, la clé de dépôt côté GitHub (*Settings* → *Deploy keys*) et le jeton s'il
 existe, puis marquer le service retiré dans `hosts.md`.
