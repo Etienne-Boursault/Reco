@@ -151,15 +151,18 @@ un interrupteur.
   `a-lire-bandeaux` répond 0 (un épisode à lire) ou 3 (rien à lire, ou interrupteur coupé) ; tout
   autre code est un échec noté `echec a-lire-bandeaux`, et la chaîne continue : 1 est ce que rend
   `docker compose run` quand le démon ne répond pas, 2 une panne de la sonde. Le passage ne lit qu'un
-  épisode à la fois, celui dont la transcription est la plus ancienne ; l'étape ne réécrit jamais
-  l'état de la chaîne, ce qui la rend sûre à lancer à la main pendant un passage.
+  épisode à la fois, celui dont la transcription est la plus ancienne ; l'étape ne réécrit pas
+  l'état de la chaîne : lancée à la main pendant un passage, elle ne corrompt rien et n'efface rien de ce que le
+  passage y écrit. Mais ne pas lancer la lecture d'un épisode que le passage est en train de lire : deux lectures
+  du même fichier comptent ses essais deux fois, et le troisième essai donne « sans ».
   **L'extraction n'attend jamais plus de 30 min** après la fin de la transcription, quelle que soit
   la panne (Docker refusé, image absente) : passé ce délai, ou si l'âge est inconnu, l'épisode part
   sans bandeaux et le journal dit pourquoi. Hors des fenêtres de publication, où le passage ne vient
   que toutes les deux heures, un échec passager donne donc un épisode extrait sans bandeaux. Le
   tableau de bord dit, sous l'épisode transcrit, qu'il attend ses bandeaux et pourquoi (fichier
   absent, ou à reprendre après *n* essais). Passé ce délai, la relecture de l'épisode dit « lecture
-  abandonnée » avec la commande pour la relancer (`lire-bandeaux --guid`), au lieu de « à reprendre ».
+  abandonnée » avec le renvoi à « Relire un épisode » ci-dessous, au lieu de « à reprendre » ; un fichier absent (épisode
+  d'avant la mise en service, transcription effacée) ne dit rien.
 - **Relire un épisode** : effacer son fichier, puis lancer, sans l'interrupteur s'il est coupé :
 
   ```sh
