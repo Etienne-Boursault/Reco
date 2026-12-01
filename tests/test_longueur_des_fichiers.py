@@ -54,7 +54,7 @@ PLAFONDS = {
     "tools/cache/builder.py": 624,
     "tools/corrections_reco_anomalies.py": 1365,
     "tools/enrich_creators.py": 1057,
-    "tools/extract_recos.py": 1068,
+    "tools/extract_recos.py": 1063,
     "tools/fusion_items_doublons.py": 559,
     "tools/fusionner_doublons_cures.py": 552,
     "tools/match_audit/cli_runner.py": 530,

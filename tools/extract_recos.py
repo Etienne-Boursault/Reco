@@ -467,18 +467,13 @@ def _build_entry(reco: dict[str, Any], provider: str,
 
 
 def _legacy_entry_for(existing: dict[str, Any], file_mtime_iso: str) -> ExtractionEntry:
-    """Forge une entrée d'historique pour une reco antérieure au schéma history."""
-    existing_extractors = existing.get("extractors") or ["anthropic"]
-    legacy_provider = existing_extractors[0] if existing_extractors else "anthropic"
-    return ExtractionEntry(
-        at=file_mtime_iso,
-        transcriptModel=ASSUMED,
-        transcriptSource=existing.get("transcriptSource") or "acast",  # type: ignore[arg-type]
-        llmProvider=legacy_provider,  # type: ignore[arg-type]
-        llmModel=ASSUMED,
-        worker=ASSUMED,
-        timestamp_at_extraction=existing.get("timestamp") or "00:00:00",
-    )
+    """Forge une entrée d'historique pour une reco antérieure au schéma history.
+
+    Passe par `_build_entry` : son fournisseur est un de ceux que le schéma du site admet. Une carte `bandeau`
+    ou `manual` donnait sinon `llmProvider: "bandeau"` à la ré-extraction (1/12/2026), et le site ne se construisait plus.
+    """
+    return _build_entry(existing, (existing.get("extractors") or ["anthropic"])[0],
+                        existing.get("transcriptSource") or "acast", None, None, None, at=file_mtime_iso)
 
 
 def _merge_reco(existing: dict[str, Any], new: dict[str, Any],
