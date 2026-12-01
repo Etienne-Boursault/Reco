@@ -55,6 +55,10 @@ EMPREINTE_INDICATION_REECOUTE = "0087e20f41194f2881161f803e4da117b9a335741358aec
 
 EMPREINTE_TEMOIN = "d473356206b0e5f98854bc92d1d9f2b177a27df74d44478e013c81a0d9b0c903"
 
+# La fonction `relu` n'est gardée par aucune des tables ci-dessus (la V2 la range dans `nouvelle_reco.py`, que sa table de
+# remplacements efface avant l'empreinte) : l'empreinte est celle du texte de la fonction, identique dans les deux dépôts.
+EMPREINTE_RELU = "d89a109e52141800c327523c94b56f5f7989a339bc43c23bd35016e10bdc2f51"
+
 TEMOIN = '''"""Docstring du module."""
 import re
 
@@ -69,6 +73,15 @@ class A:
             y = re.sub("a", "b", x) + "c"
         return y
 '''
+
+
+def source_de_fonction(chemin: Path, nom: str) -> str:
+    """Le texte de la fonction `nom` de premier niveau, tel que le fichier l'écrit (`ast.get_source_segment`)."""
+    texte = chemin.read_text(encoding="utf-8")
+    for noeud in ast.parse(texte).body:
+        if isinstance(noeud, ast.FunctionDef) and noeud.name == nom:
+            return ast.get_source_segment(texte, noeud)
+    raise AssertionError(f"fonction {nom} introuvable dans {chemin.name}")
 
 
 def empreinte(source: str) -> str:
@@ -136,3 +149,10 @@ def test_l_indication_de_reecoute_n_a_pas_derive_de_la_v2():
         EMPREINTE_INDICATION_REECOUTE), (
         "INDICATION_REECOUTE ne correspond plus à la copie de la V2 : porter la correction dans "
         "l'autre dépôt, puis changer la valeur dans les deux")
+
+
+@pytest.mark.skipif(sys.version_info < (3, 12), reason="empreintes calculées sous les jetons de 3.12")
+def test_relu_n_a_pas_derive_de_la_v2():
+    assert empreinte(source_de_fonction(TOOLS / "publier_episode.py", "relu")) == EMPREINTE_RELU, (
+        "`relu` ne correspond plus à celle de la V2 : porter la correction dans l'autre dépôt, "
+        "puis changer la valeur dans les deux")
