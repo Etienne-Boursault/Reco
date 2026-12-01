@@ -90,6 +90,22 @@ BANDEAUX = [
     ("rose-clair", "PIERRE HILLAIRET - JOUR DE PLUIE", "SPECTACLE DISPONIBLE SUR PARIS", "-"),
     ("rose-magenta", "PIERRE HILLAIRET - JOUR DE PLUIE", "SPECTACLE DISPONIBLE SUR PARIS", "-"),
 ]
+# Des bandes plus difficiles, dessinées ici (nom, titre, accès, lien, options de `_bande`). Le vrai Tesseract lit si bien
+# les bandes nettes ci-dessus que, sans agrandissement ou avec un seuil fixe au lieu d'Otsu, elles passaient encore
+# (mutations jouées le 1/12/2026) : un très petit corps, un peu flou, rend l'agrandissement par 3 nécessaire ; un cadre
+# rose pâle (G = 129, juste sous le seuil du masque) fait lire un cadre tout noir à un seuil de 128. Les retraits
+# gauche et droit se voient par les « reflets » (test plus bas). Les retraits du haut et du bas et le minimum des
+# canaux ne se voient pas par Tesseract sur une bande dessinée : ils sont gardés, au pixel près, par
+# `test_cadres_bandeaux.py`.
+ROSE_PALE = (255, 129, 150)
+DIFFICILES = [
+    ("petit-corps-court", "BIGFLO & OLI", "DISPONIBLE SUR ARTE", "&", {"tailles": (16, 12), "flou": 0.6}),
+    ("petit-corps-long", "PIERRE HILLAIRET - JOUR DE PLUIE", "SPECTACLE DISPONIBLE SUR PARIS", "-",
+     {"tailles": (16, 12), "flou": 0.6}),
+    ("rose-pale-court", "BIGFLO & OLI", "DISPONIBLE SUR ARTE", "&", {"fond_titre": ROSE_PALE}),
+    ("rose-pale-long", "PIERRE HILLAIRET - JOUR DE PLUIE", "SPECTACLE DISPONIBLE SUR PARIS", "-",
+     {"fond_titre": ROSE_PALE}),
+]
 # (nom, titre dessiné, accès dessiné) : ce qui n'est pas un bandeau d'œuvre. Chaque lecture est vérifiée aussi,
 # sans quoi une image lue vide passerait pour « écarté ».
 ECARTES = [
@@ -102,10 +118,17 @@ def _bande(nom: str) -> Image.Image:
     dessines = {n: (t, a) for n, t, a in ECARTES}
     if nom in dessines:
         return _fabrique()._bande(*dessines[nom])
+    difficiles = {n: (t, a, options) for n, t, a, _lien, options in DIFFICILES}
+    if nom in difficiles:
+        titre, acces, options = difficiles[nom]
+        return _fabrique()._bande(titre, acces, **options)
     return Image.open(FIXTURES / "bandes_cadres" / f"{nom}.png")
 
 
-@pytest.mark.parametrize(("nom", "titre", "acces", "lien"), BANDEAUX, ids=[b[0] for b in BANDEAUX])
+TOUS_LES_BANDEAUX = BANDEAUX + [d[:4] for d in DIFFICILES]
+
+
+@pytest.mark.parametrize(("nom", "titre", "acces", "lien"), TOUS_LES_BANDEAUX, ids=[b[0] for b in TOUS_LES_BANDEAUX])
 def test_un_bandeau_d_oeuvre_dessine_est_lu_par_les_deux_cadres_et_reconnu(vrai_tesseract, tmp_path, nom, titre,
                                                                          acces, lien):
     texte = lb._tesseract(_ppm(tmp_path, _bande(nom)))
@@ -128,6 +151,17 @@ def test_la_promo_et_la_personne_dessinees_sont_lues_mais_ne_sont_pas_des_bandea
     assert _meme_texte(ligne_titre, titre), f"titre lu : {ligne_titre!r}"
     assert _meme_texte(ligne_acces, acces), f"accès lu : {ligne_acces!r}"
     assert bandeaux.analyser(texte, par_cadres=True) is None
+
+
+def test_les_reflets_des_bords_des_cadres_ne_sont_pas_lus(vrai_tesseract, tmp_path):
+    """Des traits clairs près des bords des deux cadres, dans les pixels que les retraits ôtent : Tesseract les lit
+    « | » si la zone lue les garde (mutation du retrait gauche ou droit, vue rouge le 1/12/2026)."""
+    bande = _fabrique()._bande("BIGFLO & OLI", "DISPONIBLE SUR ARTE", reflets=True)
+    texte = lb._tesseract(_ppm(tmp_path, bande))
+    ligne_titre, ligne_acces = texte.split("\n")
+
+    assert "|" not in texte, f"lecture : {texte!r}"
+    assert _meme_texte(ligne_titre, "BIGFLO & OLI") and _meme_texte(ligne_acces, "DISPONIBLE SUR ARTE")
 
 
 @pytest.mark.parametrize("nom", ["entree-acces-blanc", "acces-absent"])

@@ -13,7 +13,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 RACINE = Path(__file__).resolve().parents[3]
 POLICE = RACINE / "src" / "fonts" / "og" / "bebas-neue-latin-400-normal.woff"
@@ -27,22 +27,31 @@ VIOLET = (150, 50, 200)
 CARTON = (235, 235, 235)  # cadre d'accès pas encore coloré (image d'entrée)
 
 
-def _cadre(dessin, x, y, hauteur, texte, taille, fond, encre=BLANC):
+def _cadre(dessin, x, y, hauteur, texte, taille, fond, encre=BLANC, reflets=()):
     police = ImageFont.truetype(str(POLICE), taille)
     gauche, haut, droite, bas = police.getbbox(texte)
     largeur = droite - gauche + 24
     dessin.rectangle((x, y, x + largeur, y + hauteur), fill=fond)
+    for decalage in reflets:  # des traits clairs près des bords, que les retraits de la zone lue doivent couper
+        for abscisse in (x + decalage, x + largeur - decalage):
+            dessin.line((abscisse, y + 3, abscisse, y + hauteur - 3), fill=BLANC)
     dessin.text((x + 12 - gauche, y + (hauteur - (bas - haut)) // 2 - haut), texte, font=police, fill=encre)
     return y + hauteur
 
 
-def _bande(titre, acces, fond_titre=ROUGE, fond_acces=VIOLET, encre_acces=BLANC):
+def _bande(titre, acces, fond_titre=ROUGE, fond_acces=VIOLET, encre_acces=BLANC, tailles=(34, 24), flou=0.0,
+           reflets=False):
+    """`tailles` : le corps du titre et de l'accès (le cadre fait 6 pixels de plus) ; `flou` : rayon d'un flou gaussien
+    qui imite la compression de la vidéo ; `reflets` : des traits clairs près des bords des deux cadres, dans les
+    pixels que `RETRAIT_TITRE` et `RETRAIT_ACCES` ôtent. Pour les bandes difficiles du test du vrai Tesseract."""
     image = Image.new("RGB", (L, H), FOND)
     dessin = ImageDraw.Draw(image)
-    bas = _cadre(dessin, 120, 12, 40, titre, 34, fond_titre) if titre else 0
+    bas = _cadre(dessin, 120, 12, tailles[0] + 6, titre, tailles[0], fond_titre, reflets=(1, 3) if reflets else ()) \
+        if titre else 0
     if acces:
-        _cadre(dessin, 150, bas + 2, 30, acces, 24, fond_acces, encre_acces)
-    return image
+        _cadre(dessin, 150, bas + 2, tailles[1] + 6, acces, tailles[1], fond_acces, encre_acces,
+               reflets=(1, 2) if reflets else ())
+    return image.filter(ImageFilter.GaussianBlur(flou)) if flou else image
 
 
 BANDES = {

@@ -127,8 +127,8 @@ def _otsu(histogramme: list[int]) -> int:
     for i, (w, m) in enumerate(cumuls):
         denominateur = w * (1 - w)
         if denominateur == 0:
-            # shortcut : 0/0 (nan chez numpy, ignoré par son nanargmax) ; un numérateur non nul
-            # exigerait plus de 2**53 pixels, à revoir si une bande dépassait cette taille.
+            # shortcut : 0/0 (nan chez numpy, ignoré par son nanargmax) ; l'égalité avec numpy tient tant que les
+            # sommes restent exactes en flottant, très au-delà de la taille d'une bande (1024 x 116 agrandie par 3).
             continue
         ecart = moyenne * w - m
         s = ecart * ecart / denominateur
