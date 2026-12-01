@@ -199,6 +199,16 @@ def test_une_meme_correction_vue_deux_fois_se_cumule(sortie):
     assert entree["champs"] == ["creator", "quote"]
 
 
+def test_un_champ_de_plus_pour_un_episode_deja_note_est_ecrit(sortie):
+    graphies.garder_brouillon(SOURCE, _draft(creator="Pierre Hilleret",
+                                             quote="Hilleret parle."))
+    graphies.enregistrer(SOURCE, GUID, [_reco(creator="Pierre Hillairet",
+                                              quote="Hilleret parle.")])
+    assert graphies.enregistrer(SOURCE, GUID, [_reco(creator="Pierre Hillairet",
+                                                     quote="Hillairet parle.")]) == 0
+    assert graphies.charger()[0]["champs"] == ["creator", "quote"]
+
+
 def test_un_episode_finalise_deux_fois_ne_compte_qu_une_fois(sortie):
     graphies.garder_brouillon(SOURCE, _draft(creator="Pierre Hilleret"))
     graphies.enregistrer(SOURCE, GUID, [_reco(creator="Pierre Hillairet")])
