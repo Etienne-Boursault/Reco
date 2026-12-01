@@ -4,7 +4,7 @@ Le bandeau de l'émission est un cadre rouge (le titre) surmontant un cadre viol
 « DISPONIBLE SUR ARTE », « AU THÉÂTRE »…). Lire la bande entière en gris donne du bruit ; lire
 chaque cadre recadré, en noir et blanc franc, agrandi trois fois, donne des titres justes : sur
 77 bandeaux de trois épisodes, 73 exacts avec cette méthode (1/12/2026, variante « V3p » de la
-mesure), contre 24 pour la lecture de la bande entière.
+mesure), contre 20 pour la lecture de la bande entière en gris.
 
 Ce module est pur : il prend les octets RVB de la bande et rend deux images « L » prêtes pour
 Tesseract (texte noir sur fond blanc, marge de 12 pixels), ou `None`. Il ne lance rien et ne lit
@@ -148,14 +148,20 @@ def _binaire(canal: Image.Image) -> Image.Image:
     return ImageOps.expand(grand.point(lambda v: 0 if v > seuil else 255), MARGE, fill=255)
 
 
-def _zone(canal: Image.Image, boite: Boite, retrait: tuple[int, int, int, int]) -> Image.Image | None:
-    """La zone lue d'un cadre, ou `None` si elle a moins de `TAILLE_MIN` pixels de haut ou de large."""
+def _cadre(boite: Boite, retrait: tuple[int, int, int, int]) -> tuple[int, int, int, int] | None:
+    """Le rectangle lu (pour `crop`), ou `None` s'il a moins de `TAILLE_MIN` pixels de haut ou de large."""
     y0, y1, x0, x1 = boite
     haut, bas, gauche, droite = retrait
     cadre = (x0 + gauche, y0 + haut, x1 - droite, y1 - bas)
     if cadre[3] - cadre[1] < TAILLE_MIN or cadre[2] - cadre[0] < TAILLE_MIN:
         return None
-    return _binaire(canal.crop(cadre))
+    return cadre
+
+
+def _zone(canal: Image.Image, boite: Boite, retrait: tuple[int, int, int, int]) -> Image.Image | None:
+    """La zone lue d'un cadre, ou `None` si elle a moins de `TAILLE_MIN` pixels de haut ou de large."""
+    cadre = _cadre(boite, retrait)
+    return None if cadre is None else _binaire(canal.crop(cadre))
 
 
 def _bande(octets: bytes, largeur: int, hauteur: int) -> Image.Image:
@@ -166,9 +172,14 @@ def _bande(octets: bytes, largeur: int, hauteur: int) -> Image.Image:
 def boites(octets: bytes, largeur: int, hauteur: int) -> tuple[Boite | None, Boite | None]:
     """Les boîtes `(y0, y1, x0, x1)` du cadre du titre et du cadre d'accès, ou `None`.
 
-    Sans cadre de titre, aucune des deux ; l'accès se cherche sous le titre.
+    Sans cadre de titre, aucune des deux ; l'accès se cherche sous le titre, et pas sous un titre dont la zone lue est
+    trop petite (une lueur rouge de 4 à 6 lignes) : comme la référence de la mesure, qui s'arrête avant de le chercher
+    (rejeu du 1/12/2026 : 4 bandes sur 854 donnaient sinon une boîte d'accès que la référence ne note pas).
     """
-    return _repere(_bande(octets, largeur, hauteur))
+    titre, acces = _repere(_bande(octets, largeur, hauteur))
+    if titre is not None and _cadre(titre, RETRAIT_TITRE) is None:
+        acces = None
+    return titre, acces
 
 
 def preparer(octets: bytes, largeur: int, hauteur: int) -> tuple[Image.Image | None, Image.Image | None]:

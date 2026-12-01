@@ -98,9 +98,15 @@ def test_les_seuils_du_rose_clair_du_titre(couleur, fin):
     assert _fin_du_titre(couleur) == fin
 
 
+def _repere_sans_zone(octets):
+    """Les boîtes du repérage seul : `boites` ne cherche pas l'accès sous un titre trop petit pour être lu, et ces
+    tests de seuils du violet dessinent des titres de 10 lignes."""
+    return cb._repere(cb._bande(octets, L, H))
+
+
 def _acces(couleur):
     octets = _bande([((100, 10, 499, 20), ROUGE), ((100, 25, 399, 35), couleur)])
-    return cb.boites(octets, L, H)[1]
+    return _repere_sans_zone(octets)[1]
 
 
 @pytest.mark.parametrize("couleur, trouve", [
@@ -128,8 +134,8 @@ def test_une_ligne_du_titre_compte_au_dela_de_25_pixels(couleur):
 
 def test_une_ligne_de_l_acces_compte_au_dela_de_25_pixels():
     titre = ((100, 10, 499, 20), ROUGE)
-    assert cb.boites(_bande([titre, ((100, 25, 125, 35), VIOLET)]), L, H)[1] == (25, 35, 100, 125)
-    assert cb.boites(_bande([titre, ((100, 25, 124, 35), VIOLET)]), L, H)[1] is None
+    assert _repere_sans_zone(_bande([titre, ((100, 25, 125, 35), VIOLET)]))[1] == (25, 35, 100, 125)
+    assert _repere_sans_zone(_bande([titre, ((100, 25, 124, 35), VIOLET)]))[1] is None
 
 
 @pytest.mark.parametrize("largeur, mini", [(400, 15), (1200, 30)])
@@ -166,7 +172,7 @@ def test_l_ecart_tolere_entre_lignes_d_un_cadre_de_titre(couleur, debut, fin):
 def test_l_ecart_tolere_entre_lignes_d_un_cadre_d_acces(debut, fin):
     octets = _bande([((100, 10, 499, 20), ROUGE), ((100, 20, 399, 30), VIOLET),
                      ((100, debut, 399, debut + 7), VIOLET)])
-    assert cb.boites(octets, L, H)[1][1] == fin
+    assert _repere_sans_zone(octets)[1][1] == fin
 
 
 def test_le_violet_se_cherche_des_la_derniere_ligne_du_titre_incluse():
@@ -177,8 +183,8 @@ def test_le_violet_se_cherche_des_la_derniere_ligne_du_titre_incluse():
 
 def test_le_violet_au_dessus_de_la_fin_du_titre_est_ignore():
     octets = _bande([((100, 20, 499, 30), ROUGE), ((100, 2, 399, 8), VIOLET), ((100, 42, 399, 60), VIOLET)])
-    assert cb.boites(octets, L, H)[1] == (42, 60, 100, 399)
-    assert cb.boites(_bande([((100, 20, 499, 30), ROUGE), ((100, 2, 399, 8), VIOLET)]), L, H)[1] is None
+    assert _repere_sans_zone(octets)[1] == (42, 60, 100, 399)
+    assert _repere_sans_zone(_bande([((100, 20, 499, 30), ROUGE), ((100, 2, 399, 8), VIOLET)]))[1] is None
 
 
 # --- Otsu ------------------------------------------------------------------------------------
@@ -265,6 +271,16 @@ def test_une_zone_de_titre_de_moins_de_6_pixels_de_haut_n_est_pas_lue(bas, lu):
         assert titre.size == (392 * 3 + 24, 6 * 3 + 24) and acces is not None
     else:
         assert (titre, acces) == (None, None)       # l'accès n'est pas lu non plus
+
+
+@pytest.mark.parametrize("bas, cherche", [(15, False), (20, False), (21, True)])
+def test_l_acces_n_est_pas_cherche_sous_un_titre_de_4_a_6_lignes_comme_dans_la_reference(bas, cherche):
+    """Sur les vraies bandes (une lueur rouge de 4 à 6 lignes), la référence s'arrête avant de chercher l'accès : la
+    boîte de l'accès est `None`, alors qu'un cadre violet est bien là (rejeu du 1/12/2026 : 4 écarts sur 854 bandes)."""
+    octets = _bande([((100, 10, 499, bas), ROUGE), ((100, 24, 399, 40), VIOLET)])
+    titre, acces = cb.boites(octets, L, H)
+    assert titre == (10, bas, 100, 499)
+    assert (acces == (24, 40, 100, 399)) if cherche else (acces is None)
 
 
 @pytest.mark.parametrize("bas, lu", [(50, False), (51, True)])
