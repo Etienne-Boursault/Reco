@@ -29,8 +29,9 @@ deroule complet est dans docs/reseaux-episode.md. Une fois tout publie :
       --threads https://www.threads.com/@unebonnere.co/post/<code>
 
 met a jour les etats (tools/data/playlists_*.json, senscritique.json) et ajoute l'episode a
-`tools/data/reseaux_publies.json` (adresses des deux posts, titres et oeuvres ajoutes, date ;
-BORD B, PR A). Les deux adresses sont facultatives, mais refusees si elles n'ont pas la forme exacte.
+`tools/data/reseaux_publies.json` (adresses des deux posts, nombre de titres distincts ajoutes aux
+playlists, nombre d'oeuvres du plan SensCritique, date ; decision du 2026-12-01). Les deux adresses sont
+facultatives ; la requete et le fragment d'un lien copie sont retires, puis l'adresse est refusee si elle n'a pas la forme exacte.
 Le commentaire YouTube, lui, part tout seul depuis venus.
 """
 from __future__ import annotations
@@ -355,11 +356,18 @@ class PubliesIllisible(Exception):
     """`reseaux_publies.json` existe mais ne se lit pas : on ne l'ecrase pas (F22)."""
 
 
+def nettoyer_adresse(adresse: str | None) -> str | None:
+    """Retire la requete (`?igsh=…`, `?xmt=…`) et le fragment que l'application ajoute en copiant un lien."""
+    return adresse.split("#", 1)[0].split("?", 1)[0] if adresse else adresse
+
+
 def verifier_adresses(instagram: str | None, threads: str | None) -> None:
-    """`ValueError` si une adresse donnee n'a pas la forme exacte d'un post du compte."""
-    for adresse, forme, reseau in ((instagram, INSTAGRAM, "Instagram"), (threads, THREADS, "Threads")):
-        if adresse is not None and not forme.fullmatch(adresse):
-            raise ValueError(f"adresse {reseau} refusee : {adresse[:100]!r}")
+    """`ValueError` si une adresse donnee (requete et fragment retires) n'a pas la forme exacte d'un post du compte."""
+    for adresse, forme, reseau, attendue in (
+            (instagram, INSTAGRAM, "Instagram", "https://www.instagram.com/unebonnere.co/p/<code>/"),
+            (threads, THREADS, "Threads", "https://www.threads.com/@unebonnere.co/post/<code>")):
+        if adresse is not None and not forme.fullmatch(nettoyer_adresse(adresse)):
+            raise ValueError(f"adresse {reseau} refusee : {adresse[:100]!r} (forme attendue : {attendue})")
 
 
 def lire_publies(chemin: Path) -> dict[str, dict[str, Any]]:
@@ -377,15 +385,28 @@ def lire_publies(chemin: Path) -> dict[str, dict[str, Any]]:
 
 def enregistrer_publies(plan: dict[str, Any], instagram: str | None, threads: str | None,
                         chemin: Path, aujourdhui: str) -> None:
-    """Ajoute ou met a jour l'entree de l'episode ; une adresse absente garde l'ancienne, la date d'origine reste."""
+    """Ajoute ou met a jour l'entree de l'episode.
+
+    Une adresse absente garde l'ancienne ; un compteur nul ne remplace pas un compteur deja ecrit (une relance
+    apres l'enregistrement regenere un plan sans ajouts) ; la date n'est ecrite qu'a la creation de l'entree,
+    celle d'un episode deja present sans date (publication inconnue) reste absente.
+    """
     verifier_adresses(instagram, threads)
     publies = lire_publies(chemin)
-    entree = publies.setdefault(plan["episode"]["guid"], {})
-    entree.update({"titres": sum(len(p["ajouts"]) for p in plan["spotify"].values()),
-                   "oeuvres": sum(len(s["oeuvres"]) for c in ("senscritique", "senscritiqueEvoquees")
-                                  for s in plan.get(c, {}).values())})
-    entree.update({k: v for k, v in (("instagram", instagram), ("threads", threads)) if v})
-    entree.setdefault("date", aujourdhui)
+    guid = plan["episode"]["guid"]
+    neuve = guid not in publies
+    entree = publies.setdefault(guid, {})
+    # Un titre est range dans sa saison et dans « Toutes les recos musicales » : on compte les identifiants distincts.
+    titres = len({i for p in plan["spotify"].values() for i in p["ajouts"]})
+    oeuvres = sum(len(s["oeuvres"]) for c in ("senscritique", "senscritiqueEvoquees")
+                  for s in plan.get(c, {}).values())
+    for cle, valeur in (("titres", titres), ("oeuvres", oeuvres)):
+        if valeur or not entree.get(cle):
+            entree[cle] = valeur
+    entree.update({k: v for k, v in (("instagram", nettoyer_adresse(instagram)),
+                                     ("threads", nettoyer_adresse(threads))) if v})
+    if neuve:
+        entree["date"] = aujourdhui
     write_json_if_changed(chemin, publies)
 
 
