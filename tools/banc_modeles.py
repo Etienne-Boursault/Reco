@@ -31,7 +31,6 @@ import sys
 import time
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
-from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any
 
@@ -53,17 +52,16 @@ from extract_recos import (
     _chunk_transcript,
     _dedupe,
     _intervenants,
-    _norm,
     _normalize_reco,
     _parse_recos_from_content,
     _request_params,
 )
 from telemetry import llm
+from titres import meme_titre
 from transcription_mesures import saison
 
 log = logging.getLogger("reco.banc")
 
-SEUIL_RESSEMBLANCE = 0.85
 RELUS = {"validated", "discarded"}
 
 
@@ -84,20 +82,6 @@ class Resultat:
     @property
     def cout(self) -> float | None:
         return modeles_llm.cout(self.modele, self.jetons_entree, self.jetons_sortie)
-
-
-def meme_titre(a: str, b: str) -> bool:
-    """Titres equivalents : egaux une fois normalises, tres proches, ou l'un
-    contenant TOUS les mots de l'autre et au moins la moitie des siens
-    (« Fleabag » / « Fleabag (serie) », mais pas « Alien » / « Aliens vs
-    Predator »)."""
-    na, nb = _norm(a), _norm(b)
-    if not na or not nb:
-        return False
-    if na == nb or SequenceMatcher(None, na, nb).ratio() >= SEUIL_RESSEMBLANCE:
-        return True
-    court, long_ = sorted((set(na.split()), set(nb.split())), key=len)
-    return court <= long_ and len(court) * 2 >= len(long_)
 
 
 def _recos_relues(source_id: str) -> dict[str, list[dict[str, Any]]]:
