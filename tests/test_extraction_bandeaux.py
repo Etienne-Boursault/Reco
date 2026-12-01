@@ -126,7 +126,7 @@ def test_sans_transcription_rien_n_est_rendu(depot, interrupteur_mis):
     (A_REPRENDRE, "a-reprendre (réseau)"),
 ])
 def test_interrupteur_mis_un_fichier_pas_lu_n_ajoute_rien_et_le_journal_le_dit(depot, interrupteur_mis, caplog, fichier, dit):
-    """La ligne « sans (raison) » de la table d'états du plan : écrite ici, pas par `attend`."""
+    """La ligne « sans (raison) » du journal d'extraction : écrite ici, pas par `attend`."""
     if fichier is not None:
         _poser("yt-1", fichier)
     with caplog.at_level(logging.INFO):

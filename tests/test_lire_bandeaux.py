@@ -296,7 +296,7 @@ def test_sans_une_tous_les_episodes_en_attente_sont_lus_et_un_extrait_est_laisse
 
 
 def test_remede_effacer_le_fichier_puis_relancer_avec_guid_relit_un_episode_deja_extrait(contenu):
-    """F8 : le remède du plan, joué dans l'état qu'il décrit (épisode extrait, fichier `lu` à refaire)."""
+    """F8 : le remède documenté, joué dans l'état qu'il décrit (épisode extrait, fichier `lu` à refaire)."""
     _episode(contenu, "yt-a")
     state = {"extracted": []}
     state["extracted"].append("yt-a")

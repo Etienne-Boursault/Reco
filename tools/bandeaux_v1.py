@@ -64,7 +64,7 @@ def _patiente(age: timedelta | None) -> bool:
 
 
 def attend(source_id: str, guid: str, *, env: Mapping[str, str] = os.environ, maintenant: datetime | None = None) -> bool:
-    """La règle de `a_extraire` (table d'états du plan) : `True` si l'épisode transcrit doit encore attendre ses bandeaux."""
+    """La règle de `a_extraire` (docstring du module, section « Les bornes » de `deploy/venus/README.md`) : `True` si l'épisode transcrit doit encore attendre ses bandeaux."""
     if not actif(env) or not lire_bandeaux.attend(source_id, guid):
         return False
     age = _age(source_id, guid, maintenant or _maintenant())

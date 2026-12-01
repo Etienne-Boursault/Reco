@@ -9,7 +9,7 @@ et les docstrings peuvent différer).
 Rien ici ne touche le disque, le réseau ni un sous-processus : l'appelant passe les octets et les textes
 (le téléchargement, ffmpeg et Tesseract sont dans `lire_bandeaux.py`, B2).
 
-Décisions du plan, appliquées ici :
+Décisions de conception, appliquées ici :
 - D2 : le tri par le rose précède la lecture du texte (`part_rose`, `secondes_a_lire`) ; lire toutes les
   images prendrait 12 à 14 min par épisode.
 - D3 : le rose, le seuil et la zone sont des constantes du module. Une maquette changée se voit par
@@ -33,7 +33,7 @@ from titres import meme_titre
 
 # Le rose du cadre : rouge > 170, vert < 90, rouge - bleu > 40 (mesuré sur S6-E11, S6-E10 et S6-E07 : le tri
 # garde 2,7 à 4,3 % des images et retrouve tous les bandeaux). Seuil : 20 pour mille des pixels. La mesure
-# du journal portait sur la bande réduite à 128 x 15 pixels ; ici on échantillonne un pixel sur huit de la
+# de référence portait sur la bande réduite à 128 x 15 pixels ; ici on échantillonne un pixel sur huit de la
 # bande de 1024 x 116, soit 128 x 15 pixels aussi : même ordre de grandeur, pas la même mesure (le
 # rééchantillonnage de ffmpeg moyenne les pixels, l'échantillonnage les saute). Un défaut de réglage se
 # verrait à la mesure sur l'hôte, avant la mise en service.
@@ -194,7 +194,7 @@ def _bandeau_valide(bandeau: Any) -> bool:
 
 
 def lire_fichier(donnees: Any) -> dict | None:
-    """Contrôle la forme d'un fichier de bandeaux (plan, point 2) et le rend tel quel, ou `None`.
+    """Contrôle la forme d'un fichier de bandeaux et le rend tel quel, ou `None`.
 
     Trois formes : `{"v": 1, "etat": "lu", "bandeaux": [{debut, fin, titre, acces}]}`,
     `{"v": 1, "etat": "sans", "raison": …}` et `{"v": 1, "etat": "a-reprendre", "essais": n, "raison": …}`.
@@ -304,7 +304,7 @@ def apparier(bandeaux: list[dict], cartes: list[dict]) -> dict[int, int]:
     D'abord les titres égaux une fois normalisés (`meme_titre(…, exact=True)`), puis, sur le reste, les
     titres proches (`meme_titre`) ; chaque fois le plus proche en temps d'abord, à 90 s au plus du début du
     bandeau. Un bandeau se compare au titre de la carte et à « créateur - titre » ; au second tour, aussi à
-    chaque moitié de son propre « créateur - titre » (écart au plan, voulu par son cas « Pierre Hillairet »
+    chaque moitié de son propre « créateur - titre » (voulu par son cas « Pierre Hillairet »
     contre « Pierre Hillairet - Jour de pluie »).
 
     Une carte sans minutage lisible (clé `timestamp` absente ou hors « H:MM:SS » ou « MM:SS ») ne s'apparie

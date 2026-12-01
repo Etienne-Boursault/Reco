@@ -22,7 +22,7 @@ Un épisode `yt-…` transcrit, pas encore extrait, dont le fichier `output/band
 - Le gris est celui de ffmpeg (la luminance de la vidéo), pas une luminance recalculée depuis le RVB : sur S6-E10, le
   gris recalculé ne laissait lire que 22 bandeaux sur 29 (Alien, Adolescence, Bref. 2 perdus) ; avec le gris de la
   vidéo, S6-E11, S6-E10 et S6-E07 donnent 24, 29 et 20 bandeaux, ceux de la mesure de référence (après fusion de
-  PR-BANDEAUX, 30/11/2026 ; comparaison image par image au journal du plan).
+  PR-BANDEAUX, 30/11/2026).
 - L'étape traite un épisode par appel avec `--une`, rend 0 même quand l'épisode échoue (l'échec est dans le fichier et
   au journal : le tour continue vers `extraire`) et ne rend autre chose que pour une erreur de programme. Relancer une
   lecture : effacer le fichier, puis `lire-bandeaux --guid <guid>` ; `--guid` passe outre « pas encore extrait » mais
@@ -172,7 +172,7 @@ def _en_attente(donnees: dict | None, raison: str) -> int | None:
     """Les essais déjà faits si l'épisode attend sa lecture (0 : fichier absent, abîmé), `None` sinon.
 
     F-5 (ménage de PR-BANDEAUX, 1/12/2026) : un fichier au JSON illisible ou hors forme se relit comme s'il était
-    absent ; sinon l'épisode partait pour toujours sans bandeaux. Table : journal du plan, « Ménage, F-5 ».
+    absent ; sinon l'épisode partait pour toujours sans bandeaux. Règle d'attente : docstring de `bandeaux_v1`, section « Les bornes » de `deploy/venus/README.md`.
     raccourci : une erreur d'accès à la lecture n'est pas relue (si l'écriture échoue aussi, l'extraction attendrait sans
     fin) ; à revoir si l'on veut qu'un droit refusé soit réparé par l'étape. Reste un JSON abîmé dont l'écriture est
     refusée : l'extraction attend tant qu'elle échoue (l'étape rend alors ≠ 0, T14), la même panne arrête toute la chaîne."""
@@ -281,7 +281,7 @@ def _debut(essais: int, cause: str = "") -> dict[str, Any]:
 def _contenu(episode: dict[str, Any], essais: int, telecharger: Callable[[str, Path], Path],
              passage: Callable[[Path, Path], list[int]], tesseract: Callable[[Path], str],
              commencer: Callable[[dict[str, Any]], None]) -> dict[str, Any]:
-    """Ce que le fichier de l'épisode doit dire : la table d'états du plan, point 2 ; `commencer` écrit l'essai en cours."""
+    """Ce que le fichier de l'épisode doit dire : l'état écrit selon l'épisode (`sans` pour Acast ou sans vidéo, `lu`, `a-reprendre`) ; `commencer` écrit l'essai en cours."""
     if episode.get("transcriptSource") != "youtube":
         return _sans("minutages d'Acast")
     if not episode.get("youtubeUrl"):
