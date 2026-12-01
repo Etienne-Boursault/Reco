@@ -111,7 +111,7 @@ function lireCorps(req, max, delaiMs) {
 const CHAMPS_OUI_NON = ['revenant', 'aVuEpisode', 'aVuFiche'];
 
 /** Les durées de visite acceptées (`utils/finDeVisite.ts`), jamais la durée exacte. */
-const TRANCHES = ['moins-10s', '10s-1min', '1-5min', 'plus-5min'];
+export const TRANCHES = ['moins-10s', '10s-1min', '1-5min', 'plus-5min'];
 
 /**
  * Le signal reçu : `{ chemin, …les trois oui/non }`, ou `null` s'il est refusé

@@ -1,0 +1,242 @@
+/**
+ * Tests de `src/lib/audience/agregat-visite.ts` — la porte vers les chiffres de
+ * la page /bord (BORD B, tranche B3, 2026-12-01 ; confirmés par défaut, MQ-2 A).
+ *
+ * Ce qu'ils fixent : le filtre par classe, l'égalité avec `agreger` et avec les
+ * colonnes de `classement.ts` sous « tout », les durées rattachées à leur visite,
+ * et « pas encore mesuré » (jamais 0 %, F22).
+ */
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import { agreger } from '../../src/lib/audience/agregat';
+import { agregerVisite } from '../../src/lib/audience/agregat-visite';
+import { TRANCHES } from '../../src/lib/audience/signal.mjs';
+import { AUJOURDHUI, SOURCE, clic, ecrire, effacerLaRacine, installerLaRacine, racine, visite } from './_agregat_aide';
+
+beforeEach(installerLaRacine);
+afterEach(effacerLaRacine);
+
+const J1 = '2026-08-23';
+const J2 = '2026-08-24';
+const J3 = '2026-08-25';
+
+/** Une visite d'après la tranche A : elle porte `hebergeur`, donc le tri peut la confirmer. */
+const v = (over: Record<string, unknown> = {}) => visite({ hebergeur: false, ...over });
+
+const signal = (over: Record<string, unknown> = {}) => ({
+  ts: '2026-08-25T10:00:00.000Z',
+  nature: 'signal',
+  chemin: '/un-bon-moment/films',
+  hebergeur: false,
+  visiteur: 'aaaaaaaaaaaa',
+  ...over,
+});
+
+const fin = (over: Record<string, unknown> = {}) => ({
+  ts: '2026-08-25T10:00:00.000Z',
+  nature: 'fin',
+  chemin: '/un-bon-moment/films',
+  tranche: '10s-1min',
+  interagi: true,
+  visiteur: 'aaaaaaaaaaaa',
+  ...over,
+});
+
+const lire = (classe: 'confirmes' | 'tout' | undefined = undefined) =>
+  agregerVisite({ racine, sourceId: SOURCE, nbJours: 30, aujourdhui: AUJOURDHUI, classe });
+
+/** Trois jours : un d'avant le signal, deux avec (la bascule tombe sur le dernier). */
+function monterUnMelange() {
+  ecrire('audience', J1, [
+    v({ ts: '2026-08-23T10:00:00.000Z', hebergeur: undefined, visiteur: 'cccccccccccc', chemin: '/un-bon-moment/series', provenance: 'duckduckgo.com', pays: 'FR' }),
+    v({ ts: '2026-08-23T11:00:00.000Z', robot: true, visiteur: 'dddddddddddd', chemin: '/wp-login.php', statut: 404 }),
+  ]);
+  ecrire('audience', J2, [
+    v({ ts: '2026-08-24T10:00:00.000Z', visiteur: 'eeeeeeeeeeee', chemin: '/un-bon-moment/films', appareil: 'telephone', systeme: 'ios', pays: 'BE' }),
+    signal({ ts: '2026-08-24T10:00:00.000Z', visiteur: 'eeeeeeeeeeee' }),
+  ]);
+  ecrire('audience', J3, [
+    v({ visiteur: 'aaaaaaaaaaaa', provenance: 'google.com', pays: 'FR', systeme: 'windows' }),
+    v({ ts: '2026-08-25T10:30:00.000Z', visiteur: 'aaaaaaaaaaaa', chemin: '/un-bon-moment/series', systeme: 'windows' }),
+    v({ visiteur: 'bbbbbbbbbbbb', chemin: '/un-bon-moment/livres', provenance: 'bing.com', langue: 'en' }),
+    v({ visiteur: 'ffffffffffff', hebergeur: true, chemin: '/un-bon-moment/films' }),
+    v({ robot: true, visiteur: 'gggggggggggg', chemin: '/.env', statut: 404 }),
+    v({ visiteur: 'hhhhhhhhhhhh', chemin: '/ancien-lien', statut: 404 }),
+    v({ visiteur: 'aaaaaaaaaaaa', chemin: '/un-bon-moment/films', prechargement: true }),
+    signal({ visiteur: 'aaaaaaaaaaaa' }),
+    signal({ visiteur: 'ffffffffffff', hebergeur: true }),
+  ]);
+  ecrire('clicks', J3, [clic(), clic({ category: 'spotify' })]);
+}
+
+describe('sous « tout »', () => {
+  it('égale agreger sur les pages, provenances, pays, langues, 404, appareils et systèmes', () => {
+    monterUnMelange();
+    const ref = agreger({ racine, sourceId: SOURCE, nbJours: 30, aujourdhui: AUJOURDHUI });
+    const a = lire('tout');
+
+    expect(a.topPages).toEqual(ref.topPages);
+    expect(a.pagesDistinctes).toBe(ref.pagesDistinctes);
+    expect(a.provenances).toEqual(ref.provenances);
+    expect(a.provenancesDistinctes).toBe(ref.provenancesDistinctes);
+    expect(a.paysConnus).toEqual(ref.paysConnus);
+    expect(a.paysIndisponible).toBe(ref.paysIndisponible);
+    expect(a.langues).toEqual(ref.langues);
+    expect(a.erreurs404).toEqual(ref.erreurs404);
+    expect(a.sondes).toBe(ref.sondes);
+    expect(a.appareils).toEqual(ref.appareils);
+    expect(a.systemes).toEqual(ref.systemes);
+    expect(a.plateformes).toEqual(ref.plateformes);
+    expect(a.pagesVues).toBe(ref.pagesVues);
+    expect(a.visiteurs).toBe(ref.visiteurs);
+    expect(a.du).toBe(ref.du);
+    expect(a.au).toBe(ref.au);
+    expect(a.bascule).toBe(ref.bascule);
+    expect(a.bascule).toBe(J3);
+  });
+
+  it('compte autant de visiteurs que les colonnes confirmés et incertains de classement.ts', () => {
+    monterUnMelange();
+    const ref = agreger({ racine, sourceId: SOURCE, nbJours: 30, aujourdhui: AUJOURDHUI });
+    const c = ref.colonnes!;
+
+    // Les visiteurs d'avant la bascule (J1, J2) n'ont pas de colonnes : le jour J3 seul est comparable.
+    const j3 = ref.jours.find((j) => j.jour === J3)!.colonnes!;
+    expect(lire('tout').visiteurs).toBe(
+      ref.jours.reduce((n, j) => n + j.visiteurs, 0),
+    );
+    // Les colonnes comptent aussi « hhhhhhhhhhhh », qui n'a obtenu que des 404 : un visiteur est une personne qui a eu une page.
+    expect(j3.confirmes.visiteursJours + j3.incertains.visiteursJours - 1).toBe(
+      ref.jours.find((j) => j.jour === J3)!.visiteurs,
+    );
+    expect(j3.confirmes.visiteursJours + j3.incertains.visiteursJours - 1).toBe(3);
+    expect(c.confirmes.visiteursJours).toBe(1);
+  });
+});
+
+describe('le filtre « confirmés »', () => {
+  it('est le défaut (MQ-2 A) et ne garde que les visites de visiteurs confirmés', () => {
+    monterUnMelange();
+    const defaut = lire();
+    const ref = agreger({ racine, sourceId: SOURCE, nbJours: 30, aujourdhui: AUJOURDHUI });
+
+    expect(defaut.classe).toBe('confirmes');
+    // Le jour J3 : seul « aaaaaaaaaaaa » a un signal avec sa page. Deux pages, une préchargée écartée.
+    expect(defaut.pagesVues).toBe(2);
+    expect(defaut.visiteurs).toBe(ref.jours.find((j) => j.jour === J3)!.colonnes!.confirmes.visiteursJours);
+    expect(defaut.topPages.map((p) => p.cle).sort()).toEqual(['/un-bon-moment/films', '/un-bon-moment/series']);
+    expect(defaut.provenances).toEqual([{ cle: 'google.com', n: 1 }]);
+    expect(defaut.systemes).toEqual([{ cle: 'windows', n: 2 }]);
+  });
+
+  it('ne laisse passer ni sonde ni 404 de visiteurs non confirmés', () => {
+    monterUnMelange();
+    const a = lire('confirmes');
+
+    expect(a.erreurs404).toEqual([]);
+    expect(a.sondes).toBe(0);
+  });
+
+  it('ne compte rien avant la bascule : aucun signal, donc aucun confirmé possible', () => {
+    ecrire('audience', J3, [v({ hebergeur: undefined })]);
+
+    expect(lire('confirmes').pagesVues).toBe(0);
+    expect(lire('tout').pagesVues).toBe(1);
+  });
+});
+
+describe('les clics vers les plateformes', () => {
+  it('ne se filtrent pas : la sortie le dit, sous tous les filtres', () => {
+    monterUnMelange();
+
+    for (const classe of ['confirmes', 'tout'] as const) {
+      const a = lire(classe);
+      expect(a.clicsFiltrables).toBe(false);
+      expect(a.plateformes).toEqual([{ cle: 'spotify', n: 1 }, { cle: 'tmdb', n: 1 }]);
+    }
+  });
+});
+
+describe('les durées', () => {
+  it('disent « pas encore mesuré » sans aucune ligne fin, jamais 0 %', () => {
+    monterUnMelange();
+    const d = lire('tout').durees;
+
+    expect(d.mesure).toBe(false);
+    expect(d.interagi).toBeNull();
+    expect(d.rattachees).toBe(0);
+  });
+
+  it('répartissent les tranches des fins rattachées à leur visite, et la part « a interagi »', () => {
+    monterUnMelange();
+    ecrire('audience', J3, [
+      v({ visiteur: 'aaaaaaaaaaaa' }),
+      v({ visiteur: 'bbbbbbbbbbbb', chemin: '/un-bon-moment/livres' }),
+      signal({ visiteur: 'aaaaaaaaaaaa' }),
+      fin({ visiteur: 'aaaaaaaaaaaa', tranche: '1-5min', interagi: true }),
+      fin({ visiteur: 'bbbbbbbbbbbb', chemin: '/un-bon-moment/livres', tranche: 'moins-10s', interagi: false }),
+    ]);
+
+    const tout = lire('tout').durees;
+    expect(tout.mesure).toBe(true);
+    expect(tout.rattachees).toBe(2);
+    expect(tout.tranches).toEqual([
+      { cle: 'moins-10s', n: 1 },
+      { cle: '10s-1min', n: 0 },
+      { cle: '1-5min', n: 1 },
+      { cle: 'plus-5min', n: 0 },
+    ]);
+    expect(tout.interagi).toEqual({ oui: 1, total: 2, pct: 50 });
+
+    const confirmes = lire('confirmes').durees;
+    expect(confirmes.rattachees).toBe(1);
+    expect(confirmes.interagi).toEqual({ oui: 1, total: 1, pct: 100 });
+  });
+
+  it('ignore une fin sans visite correspondante, d\'un robot ou d\'une autre page', () => {
+    ecrire('audience', J3, [
+      v({ visiteur: 'aaaaaaaaaaaa' }),
+      v({ visiteur: 'rrrrrrrrrrrr', robot: true }),
+      fin({ visiteur: 'zzzzzzzzzzzz' }),
+      fin({ visiteur: 'rrrrrrrrrrrr' }),
+      fin({ visiteur: 'aaaaaaaaaaaa', chemin: '/un-bon-moment/autre' }),
+      fin({ visiteur: null }),
+    ]);
+    const d = lire('tout').durees;
+
+    // Des fins existent : la mesure est lancée, mais aucune ne s'attache.
+    expect(d.mesure).toBe(true);
+    expect(d.rattachees).toBe(0);
+    expect(d.interagi).toBeNull();
+  });
+
+  it('rattache une fin au chemin même avec une barre finale', () => {
+    ecrire('audience', J3, [
+      v({ visiteur: 'aaaaaaaaaaaa', chemin: '/un-bon-moment/films/' }),
+      fin({ visiteur: 'aaaaaaaaaaaa', chemin: '/un-bon-moment/films' }),
+    ]);
+
+    expect(lire('tout').durees.rattachees).toBe(1);
+  });
+
+  it('ne compte jamais une ligne fin comme page vue', () => {
+    ecrire('audience', J3, [v(), fin()]);
+
+    expect(lire('tout').pagesVues).toBe(1);
+  });
+
+  it('ignore une tranche inconnue', () => {
+    ecrire('audience', J3, [v(), fin({ tranche: 'une-heure' })]);
+    const d = lire('tout').durees;
+
+    expect(d.rattachees).toBe(0);
+  });
+});
+
+describe('les tranches', () => {
+  it('sont les mêmes que celles que le serveur accepte', () => {
+    ecrire('audience', J3, [v(), fin()]);
+
+    expect(lire('tout').durees.tranches.map((t) => t.cle)).toEqual(TRANCHES);
+  });
+});
