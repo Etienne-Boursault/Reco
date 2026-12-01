@@ -10,8 +10,9 @@ Rend, sans rien écrire :
     du clone jusqu'à la fusion de la PR, on n'a alors que son guid) ;
   - ses étapes, chacune avec son état, son heure et la source qui le dit ;
   - les dernières erreurs signalées par la chaîne ;
-  - pour un épisode transcrit qui attend ses bandeaux de l'écran, la cause (« BV1 B », 1/12/2026 ;
-    la règle est celle de `bandeaux_v1.attente`, rien n'est écrit) ;
+  - pour un épisode que la chaîne suit encore et dont les bandeaux de l'écran restent à lire, la cause (« BV1 B »,
+    1/12/2026 ; la règle est celle de `bandeaux_v1.attente`, rien n'est écrit) ; « inconnu » si l'état de la chaîne
+    est illisible ;
   - les derniers passages de `deploy/venus/tick.sh`, lus dans `passages.jsonl`, et le
     début du passage qui tourne, lu dans `en-cours` (`tick.sh` ne note un passage qu'à sa fin).
 
@@ -222,10 +223,7 @@ def etat_chaine(source_id: str, *, db_path: Path | None = None, nb_passages: int
                    "date": (fiche or {}).get("date")}
         liste = etapes(guid, fiche, etat, heures_etapes(db_path, source_id, guid),
                        fusions.get(branche_de(guid)))
-        # « BV1 B » : transcrit et pas extrait (selon `etapes`, qui juge aussi l'état absent) : la cause de son attente.
-        etats = {e["cle"]: e["etat"] for e in liste}
-        if (etats["transcrit"], etats["extrait"]) == ("fait", "a_venir"):
-            attente = bandeaux_v1.attente(source_id, guid)
+        attente = bandeaux_v1.attente(source_id, fiche, etat)  # la règle « suivi » : la cause de la lecture à faire
     signalees = (etat or {}).get("lastErrors")
     # Toutes : l'état est écrit trié par clé, un plafond garderait les premières
     # par ordre alphabétique et cacherait la dernière.

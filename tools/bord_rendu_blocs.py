@@ -246,7 +246,7 @@ def bloc_chaine(chaine: dict, maintenant: datetime | None = None) -> str:
                 f'<ol class="bord-etapes">{"".join(_etape(e) for e in etapes)}</ol>')
         if chaine.get("attente_bandeaux"):  # « BV1 B » : la cause dite par `bord_chaine`
             cause = _texte(chaine["attente_bandeaux"])
-            tete += f'<p class="bord-mut">Attend ses bandeaux de l\'écran : {cause}</p>'
+            tete += f'<p class="bord-mut">Bandeaux de l\'écran à lire : {cause}</p>'
     illisibles = chaine.get("fiches_illisibles")
     if isinstance(illisibles, int) and illisibles > 0:  # une fiche sautée se compte et se dit (F22)
         s = "s" if illisibles > 1 else ""

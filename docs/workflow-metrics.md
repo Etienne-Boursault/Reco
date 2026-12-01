@@ -119,7 +119,7 @@ dimanche) pour presque rien. Un run n'est écrit qu'à sa première étape, ou s
 | `fetch` | `run_pipeline` | durée de la collecte RSS |
 | `transcribe` | `transcribe.transcribe_episode` | voir ci-dessous |
 | `extract` | `extract_recos.extract_for_episode`, lot, banc d'essai | voir ci-dessous |
-| `banner_relisten` | chaîne, après le calage des citations ; `mesure_bandeaux.py --reecouter` | un appel du modèle par fenêtre de bandeau sans carte : voir ci-dessous |
+| `banner_relisten` | chaîne, étape `rapprocher` ; `mesure_bandeaux.py --reecouter` | un appel du modèle par fenêtre de bandeau sans carte : voir ci-dessous |
 | `quote_relisten` | chaîne, après l'extraction | réécoute ciblée des citations (Whisper) : durée |
 | `quote_align` | chaîne, après l'extraction | calage des citations sur la transcription : durée |
 | `finalize` | chaîne, par épisode | liens, œuvres, mentions : durée, échec si refusée |
@@ -138,6 +138,9 @@ télémétrie lui donne d'elle-même (`standard_first_pass` pour le premier appe
 ne comptent pas dans `uniqueCandidates`, qui reste celui de l'extraction. L'empreinte de la consigne de l'étape inclut le
 texte de l'indication, hors des gabarits de l'extraction. Dans
 `mesure_bandeaux.py --reecouter`, ces étapes sont dans un passage `experiment` : elles vont au surcoût, jamais au nominal.
+Dans la chaîne, ces appels sont ceux de l'étape `rapprocher` (décision « R1 A » du 1/12/2026) : elle est lancée à
+chaque passage, après l'extraction, et l'extraction n'en fait plus. Un bandeau déjà vu n'est jamais redemandé, et
+un appel en échec se refait au bout d'une heure, trois essais au plus.
 
 ### Transcription
 

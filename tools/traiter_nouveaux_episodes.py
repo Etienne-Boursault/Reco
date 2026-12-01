@@ -34,8 +34,9 @@ Usage :
     python traiter_nouveaux_episodes.py --source un-bon-moment a-finaliser
     python traiter_nouveaux_episodes.py --source un-bon-moment finaliser
 
-Bandeaux de l'écran (1/12/2026, « BV1 B ») : `a-lire-bandeaux` et `lire-bandeaux` entre `transcrire` et
-`a-extraire` ; `a_extraire` attend les bandeaux 30 min au plus (`bandeaux_v1`). Sans `RECO_BANDEAUX=1`, rien ne change.
+Bandeaux de l'écran (1/12/2026, « BV1 B », puis « R1 A ») : `a-lire-bandeaux` / `lire-bandeaux` et `a-rapprocher` /
+`rapprocher` après `extraire`, que rien n'attend (`bandeaux_v1`, `rapprochement_bandeaux`) : l'extraction ne fait que
+l'inscription de l'épisode au rapprochement. Sans `RECO_BANDEAUX=1`, rien ne change.
 """
 
 from __future__ import annotations
@@ -55,7 +56,7 @@ import common
 import graphies
 import liens_avant_relecture as _liens_avant
 import modeles_llm
-import nouvelle_reco
+import rapprochement_bandeaux
 import telemetry
 from caler_citations import resume as _resume_calage
 from combler_trous import signaler_trous as _signaler_trous
@@ -65,7 +66,6 @@ from common import (
     log,
     read_json,
     slugify,
-    transcript_path_for,
     write_json_if_changed,
 )
 from fetch_youtube_episodes import GUID_PREFIX, fetch_youtube_episodes
@@ -220,15 +220,12 @@ def transcrire(source_id: str, notify: Notify, state: dict[str, Any],
 
 def _transcrits(source_id: str) -> list[tuple[Path, dict[str, Any]]]:
     """Les épisodes `yt-…` transcrits (état et fichier) : le point de départ de `lire-bandeaux` et de `a_extraire`."""
-    return [(path, episode) for path, episode in _youtube_episodes(source_id)
-            if episode.get("transcriptStatus") in {"auto", "validated"}
-            and transcript_path_for(source_id, episode["guid"]).exists()]
+    return [(path, episode) for path, episode in _youtube_episodes(source_id) if bandeaux_v1.transcrit(source_id, episode)]
 
 
 def a_extraire(source_id: str, state: dict[str, Any]) -> list[tuple[Path, dict[str, Any]]]:
-    """Transcrits, pas encore extraits, et qui n'attendent plus leurs bandeaux (`bandeaux_v1.attend`, interrupteur mis seulement)."""
-    return [(path, episode) for path, episode in _transcrits(source_id)
-            if episode["guid"] not in state["extracted"] and not bandeaux_v1.attend(source_id, episode["guid"])]
+    """Transcrits et pas encore extraits : l'extraction n'attend jamais les bandeaux de l'écran."""
+    return [(path, episode) for path, episode in _transcrits(source_id) if episode["guid"] not in state["extracted"]]
 
 
 def _pipeline_lock() -> contextlib.AbstractContextManager[None]:
@@ -272,29 +269,36 @@ def extraire(source_id: str, notify: Notify, state: dict[str, Any], *,
         with lock():
             _clear_error(state, "extraction:verrou")
             source = load_source(source_id)
+            code = 0
             for path, episode in pending:
-                _extract_one(source_id, path, episode, state, notify, client=client,
-                             extractor=extractor, model=model, source=source,
-                             secours=secours if secours != model else None,
-                             review_url=review_url, preciseur=preciseur, caleur=caleur)
+                code = max(code, _extract_one(source_id, path, episode, state, notify, client=client,
+                                              extractor=extractor, model=model, source=source,
+                                              secours=secours if secours != model else None,
+                                              review_url=review_url, preciseur=preciseur, caleur=caleur))
     except LockBusy as exc:
         _report_once(state, "extraction:verrou",
                      f"⚠️ Extraction repoussée, la page de validation tient le verrou : {exc}",
                      notify)
         return 1
-    return 0
+    return code
 
 
 def _extract_one(source_id: str, path: Path, episode: dict[str, Any],
-                 state: dict[str, Any], notify: Notify, **kwargs: Any) -> None:
+                 state: dict[str, Any], notify: Notify, **kwargs: Any) -> int:
     guid = episode["guid"]
     key = f"extraction:{guid}"
+    if bandeaux_v1.actif():  # « R1 A » (1/12/2026) : avant l'appel payant, sinon l'épisode extrait ne serait jamais rapproché
+        try:
+            rapprochement_bandeaux.inscrire(source_id, guid)
+        except OSError as exc:
+            _report_once(state, key, f"⚠️ Extraction impossible pour « {_title(episode)} » : inscription au rapprochement refusée ({exc})", notify)
+            return 1
     try:
         count = _extraire_ou_secourir(source_id, path, episode, notify, kwargs)
     except Exception as exc:  # noqa: BLE001
         _report_once(state, key,
                      f"⚠️ Extraction impossible pour « {_title(episode)} » : {exc}", notify)
-        return
+        return 0
     _clear_error(state, key)
     state["extracted"].append(guid)
 
@@ -322,10 +326,10 @@ def _extract_one(source_id: str, path: Path, episode: dict[str, Any],
     except Exception as exc:  # noqa: BLE001
         log.warning("Citations non calées pour %s : %s", guid, exc)
     graphies.garder_brouillons_episode(source_id, guid)  # R6 A (2026-11-27) : après réécoute et calage
-    bandeaux = nouvelle_reco.cartes_des_bandeaux(source_id, guid, kwargs["client"], kwargs["model"], kwargs.get("secours"))  # 1/12 : réécoute après le calage
     suite = (f" {citations} citation(s) précisée(s)." if citations else "") + (f"\n{calage}" if calage else "")
     link = f"{kwargs['review_url'].rstrip('/')}/ep?guid={urllib.parse.quote(guid, safe='')}"
-    notify(f"✅ {_title(episode)} : {count} reco(s) à valider{bandeaux}.{suite}\n{link}")
+    notify(f"✅ {_title(episode)} : {count} reco(s) à valider.{suite}\n{link}")
+    return 0
 
 
 def _extraire_ou_secourir(source_id: str, path: Path, episode: dict[str, Any],
@@ -384,12 +388,10 @@ def a_finaliser(source_id: str, state: dict[str, Any]) -> list[tuple[Path, dict[
     refuserait l'épisode entier, et poser des liens sur une reco qui sera
     peut-être écartée serait du travail perdu.
     """
+    from publier_episode import relu
     pending = []
     for path, episode in _youtube_episodes(source_id):
-        if episode["guid"] in state["finalized"]:
-            continue
-        statuts = [r.get("status", "draft") for r in _recos_de(source_id, episode["guid"])]
-        if statuts and "draft" not in statuts:
+        if episode["guid"] not in state["finalized"] and relu(_recos_de(source_id, episode["guid"])):
             pending.append((path, episode))
     return pending
 
@@ -543,12 +545,11 @@ def build_notify(channel: str) -> Notify:
 
 
 # ===== CLI ===================================================================
-STEPS = ("detecter", "transcrire", "a-lire-bandeaux", "lire-bandeaux", "a-extraire", "extraire", "a-chercher-liens",
-         "chercher-liens", "a-finaliser", "finaliser", "a-publier", "publier",
+STEPS = ("detecter", "transcrire", "a-extraire", "extraire", "a-lire-bandeaux", "lire-bandeaux", "a-rapprocher", "rapprocher",
+         "a-chercher-liens", "chercher-liens", "a-finaliser", "finaliser", "a-publier", "publier",
          "a-commenter", "commenter", "veiller-modeles")
-#: Étapes qui ne font que répondre « il y a du travail » (code 0) ou non (code 1 ; 3 pour les bandeaux).
-SONDES = {"a-lire-bandeaux": ("à lire (bandeaux)", lambda s, st: bandeaux_v1.a_lire(s, _transcrits(s), st) if bandeaux_v1.actif() else []),
-          "a-extraire": ("à extraire", a_extraire),
+#: Étapes qui ne font que répondre « il y a du travail » (code 0) ou non (code 1) ; celles des bandeaux : `bandeaux_v1.SONDES`.
+SONDES = {"a-extraire": ("à extraire", a_extraire),
           "a-chercher-liens": ("aux liens à chercher", lambda s, st: _liens_avant.a_chercher(s, st)),
           "a-finaliser": ("à finaliser", a_finaliser),
           "a-publier": ("à publier", a_publier),
@@ -580,20 +581,16 @@ def main(argv: list[str] | None = None) -> int:
                         help="Adresse de la page de validation, pour les liens.")
     parser.add_argument("--modele-transcription", default=WHISPER_MODEL)
     parser.add_argument("--une", action="store_true", help="lire-bandeaux : un seul épisode par appel.")
-    parser.add_argument("--guid", help="lire-bandeaux : cet épisode seul, même déjà extrait ou interrupteur coupé (effacer son fichier avant).")
+    parser.add_argument("--guid", help="lire-bandeaux : cet épisode seul, même déjà extrait ou interrupteur coupé (effacer son fichier avant) ; rapprocher : de même, page arrêtée.")
     args = parser.parse_args(argv)
 
+    if args.etape in bandeaux_v1.SONDES:
+        return bandeaux_v1.sonder(args.etape, args.source, load_state, _transcrits, _youtube_episodes)
     if args.etape in SONDES:
         libelle, sonde = SONDES[args.etape]
-        try:
-            pending = sonde(args.source, load_state(args.source))
-        except Exception as exc:
-            if args.etape != "a-lire-bandeaux":
-                raise
-            log.error("Sonde %s en panne pour %s : %s: %s", args.etape, args.source, type(exc).__name__, exc)
-            return 2
+        pending = sonde(args.source, load_state(args.source))
         log.info("%d épisode(s) %s.", len(pending), libelle)
-        return 0 if pending else bandeaux_v1.RIEN_A_LIRE if args.etape == "a-lire-bandeaux" else 1
+        return 0 if pending else 1
 
     notify = build_notify(args.notify)
     if args.etape == "detecter":
@@ -631,6 +628,9 @@ def _executer_etape(args: argparse.Namespace, notify: Notify) -> int:
     with _state(args.source) as state:
         if args.etape == "transcrire":
             return transcrire(args.source, notify, state, model=args.modele_transcription)
+        if args.etape == "rapprocher":
+            return rapprochement_bandeaux.executer(args.source, notify, state, _youtube_episodes(args.source),
+                                                   review_url=args.review_url, lock=_pipeline_lock, guid=args.guid)
         if args.etape == "chercher-liens":
             return _liens_avant.chercher(args.source, notify, state)
         if args.etape == "finaliser":

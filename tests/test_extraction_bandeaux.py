@@ -7,9 +7,16 @@ client est un double : aucun appel réel, aucune vidéo lue.
 
 Mutations vues rouges (F6) : `lire_bandeaux.texte_a_extraire` remis dans `_extract_for_episode`, puis dans
 `_build_batch_requests` ; la garde de `_build_existing_index` (carte de bandeau) retirée.
+
+« R1 A » (1/12/2026) : l'extraction de la chaîne (`traiter_nouveaux_episodes.extraire`) ne lit ni n'attend plus les
+bandeaux, et n'envoie que le message d'interrupteur coupé ; seule son inscription au rapprochement a lieu, avant l'appel
+d'extraction. Mutations vues rouges : la réécoute des bandeaux remise dans `_extract_one` ; l'attente remise dans
+`a_extraire` ; l'inscription faite après l'extraction, ou sans interrupteur, ou qui vide la marque ; une inscription
+refusée qui n'arrête pas l'extraction ou qui rend 0.
 """
 from __future__ import annotations
 
+import contextlib
 import json
 from types import SimpleNamespace
 
@@ -19,7 +26,11 @@ import bandeaux_v1
 import common
 import extract_recos as er
 import extraction_mesures
+import lire_bandeaux
+import rapprochement_bandeaux as rap
+import reecoute_bandeaux
 import telemetry
+import traiter_nouveaux_episodes as tne
 from test_telemetry_extraction import ClientLot, _lignes, _mesures
 
 SOURCE = "demo-source"
@@ -184,3 +195,89 @@ def test_sans_transcription_le_lot_ignore_l_episode(depot):
     client = ClientLot()
     assert er.extract_all_batch(SOURCE, [depot["yt-1"]], client, MODELE, poll_seconds=0) == 0
     assert client.soumises == []
+
+
+# ===== l'extraction de la chaîne : elle ne lit ni n'attend les bandeaux, elle inscrit l'épisode =====================
+MESSAGE_1 = "✅ Titre yt-1 : 7 reco(s) à valider.\nu/ep?guid=yt-1"
+MESSAGE_2 = "✅ Titre yt-2 : 7 reco(s) à valider.\nu/ep?guid=yt-2"
+
+
+def _chaine(appels=None, messages=None, etat=None):
+    """`extraire` de la chaîne sur les deux épisodes du dépôt, extracteur, précision et calage doublés : (code, messages, état)."""
+    messages = [] if messages is None else messages
+    etat = tne.load_state(SOURCE) if etat is None else etat
+
+    def extracteur(source_id, chemin, *_a, **_k):
+        if appels is not None:
+            appels.append(chemin.stem)
+        return 7
+
+    code = tne.extraire(SOURCE, messages.append, etat, review_url="u", client_factory=Client, extractor=extracteur,
+                        preciseur=lambda *_a, **_k: SimpleNamespace(precisees=[]),
+                        caleur=lambda *_a, **_k: SimpleNamespace(noms=[], minutages=[]),
+                        lock=contextlib.nullcontext, model=MODELE)
+    return code, messages, etat
+
+
+@pytest.mark.parametrize("mis", [False, True], ids=["coupe", "mis"])
+def test_l_extraction_ne_lit_ni_n_attend_les_bandeaux_et_son_message_est_celui_d_avant(depot, monkeypatch, mis):
+    """Interrupteur mis, fichier absent, transcription d'il y a une seconde : l'extraction part, et rien ne se lit."""
+    if mis:
+        monkeypatch.setenv(bandeaux_v1.VARIABLE, "1")
+    for nom in ("_etat", "fichier_bandeaux", "bandeaux_lus"):
+        monkeypatch.setattr(lire_bandeaux, nom, lambda *_a, **_k: pytest.fail("l'extraction lit les bandeaux"))
+    monkeypatch.setattr(reecoute_bandeaux, "reecouter", lambda *_a, **_k: pytest.fail("l'extraction réécoute"))
+
+    code, messages, etat = _chaine()
+
+    assert (code, messages, etat["extracted"]) == (0, [MESSAGE_1, MESSAGE_2], ["yt-1", "yt-2"])
+    assert [rap.inscrit(SOURCE, g) for g in ("yt-1", "yt-2")] == [mis, mis]
+
+
+def test_l_inscription_precede_l_appel_d_extraction_de_son_episode_et_n_ecrit_qu_une_marque_vide(depot, monkeypatch):
+    monkeypatch.setenv(bandeaux_v1.VARIABLE, "1")
+    inscrits_a_l_appel: list[bool] = []
+
+    def extracteur(source_id, chemin, *_a, **_k):
+        inscrits_a_l_appel.append(rap.inscrit(SOURCE, chemin.stem))
+        return 7
+
+    tne.extraire(SOURCE, [].append, tne.load_state(SOURCE), review_url="u", client_factory=Client, extractor=extracteur,
+                 preciseur=lambda *_a, **_k: SimpleNamespace(precisees=[]),
+                 caleur=lambda *_a, **_k: SimpleNamespace(noms=[], minutages=[]),
+                 lock=contextlib.nullcontext, model=MODELE)
+
+    assert inscrits_a_l_appel == [True, True]
+    assert rap.lire(SOURCE, "yt-1").entrees == {} and rap.lire(SOURCE, "yt-2").entrees == {}
+
+
+def test_une_marque_existante_survit_a_une_reextraction_a_l_octet_pres(depot, monkeypatch):
+    monkeypatch.setenv(bandeaux_v1.VARIABLE, "1")
+    rap.inscrire(SOURCE, "yt-1")
+    marque = rap.lire(SOURCE, "yt-1")
+    rap.noter(marque, BANDEAU, "creee", essais=1, maintenant=rap._maintenant(), carte="ds-0001")
+    rap.ecrire(SOURCE, "yt-1", marque)
+    avant = rap.chemin(SOURCE, "yt-1").read_bytes()
+
+    _chaine()
+
+    assert rap.chemin(SOURCE, "yt-1").read_bytes() == avant
+
+
+def test_une_inscription_refusee_n_extrait_pas_l_episode_dit_la_panne_une_fois_et_rend_1(depot, monkeypatch):
+    monkeypatch.setenv(bandeaux_v1.VARIABLE, "1")
+
+    def refuser(source_id, guid):
+        raise OSError("disque plein")
+
+    monkeypatch.setattr(rap, "inscrire", refuser)
+    appels: list[str] = []
+    messages: list[str] = []
+    etat = tne.load_state(SOURCE)
+
+    codes = [_chaine(appels, messages, etat)[0] for _ in range(2)]  # la même panne au passage suivant n'est pas redite
+
+    assert (codes, appels, etat["extracted"]) == ([1, 1], [], [])
+    assert messages == [
+        "⚠️ Extraction impossible pour « Titre yt-1 » : inscription au rapprochement refusée (disque plein)",
+        "⚠️ Extraction impossible pour « Titre yt-2 » : inscription au rapprochement refusée (disque plein)"]

@@ -298,14 +298,22 @@ def _render_merge_bar(guid: str) -> str:
 
 
 def _panneau_bandeaux(source_id: str, guid: str, ep: dict, recs: list[dict]) -> str:
-    """Le panneau de la copie de la V2, sauf pour un épisode dont la lecture est abandonnée (30 min passées) :
-    « à reprendre » promettrait une reprise que la chaîne ne fait plus, la V1 borne l'attente."""
-    raison = bandeaux_v1.lecture_abandonnee(source_id, guid, ep)
+    """Le panneau de la copie de la V2, sauf pour un épisode que la chaîne ne suit plus (finalisé, ou extrait sans
+    inscription) : « à reprendre » promettrait une reprise qu'elle ne fait plus."""
+    etat = _pipeline_state(source_id)
+    raison = bandeaux_v1.lecture_abandonnee(source_id, guid, ep, etat)
     if raison is None:
         return render_panel(source_id, guid, ep, recs)
+    if etat is None:  # le suivi est inconnu : aucune reprise n'est promise, aucune commande n'est donnée
+        return f'<p class="bandeaux-etat hint">Bandeaux lus à l\'écran : {html.escape(raison)}.</p>'
+    g = html.escape(guid)
+    # un épisode finalisé n'est plus rapproché : `rapprocher --guid` le refuse
+    commandes = (f"lire-bandeaux --guid {g} (aucune carte ne lui sera créée : il est finalisé)"
+                 if guid in etat.get("finalized", [])
+                 else f"lire-bandeaux --guid {g} puis rapprocher --guid {g}")
     return (f'<p class="bandeaux-etat hint">Bandeaux lus à l\'écran : lecture abandonnée ({html.escape(raison)}) : '
-            'la commande pour la relancer est dans la section « Relire un épisode » de deploy/venus/README.md '
-            f'(lire-bandeaux --guid {html.escape(guid)}).</p>')
+            f'pour la relancer, arrêter la page, puis lancer {commandes} '
+            '(section « Relire un épisode » de deploy/venus/README.md).</p>')
 
 
 def _render_episode(

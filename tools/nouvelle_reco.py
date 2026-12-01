@@ -1,10 +1,11 @@
-"""nouvelle_reco.py — l'allocation d'une carte, et les cartes retrouvées à l'audio autour des bandeaux de l'écran.
+"""nouvelle_reco.py — l'allocation d'une carte, et le suffixe du message des cartes retrouvées à l'audio autour des bandeaux.
 
 Décisions d'Étienne du 1/12/2026 : à 14 h 38, l'audio et l'écran vont « en parallèle et se complètent » ; à 14 h 47, on
 compare leurs plages ; à 15 h 48, « il peut y avoir une oeuvre à l'audio sans bandeau mais pas d'oeuvre au bandeau sans
 l'audio » : un bandeau que l'audio n'a pas trouvé ne donne plus de carte du texte lu à l'écran. La chaîne réécoute l'audio
-autour de lui (`reecoute_bandeaux`) juste après l'extraction (`cartes_des_bandeaux`) ; les cartes retrouvées sont des
-brouillons : Étienne les relit, les corrige ou les écarte. Seul son bouton « Créer la carte » fait une carte du texte lu.
+autour de lui (`reecoute_bandeaux`), à l'étape `rapprocher` (`rapprochement_bandeaux`), que l'extraction n'attend plus
+(« R1 A », 1/12/2026) ; les cartes retrouvées sont des brouillons : Étienne les relit, les corrige ou les écarte. Seul son
+bouton « Créer la carte » fait une carte du texte lu.
 
 `allouer` est l'allocation de `/add-reco`, sortie de `review_routes_reco` et durcie le même jour :
 - le numéro est le plus grand de l'`id` (`<préfixe>-NNNN`) et du nom de fichier (`NNNN.json`), plus un : une fiche
@@ -12,9 +13,8 @@ brouillons : Étienne les relit, les corrige ou les écarte. Seul son bouton « 
 - le fichier est créé sans jamais en remplacer un (lien dur d'un fichier temporaire complet) ; s'il existe déjà, le
   numéro suivant est pris et le journal le dit.
 
-`cartes_des_bandeaux` ne fait aucun appel interrupteur `RECO_BANDEAUX` coupé, ni quand le fichier des bandeaux n'est pas
-`lu` (`reecoute_bandeaux.reecouter_episode`). Elle ne modifie jamais une carte de l'audio et ne lève jamais : un échec est
-dit au journal et rendu dans le suffixe du message, la chaîne continue.
+`_suffixe` dit, dans le message de l'étape, les cartes retrouvées, les bandeaux restés sans œuvre à l'audio et la cause de
+chaque appel en échec.
 """
 from __future__ import annotations
 
@@ -22,7 +22,6 @@ import json
 import os
 import re
 from pathlib import Path
-from typing import Any
 
 from common import log, read_json, reco_prefix, recos_dir_for
 
@@ -110,13 +109,3 @@ def _suffixe(resultats: list) -> str:
             + (f" ({sans} bandeau(x) de l'écran sans œuvre à l'audio)" if sans else "")
             + (f" (réécoute impossible pour {echecs} bandeau(x) de l'écran : {'; '.join(causes)})" if echecs else ""))
 
-
-def cartes_des_bandeaux(source_id: str, guid: str, client: Any, modele: str, secours: str | None = None) -> str:
-    """Réécoute l'audio autour de chaque bandeau sans carte et crée les cartes retrouvées ; rend le suffixe du message
-    de la chaîne (`""` si rien n'est arrivé, ou la cause d'un échec). Aucune carte ne vient du texte lu à l'écran."""
-    import reecoute_bandeaux  # ici : il importe ce module pour `allouer`
-    try:
-        return _suffixe(reecoute_bandeaux.reecouter_episode(source_id, guid, client, modele, secours))
-    except Exception as exc:  # noqa: BLE001 — la chaîne continue : l'épisode reste relisable, ses bandeaux dans la liste
-        log.error("Réécoute des bandeaux de %s impossible : %s", guid, exc)
-        return f" (réécoute des bandeaux de l'écran impossible : {exc})"

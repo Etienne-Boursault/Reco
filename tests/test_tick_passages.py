@@ -45,8 +45,8 @@ case " $* " in *" ${FAUX_LENT:-@} "*) exec sleep 30 ;; esac
 for dernier in "$@"; do :; done
 case " ${FAUX_OUI:-} " in *" $dernier "*) exit 0 ;; esac
 case " ${FAUX_ECHEC:-} " in *" $dernier "*) exit 1 ;; esac
-# La sonde des bandeaux dit « rien à lire » par 3, un code que Docker ne rend jamais ; les autres, par 1.
-case "$dernier" in a-lire-bandeaux) exit 3 ;; a-*) exit 1 ;; esac
+# Les sondes des bandeaux disent « rien à faire » par 3, un code que Docker ne rend jamais ; les autres, par 1.
+case "$dernier" in a-lire-bandeaux | a-rapprocher) exit 3 ;; a-*) exit 1 ;; esac
 exit 0
 """
 # `date` : seuls le jour (`+%u`) et l'heure (`+%H`) se fixent (FAUX_JOUR, FAUX_HEURE ; par
@@ -232,9 +232,9 @@ def test_l_echec_du_rappel_est_note_et_n_arrete_pas_la_chaine(tmp_path):
 
 
 # ---- Les bandeaux de l'écran (« BV1 B », 1/12/2026) -------------------------
-# Une panne de la lecture des bandeaux (Docker refusé, image absente, borne dépassée) ne doit
-# jamais arrêter la chaîne : le passage la note et continue vers l'extraction, qui n'attend
-# plus ses bandeaux au-delà de 30 min (`bandeaux_v1`).
+# Une panne de la lecture ou du rapprochement des bandeaux (Docker refusé, image absente, borne
+# dépassée) ne doit jamais arrêter la chaîne : le passage la note et continue vers la suite. L'extraction
+# passe avant la lecture et ne l'attend jamais ; le rapprochement passe après, avant les liens.
 
 
 def _passage_bandeaux(tmp_path, **env_en_plus):
@@ -255,22 +255,61 @@ def _rang(appels, mot):
 
 
 @pytest.mark.skipif(_SANS_ESSAI, reason="sh ou flock absent, ou Windows")
-def test_la_lecture_des_bandeaux_part_quand_la_sonde_dit_oui_avant_l_extraction(tmp_path):
+def test_la_lecture_des_bandeaux_part_quand_la_sonde_dit_oui_apres_l_extraction(tmp_path):
     appels, ligne = _passage_bandeaux(tmp_path)
-    assert ligne["lancees"] == ["lire-bandeaux", "extraire"]
+    assert ligne["lancees"] == ["extraire", "lire-bandeaux"]
     assert ligne["echecs"] == []
     lecture = appels[_rang(appels, "lire-bandeaux")]
     assert "--rm" in lecture and lecture.endswith("lire-bandeaux --une")
     assert re.search(r"--name reco-bandeaux-\d+ ", lecture)
-    assert _rang(appels, "lire-bandeaux") < _rang(appels, "extraire")
+    assert _rang(appels, "extraire") < _rang(appels, "lire-bandeaux")
     assert not any(a.startswith("stop ") for a in appels)
 
 
 @pytest.mark.skipif(_SANS_ESSAI, reason="sh ou flock absent, ou Windows")
-def test_la_lecture_vient_apres_la_transcription_et_avant_la_sonde_de_l_extraction(tmp_path):
-    appels, _ = _passage_bandeaux(tmp_path)
-    ordre = [_rang(appels, m) for m in ("transcrire", "a-lire-bandeaux", "lire-bandeaux", "a-extraire")]
+def test_la_lecture_vient_apres_l_extraction_et_avant_le_rapprochement_puis_les_liens(tmp_path):
+    appels, ligne = _passage_bandeaux(tmp_path, FAUX_OUI="a-lire-bandeaux a-extraire a-rapprocher")
+    assert ligne["lancees"] == ["extraire", "lire-bandeaux", "rapprocher"] and ligne["echecs"] == []
+    ordre = [_rang(appels, m) for m in ("transcrire", "a-extraire", "extraire", "a-lire-bandeaux", "lire-bandeaux",
+                                         "a-rapprocher", "rapprocher", "a-chercher-liens")]
     assert None not in ordre and ordre == sorted(ordre)
+
+
+@pytest.mark.skipif(_SANS_ESSAI, reason="sh ou flock absent, ou Windows")
+def test_une_sonde_du_rapprochement_qui_dit_oui_arrete_la_page_le_temps_de_l_etape(tmp_path):
+    appels, ligne = _passage_bandeaux(tmp_path, FAUX_OUI="a-rapprocher")
+    assert ligne["lancees"] == ["rapprocher"] and ligne["echecs"] == []
+    assert appels.index("compose stop review") < _rang(appels, "rapprocher") < appels.index("compose start review")
+    journal = next((tmp_path / "reco" / "logs").glob("tick-*.log")).read_text(encoding="utf-8")
+    assert "rapprochement des bandeaux : arrêt de la page de validation" in journal
+
+
+@pytest.mark.skipif(_SANS_ESSAI, reason="sh ou flock absent, ou Windows")
+def test_une_sonde_du_rapprochement_qui_dit_non_ne_lance_rien_et_ne_touche_pas_a_la_page(tmp_path):
+    appels, ligne = _passage_bandeaux(tmp_path, FAUX_OUI="")
+    assert _rang(appels, "a-rapprocher") is not None and _rang(appels, "rapprocher") is None
+    assert ligne["lancees"] == [] and ligne["echecs"] == []
+    assert not any("stop review" in a for a in appels)
+
+
+@pytest.mark.skipif(_SANS_ESSAI, reason="sh ou flock absent, ou Windows")
+@pytest.mark.parametrize("code", ["1", "2", "4", "125"])
+def test_une_sonde_du_rapprochement_en_erreur_est_notee_et_la_chaine_continue(tmp_path, code):
+    appels, ligne = _passage_bandeaux(tmp_path, FAUX_OUI="a-chercher-liens", FAUX_CODES=f"a-rapprocher={code}")
+    assert ligne["echecs"] == ["a-rapprocher"] and ligne["lancees"] == ["chercher-liens"]
+    assert _rang(appels, "rapprocher") is None and not any("stop review" in a for a in appels)
+    journal = next((tmp_path / "reco" / "logs").glob("tick-*.log")).read_text(encoding="utf-8")
+    assert "sonde du rapprochement en échec" in journal
+
+
+@pytest.mark.skipif(_SANS_ESSAI, reason="sh ou flock absent, ou Windows")
+def test_un_rapprochement_en_echec_est_note_la_page_repart_et_la_chaine_continue(tmp_path):
+    appels, ligne = _passage_bandeaux(tmp_path, FAUX_OUI="a-rapprocher", FAUX_ECHEC="rapprocher")
+    assert ligne["lancees"] == ["rapprocher"] and ligne["echecs"] == ["rapprocher"]
+    assert _rang(appels, "rapprocher") < appels.index("compose start review")
+    assert _rang(appels, "a-chercher-liens") > appels.index("compose start review")
+    journal = next((tmp_path / "reco" / "logs").glob("tick-*.log")).read_text(encoding="utf-8")
+    assert "rapprochement des bandeaux en échec" in journal
 
 
 @pytest.mark.skipif(_SANS_ESSAI, reason="sh ou flock absent, ou Windows")
@@ -296,7 +335,7 @@ def test_une_sonde_en_erreur_est_notee_et_la_chaine_continue(tmp_path, code):
 def test_docker_refuse_avant_python_est_note_et_l_extraction_part_quand_meme(tmp_path):
     appels, ligne = _passage_bandeaux(tmp_path, FAUX_CODES="lire-bandeaux=125")
     assert ligne["echecs"] == ["lire-bandeaux"]
-    assert ligne["lancees"] == ["lire-bandeaux", "extraire"]
+    assert ligne["lancees"] == ["extraire", "lire-bandeaux"]
     assert _rang(appels, "extraire") is not None and _rang(appels, "a-chercher-liens") is not None
     assert not any(a.startswith("stop ") for a in appels)  # 125 : rien ne tourne, rien à arrêter
     journal = next((tmp_path / "reco" / "logs").glob("tick-*.log")).read_text(encoding="utf-8")
