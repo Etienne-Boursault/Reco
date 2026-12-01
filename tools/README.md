@@ -228,10 +228,10 @@ une carte n'existe que si l'audio dit l'œuvre.
   deux plages se recouvrent ou se touchent, sinon la distance qui les sépare ; **la borne est de 30 s**, et la
   ressemblance reste exigée : jamais le temps seul (« LES FILS DE L'HOMME » recouvre la phrase de « Birdman »).
 - **Les passes**, dans cet ordre, sur tous les bandeaux : 1. *fondu*, titre égal à une carte, écart de 30 s au
-  plus ; 2. *fondu*, titre ressemblant, écart de 30 s au plus : `meme_titre` entre le bandeau entier et le titre ou
-  « créateur - titre » de la carte, ou entre une moitié du bandeau et le seul **titre** de la carte (la moitié
-  « créateur » du bandeau ne rapproche jamais d'une autre œuvre du même créateur), ou un morceau commun de 5 lettres
-  avec le titre de la carte ; 3. *rappel* : l'œuvre d'une carte est montrée de nouveau, à toute distance, rattaché à
+  plus ; 2. *fondu*, titre ressemblant, écart de 30 s au plus : `meme_titre` entre le bandeau entier, ou l'une de
+  ses moitiés, et le seul **titre** de la carte (jamais son créateur : « CHRISTOPHER NOLAN - TENET » ne se fond pas dans
+  « Memento »), ou un morceau commun de 5 lettres avec le titre de la carte (**limite connue** : dans ces 30 s, deux
+  titres qui partagent un tel morceau, « La Vie de château » et « La Vie est belle », se fondent encore) ; 3. *rappel* : l'œuvre d'une carte est montrée de nouveau, à toute distance, rattaché à
   la carte, sur une ressemblance plus stricte que la fusion (`meme_titre`, ou un morceau commun en mots entiers qui
   couvre 80 % du plus court des deux titres : « Les Fils de l'homme » n'est pas un rappel du « Fils de Saul ») ; 4. *bruit* : aucun mot de 4 lettres, ou résidu d'un fondu (lu une seconde, juste
   après un autre bandeau) ; 5. *libre* : une œuvre sans carte, les bandeaux libres de la même œuvre formant un groupe.
@@ -252,16 +252,22 @@ une carte n'existe que si l'audio dit l'œuvre.
     elle reste dans la liste, avec son bouton.
   - **Une carte au plus par groupe.** Une reco est refusée si elle porte le titre de la source, si son titre ne
     ressemble pas strictement à un bandeau du groupe (jamais au créateur), si sa citation n'est dite dans aucune des
-    fenêtres de l'appel, si cette citation ne nomme pas l'œuvre (ni le titre proposé, ni le titre de l'écran, même
-    approché : « On est loin du président de Rumors. » nomme « Rumours »), ou si une carte de l'épisode a déjà un titre
+    fenêtres de l'appel, si cette citation ne contient pas en entier, comme suite de mots,
+    un titre nommé : le titre proposé, le titre de l'écran, ou le champ `dit` que le modèle ajoute (les mots exacts par
+    lesquels l'œuvre y est nommée, son titre anglais ou inexact : « Strangelove » pour « Docteur Folamour », « Rumors »
+    pour « Rumours » ; un `dit` d'un seul mot de moins de 4 lettres qui n'est pas un titre ne compte pas). Un mot
+    courant du titre ne suffit pas, un titre court cité tel quel (« Her ») passe. La carte est refusée aussi si une carte de l'épisode a déjà un titre
     qui lui ressemble avec la même ressemblance stricte que celle des rappels. Le minutage de la carte est celui de la
     ligne où la citation est dite, jamais celui du bandeau ni celui que le modèle annonce.
-  - **Une fiche ou une transcription illisible arrête la réécoute** de l'épisode avant tout appel, avec la cause dans
-    le message (« fiche 0042.json illisible ») : une carte de l'audio qu'on n'a pas pu lire ferait un doublon. Une
+  - **Une fiche illisible de la source, ou une transcription illisible, arrête la réécoute** de l'épisode avant tout
+    appel (toutes les fiches de la source se lisent, pas seulement celles de l'épisode), avec la cause dans le message
+    (« fiche 0042.json illisible ») : une carte de l'audio qu'on n'a pas pu lire ferait un doublon. S'arrêter ne perd
+    rien : les bandeaux restent dans la liste de la relecture, avec leur bouton. Une
     transcription absente n'est pas illisible : les groupes restent « sans transcription ». La page de relecture, elle,
     ignore une fiche illisible.
-  - **Une panne à la création d'une carte** est dite pour son groupe (« carte ds-0002 créée, mais … » si la fiche
-    existe déjà) ; les groupes suivants, déjà payés, sont créés.
+  - **Une panne à la création d'une carte** est dite pour son groupe ; les groupes suivants, déjà payés, sont créés.
+    Si la carte était déjà écrite (« carte ds-0002 créée, mais … »), elle compte parmi les cartes retrouvées et sa
+    cause est dite à part, sans « réécoute impossible ».
   - **Un doublon voulu** : si Étienne a fait une carte par « Créer la carte » (`extractors: ["bandeau"]`) puis qu'une
     ré-extraction retrouve la même œuvre à l'audio, la ré-extraction crée sa carte de l'audio sans toucher à la carte
     du bouton ; la relecture regroupe les deux. Ne pas créer la carte de l'audio la ferait perdre.

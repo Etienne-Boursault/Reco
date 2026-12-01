@@ -342,7 +342,8 @@ def test_une_transcription_illisible_n_est_pas_une_transcription_absente(depot):
 
 
 def test_une_panne_a_la_creation_d_un_groupe_n_arrete_ni_les_suivants_ni_le_compte(depot, monkeypatch):
-    """Revue du tour 1, T1-8 : le registre des graphies échoue pour la première carte, la seconde est créée et comptée."""
+    """Le registre des graphies échoue après l'écriture de la première carte : elle compte parmi les cartes retrouvées
+    (2, pas 1) sans que la réécoute soit dite « impossible », et la seconde est créée et comptée."""
     import graphies
     appels = []
 
@@ -355,7 +356,7 @@ def test_une_panne_a_la_creation_d_un_groupe_n_arrete_ni_les_suivants_ni_le_comp
 
     suffixe = _cartes(_deux_oeuvres())
 
-    assert suffixe == UNE_CARTE + " (réécoute impossible pour 2 bandeau(x) de l'écran : carte ds-0002 créée, mais disque plein)"
+    assert suffixe == DEUX_CARTES + " (carte ds-0002 créée, mais disque plein)"
     assert [f["title"] for f in _fiches().values()] == ["Mortel", "Fiascorama", "Hippocrate"]
 
 

@@ -99,11 +99,14 @@ def cartes_episode(source_id: str, guid: str, *, strict: bool = False) -> list[d
 def _suffixe(resultats: list) -> str:
     """Le suffixe du message : les cartes retrouvées à l'audio, les bandeaux restés sans œuvre à l'audio (réponse vide ou
     recos toutes refusées), puis la cause de chaque appel en échec. La promo et un groupe sans transcription n'y sont pas."""
-    k = sum(r.etat == "creee" for r in resultats)
+    k = sum(r.carte is not None for r in resultats)  # une carte écrite compte, même si une panne a suivi son écriture
     sans = sum(len(r.groupe) for r in resultats if r.etat in ("vide", "refusees"))  # des bandeaux, comme la relecture
-    causes = sorted({r.cause for r in resultats if r.etat == "echec"})
-    echecs = sum(len(r.groupe) for r in resultats if r.etat == "echec")
+    pannes = [r for r in resultats if r.etat == "echec"]
+    causes = sorted({r.cause for r in pannes if r.carte is None})
+    reserves = sorted({r.cause for r in pannes if r.carte is not None})  # « carte ds-0002 créée, mais … »
+    echecs = sum(len(r.groupe) for r in pannes if r.carte is None)
     return ((f" + {k} carte(s) retrouvée(s) à l'audio grâce à l'écran" if k else "")
+            + (f" ({'; '.join(reserves)})" if reserves else "")
             + (f" ({sans} bandeau(x) de l'écran sans œuvre à l'audio)" if sans else "")
             + (f" (réécoute impossible pour {echecs} bandeau(x) de l'écran : {'; '.join(causes)})" if echecs else ""))
 
