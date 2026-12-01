@@ -9,8 +9,8 @@
  * serait une promesse fausse : c'est donc le serveur lui-même qui fait le
  * ménage, au démarrage puis une fois par jour.
  *
- * LES DEUX RÈGLES
- * ---------------
+ * LES TROIS RÈGLES
+ * ----------------
  * - Visites et clics : supprimés au bout de 13 mois, durée de référence de
  *   la CNIL pour la mesure d'audience. Le tableau de bord n'en lit que 30
  *   jours.
@@ -18,9 +18,14 @@
  *   le nom et l'e-mail laissés par le visiteur sont effacés au bout de 12
  *   mois, du fichier comme de la notification Matrix (`retention-matrix.mjs`,
  *   passée par `server.mjs` dans `purges`).
+ * - Clics du tableau de bord (`actions.json`, décision du 2026-12-01) : une
+ *   action acquittée depuis plus de 90 jours est retirée. Un fichier illisible
+ *   n'est jamais réécrit : la purge le dit et passe son tour (F22).
  */
 import { existsSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+
+import { purger } from '../lib/bord/actions.mjs';
 
 export const MOIS_MESURES = 13;
 export const MOIS_COORDONNEES = 12;
@@ -95,7 +100,17 @@ export function anonymiserSignalements(racine, maintenant = new Date(), mois = M
 }
 
 /**
- * Applique les deux règles maintenant, puis chaque jour.
+ * Retire les actions du tableau de bord acquittées depuis plus de 90 jours.
+ * Rend le nombre retiré, ou `null` si `actions.json` est illisible (inconnu,
+ * pas zéro : il n'est alors pas réécrit).
+ */
+export function purgerActions(racine, maintenant = new Date()) {
+  const r = purger(racine, maintenant);
+  return r.ok ? r.purgees : null;
+}
+
+/**
+ * Applique les trois règles maintenant, puis chaque jour.
  *
  * `purges` : purges asynchrones en plus (notifications Matrix), chacune
  * rendant le nombre d'éléments effacés.
@@ -112,6 +127,9 @@ export function planifierRetention(racine, { journal = console, intervalleMs = J
       if (mesures || signalements) {
         journal.log(`[retention] ${mesures} fichier(s) de mesure supprimé(s), ${signalements} signalement(s) anonymisé(s)`);
       }
+      const actions = purgerActions(racine);
+      if (actions === null) journal.error('[retention] actions.json illisible : purge des actions passée, fichier non réécrit');
+      else if (actions) journal.log(`[retention] ${actions} action(s) du tableau de bord purgée(s)`);
     } catch (err) {
       journal.error('[retention] échec :', err);
     }
