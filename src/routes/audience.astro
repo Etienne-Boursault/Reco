@@ -398,10 +398,13 @@ const listes: { titre: string; note: string; entrees: Compte[]; vide: string }[]
 
           <section class="liste">
             <h2>Appareils et langues</h2>
-            <p class="note">deux catégories, jamais le modèle</p>
+            <p class="note">appareil : téléphone, tablette, ordinateur ou inconnu, jamais le modèle ; « mobile (avant) » : lignes écrites avant ce classement</p>
             <ol>
               {donnees.appareils.map((e) => (
                 <li><span class="cle">{e.cle}</span><span class="n">{fmt(e.n)}</span></li>
+              ))}
+              {donnees.systemes.map((e) => (
+                <li><span class="cle">système · {e.cle}</span><span class="n">{fmt(e.n)}</span></li>
               ))}
               {donnees.langues.map((e) => (
                 <li><span class="cle">langue · {e.cle}</span><span class="n">{fmt(e.n)}</span></li>

@@ -197,6 +197,22 @@ describe('structure', () => {
   });
 });
 
+describe('appareils et systèmes', () => {
+  it('nomme les valeurs d’appareil possibles et affiche le système à côté', async () => {
+    const lu = (h: string) => h.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
+    const html = lu(
+      await corpsAvecMesures({
+        audience: [{ ...VISITE, appareil: 'telephone', systeme: 'ios' }, { ...VISITE, appareil: 'mobile' }],
+      }),
+    );
+
+    expect(html).not.toContain('deux catégories');
+    expect(html).toContain('téléphone, tablette, ordinateur ou inconnu');
+    expect(html).toContain('système · ios');
+    expect(html).toContain('mobile (avant)');
+  });
+});
+
 // ===== Ce que la page avoue ===============================================
 describe('honnêteté des chiffres', () => {
   it('avoue les clics écartés du rapport', async () => {

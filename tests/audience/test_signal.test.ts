@@ -14,7 +14,7 @@ import { describe, expect, it } from 'vitest';
 // @ts-expect-error — module `.mjs` sans déclaration de types
 import { creerSignal } from '../../src/lib/audience/signal.mjs';
 // @ts-expect-error — module `.mjs` sans déclaration de types
-import { evenementDeSignal } from '../../src/lib/audience/derive.mjs';
+import { evenementDeFin, evenementDeSignal } from '../../src/lib/audience/derive.mjs';
 
 import { AUCUN_JOURNAL, ENTETES_OK, envoyer, monter } from './_signal_aide';
 
@@ -260,5 +260,88 @@ describe('POST /api/vue : refus', () => {
     const f = await envoyer(signaler, { corps: '{"chemin":"/metaphore"}' });
     expect(f.statut()).toBe(204);
     expect(ecrit).toHaveLength(1);
+  });
+});
+
+describe('evenementDeFin (BORD B, 2026-12-01)', () => {
+  it('assemble la ligne : nature fin, chemin sans requête, tranche, interagi, empreinte du jour', () => {
+    const ligne = evenementDeFin({
+      chemin: '/a-propos?x=1',
+      tranche: '10s-1min',
+      interagi: true,
+      ip: '203.0.113.9',
+      sel: 's',
+      maintenant: new Date('2026-11-27T10:20:30Z'),
+    });
+    expect(Object.keys(ligne).sort()).toEqual(['chemin', 'interagi', 'nature', 'tranche', 'ts', 'visiteur']);
+    expect(ligne).toMatchObject({
+      ts: '2026-11-27T10:00:00.000Z', nature: 'fin', chemin: '/a-propos', tranche: '10s-1min', interagi: true,
+    });
+    expect(ligne.visiteur).toBe(
+      evenementDeSignal({ chemin: '/', ip: '203.0.113.9', sel: 's', maintenant: new Date('2026-11-27T10:20:30Z') })
+        .visiteur,
+    );
+  });
+});
+
+describe('POST /api/vue : le signal de fin (BORD B, 2026-12-01)', () => {
+  const fin = (o: Record<string, unknown> = {}) =>
+    JSON.stringify({ nature: 'fin', chemin: '/a-propos', tranche: '1-5min', interagi: false, ...o });
+
+  it('écrit une ligne nature fin, jamais une ligne signal, et répond 204', async () => {
+    const { signaler, ecrit } = monter();
+    const f = await envoyer(signaler, { corps: fin() });
+    expect(f.statut()).toBe(204);
+    expect(ecrit).toHaveLength(1);
+    expect(ecrit[0].ligne).toMatchObject({ nature: 'fin', chemin: '/a-propos', tranche: '1-5min', interagi: false });
+    expect(ecrit[0].ligne.visiteur).toMatch(/^[0-9a-f]{12}$/);
+  });
+
+  it.each(['moins-10s', '10s-1min', '1-5min', 'plus-5min'])('accepte la tranche %s', async (tranche) => {
+    const { signaler, ecrit } = monter();
+    expect((await envoyer(signaler, { corps: fin({ tranche }) })).statut()).toBe(204);
+    expect(ecrit[0].ligne.tranche).toBe(tranche);
+  });
+
+  it('range la ligne sous la source de son chemin, comme une visite', async () => {
+    const { signaler, ecrit } = monter({ sourcesConnues: new Set(['un-bon-moment']) });
+    await envoyer(signaler, { corps: fin({ chemin: '/un-bon-moment/s6/e11' }) });
+    expect(ecrit[0].source).toBe('un-bon-moment');
+  });
+
+  it('un champ en trop est ignoré : il n’entre jamais sur la ligne', async () => {
+    const { signaler, ecrit } = monter();
+    await envoyer(signaler, { corps: fin({ revenant: true, identifiant: 'abc', dureeMs: 4321 }) });
+    expect(Object.keys(ecrit[0].ligne).sort()).toEqual(['chemin', 'interagi', 'nature', 'tranche', 'ts', 'visiteur']);
+  });
+
+  it.each([
+    ['tranche inconnue', { tranche: '2-3min' }],
+    ['tranche absente', { tranche: undefined }],
+    ['tranche non texte', { tranche: 90 }],
+    ['interagi absent', { interagi: undefined }],
+    ['interagi non booléen', { interagi: 'oui' }],
+    ['interagi nul', { interagi: null }],
+    ['chemin exclu', { chemin: '/meta/x' }],
+    ['chemin absent', { chemin: undefined }],
+  ])('%s : 400, rien d’écrit', async (_nom, o) => {
+    const { signaler, ecrit } = monter();
+    const f = await envoyer(signaler, { corps: fin(o) });
+    expect(f.statut()).toBe(400);
+    expect(ecrit).toHaveLength(0);
+  });
+
+  it('une autre nature reste un signal « page vue » ordinaire', async () => {
+    const { signaler, ecrit } = monter();
+    await envoyer(signaler, { corps: JSON.stringify({ nature: 'autre', chemin: '/a-propos' }) });
+    expect(ecrit[0].ligne.nature).toBe('signal');
+  });
+
+  it('un signal de fin ne consomme pas le quota des signaux « page vue »', async () => {
+    const { signaler, ecrit } = monter({ parMinute: 1 });
+    expect((await envoyer(signaler)).statut()).toBe(204);
+    expect((await envoyer(signaler, { corps: fin() })).statut()).toBe(204);
+    expect(ecrit).toHaveLength(2);
+    expect((await envoyer(signaler, { corps: fin() })).statut()).toBe(429);
   });
 });

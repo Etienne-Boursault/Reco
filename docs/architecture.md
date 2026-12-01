@@ -88,7 +88,12 @@ testée à 100 % des branches :
 - **Fichiers et compression** (`fichiers.mjs`, `compression.mjs`) — sert
   `dist/client`, y compris `public/vignettes/`.
 - **Mesure d'audience** (`src/lib/audience/`) — une ligne par page servie, sans
-  cookie ni IP ; lue par `/audience`.
+  cookie ni IP ; appareil (téléphone, tablette, ordinateur) et système rangés
+  par catégorie. Le navigateur envoie aussi un signal de fin de visite (tranche
+  de durée et « a interagi », `src/utils/finDeVisite.ts`), écrit en ligne `fin`
+  que l'agrégat ne compte jamais comme visite. `agregat-visite.ts` donne les
+  chiffres par classe de visiteur ; `/audience` lit `agregat.ts`
+  ([ADR 0055](adr/0055-duree-interaction-systeme.md)).
 - **Conservation** (`retention.mjs`) — purge des mesures à 13 mois, nom et
   e-mail des signalements effacés à 12 mois
   ([ADR 0052](adr/0052-donnees-visiteurs-durees-et-tiers.md)).

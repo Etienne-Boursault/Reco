@@ -27,6 +27,13 @@
  *   27/11/2026) : la mesure gardée dans le navigateur ne le quitte jamais,
  *   seuls ces trois oui/non l'accompagnent, sans identifiant. Voir
  *   `lireSignal` pour ce qui est refusé (400) ou ignoré.
+ * - Le même point d'entrée reçoit le signal de FIN de visite (BORD B, AUD-1 A,
+ *   2026-12-01) : `{ nature: 'fin', chemin, tranche, interagi }`, tranche
+ *   parmi quatre valeurs, `interagi` booléen strict ; autre chose : 400. La
+ *   ligne écrite porte `nature: 'fin'` et n'est jamais comptée comme visite.
+ *   Elle a sa propre réserve de 30 par minute et son propre compteur du jour
+ *   (même plafond `maxLignesJour`) : des fins en masse ne privent pas les
+ *   « pages vues » de leur écriture.
  * - Sans sel (`RECO_AUDIENCE_SALT`), la ligne s'écrit avec `visiteur: null`,
  *   comme une visite : un sel absent ne fait pas taire la mesure.
  * - Origine : on compare le NOM D'HÔTE de `Origin` à celui de `Host`, sans le
@@ -44,7 +51,7 @@
  * remontée), 400 (corps, chemin ou oui/non invalide), 403 (origine), 405, 408
  * (corps trop lent), 413 (corps > 1 Kio), 429 (30 signaux par minute).
  */
-import { cheminSeul, estUnePage, evenementDeSignal } from './derive.mjs';
+import { cheminSeul, estUnePage, evenementDeFin, evenementDeSignal } from './derive.mjs';
 import { adresseCliente, sourceDuChemin } from './mesure.mjs';
 import { enregistrer } from './storage.mjs';
 
@@ -104,6 +111,9 @@ function lireCorps(req, max, delaiMs) {
 
 const CHAMPS_OUI_NON = ['revenant', 'aVuEpisode', 'aVuFiche'];
 
+/** Les durées de visite acceptées (`utils/finDeVisite.ts`), jamais la durée exacte. */
+export const TRANCHES = ['moins-10s', '10s-1min', '1-5min', 'plus-5min'];
+
 /**
  * Le signal reçu : `{ chemin, …les trois oui/non }`, ou `null` s'il est refusé
  * (400). Les trois oui/non sont des booléens stricts, tous présents ou tous
@@ -122,6 +132,12 @@ function lireSignal(corps) {
   const chemin = valeur?.chemin;
   if (typeof chemin !== 'string' || chemin.length > 512) return null;
   if (!estUnePage(chemin, 'GET') || estMeta(chemin)) return null;
+  if (valeur.nature === 'fin') {
+    const { tranche, interagi } = valeur;
+    // Forme stricte : une tranche inconnue ou un non-booléen est un client cassé ou forgé.
+    if (!TRANCHES.includes(tranche) || typeof interagi !== 'boolean') return null;
+    return { nature: 'fin', chemin, tranche, interagi };
+  }
   const presents = CHAMPS_OUI_NON.filter((c) => c in valeur);
   if (presents.length === 0) return { chemin };
   if (presents.length < CHAMPS_OUI_NON.length) return null;
@@ -151,8 +167,8 @@ export function creerSignal(options = {}) {
 
   const table = new Map(); // empreinte -> { debut, n } ; les plus anciennes tombent
   let jour = null;
-  let lignes = 0;
-  let plafondDit = false;
+  // Un compteur du jour par nature : les fins ne privent pas les pages vues de leur plafond.
+  const compteurs = { signal: { lignes: 0, plafondDit: false }, fin: { lignes: 0, plafondDit: false } };
   let ecritureDite = false;
 
   const limite = (cle, maintenant) => {
@@ -187,21 +203,28 @@ export function creerSignal(options = {}) {
       const recu = lireSignal(corps);
       if (recu === null) return repondre(res, 400);
 
-      const ligne = evenementDeSignal({ ...recu, ip, sel, maintenant });
-      if (limite(ligne.visiteur ?? ip ?? 'inconnu', maintenant.getTime())) {
+      const ligne = recu.nature === 'fin'
+        ? evenementDeFin({ ...recu, ip, sel, maintenant })
+        : evenementDeSignal({ ...recu, ip, sel, maintenant });
+      // La fin a sa propre réserve : elle ne prive pas la « page vue » suivante de son quota.
+      const cleLimite = `${ligne.nature}|${ligne.visiteur ?? ip ?? 'inconnu'}`;
+      if (limite(cleLimite, maintenant.getTime())) {
         return repondre(res, 429);
       }
 
       const aujourdhui = ligne.ts.slice(0, 10);
       if (aujourdhui !== jour) {
         jour = aujourdhui;
-        lignes = 0;
-        plafondDit = false;
+        for (const c of Object.values(compteurs)) {
+          c.lignes = 0;
+          c.plafondDit = false;
+        }
       }
-      if (lignes >= maxLignesJour) {
-        if (!plafondDit) {
-          plafondDit = true;
-          journal.warn?.(`[audience] plafond de ${maxLignesJour} signaux atteint pour ${jour}`);
+      const compteur = ligne.nature === 'fin' ? compteurs.fin : compteurs.signal;
+      if (compteur.lignes >= maxLignesJour) {
+        if (!compteur.plafondDit) {
+          compteur.plafondDit = true;
+          journal.warn?.(`[audience] plafond de ${maxLignesJour} ${ligne.nature === 'fin' ? 'fins de visite' : 'signaux'} atteint pour ${jour}`);
         }
         return repondre(res, 204);
       }
@@ -213,7 +236,7 @@ export function creerSignal(options = {}) {
         // `enregistrer` n'en lève pas ; une doublure ou une future version, si.
         journal.warn?.('[audience] signal : écriture impossible :', err?.message ?? err);
       }
-      if (ecrit) lignes += 1;
+      if (ecrit) compteur.lignes += 1;
       else if (!ecritureDite) {
         ecritureDite = true;
         journal.warn?.(`[audience] signal non écrit (${jour}) ; réponse 204 quand même`);

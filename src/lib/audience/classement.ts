@@ -86,6 +86,14 @@ export function estSignal(ligne: object): ligne is Signal {
   return (ligne as { nature?: string }).nature === 'signal';
 }
 
+/**
+ * Seule une ligne SANS `nature` est une visite (BORD B, 2026-12-01) : les lignes
+ * `fin` et toute nature future sont ignorées, jamais prises pour une page vue.
+ */
+export function estVisite(ligne: object): boolean {
+  return (ligne as { nature?: string }).nature === undefined;
+}
+
 /** Les visiteurs dont un signal a sa page (même chemin, à une heure près). */
 function visiteursConfirmes(visites: LigneVisite[], signaux: Signal[]): Set<string> {
   const pages = new Map<string, LigneVisite[]>();
