@@ -45,7 +45,8 @@ case " $* " in *" ${FAUX_LENT:-@} "*) exec sleep 30 ;; esac
 for dernier in "$@"; do :; done
 case " ${FAUX_OUI:-} " in *" $dernier "*) exit 0 ;; esac
 case " ${FAUX_ECHEC:-} " in *" $dernier "*) exit 1 ;; esac
-case "$dernier" in a-*) exit 1 ;; esac
+# La sonde des bandeaux dit « rien à lire » par 3, un code que Docker ne rend jamais ; les autres, par 1.
+case "$dernier" in a-lire-bandeaux) exit 3 ;; a-*) exit 1 ;; esac
 exit 0
 """
 # `date` : seuls le jour (`+%u`) et l'heure (`+%H`) se fixent (FAUX_JOUR, FAUX_HEURE ; par
@@ -274,14 +275,15 @@ def test_la_lecture_vient_apres_la_transcription_et_avant_la_sonde_de_l_extracti
 
 @pytest.mark.skipif(_SANS_ESSAI, reason="sh ou flock absent, ou Windows")
 def test_une_sonde_qui_dit_non_ne_lance_pas_la_lecture(tmp_path):
-    appels, ligne = _passage_bandeaux(tmp_path, FAUX_OUI="a-extraire")
+    appels, ligne = _passage_bandeaux(tmp_path, FAUX_OUI="a-extraire", FAUX_CODES="a-lire-bandeaux=3")
     assert _rang(appels, "lire-bandeaux") is None
     assert ligne["echecs"] == [] and ligne["lancees"] == ["extraire"]
 
 
 @pytest.mark.skipif(_SANS_ESSAI, reason="sh ou flock absent, ou Windows")
-@pytest.mark.parametrize("code", ["2", "3", "125"])
+@pytest.mark.parametrize("code", ["1", "2", "4", "125"])
 def test_une_sonde_en_erreur_est_notee_et_la_chaine_continue(tmp_path, code):
+    """T1-3 : `docker compose run` rend 1 quand le démon ne répond pas : ce n'est pas « rien à lire » (3)."""
     appels, ligne = _passage_bandeaux(tmp_path, FAUX_CODES=f"a-lire-bandeaux={code}")
     assert ligne["echecs"] == ["a-lire-bandeaux"]
     assert _rang(appels, "lire-bandeaux") is None

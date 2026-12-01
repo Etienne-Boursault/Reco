@@ -148,8 +148,11 @@ un interrupteur.
 - **Les bornes** : l'étape est coupée à **10 min** (`timeout`, puis `docker stop` sur le conteneur,
   qui porte un nom propre au passage, `reco-bandeaux-<n° du passage>`, parce que le service a déjà
   son `container_name`). Un échec est noté `echec lire-bandeaux` et le passage continue. La sonde
-  `a-lire-bandeaux` répond 0 (un épisode à lire), 1 (rien à lire, ou interrupteur coupé) ou 2 et
-  plus (sa propre erreur : notée `echec a-lire-bandeaux`, la chaîne continue).
+  `a-lire-bandeaux` répond 0 (un épisode à lire) ou 3 (rien à lire, ou interrupteur coupé) ; tout
+  autre code est un échec noté `echec a-lire-bandeaux`, et la chaîne continue : 1 est ce que rend
+  `docker compose run` quand le démon ne répond pas, 2 une panne de la sonde. Le passage ne lit qu'un
+  épisode à la fois, celui dont la transcription est la plus ancienne ; l'étape ne réécrit jamais
+  l'état de la chaîne, ce qui la rend sûre à lancer à la main pendant un passage.
   **L'extraction n'attend jamais plus de 30 min** après la fin de la transcription, quelle que soit
   la panne (Docker refusé, image absente) : passé ce délai, ou si l'âge est inconnu, l'épisode part
   sans bandeaux et le journal dit pourquoi. Hors des fenêtres de publication, où le passage ne vient
@@ -166,7 +169,7 @@ un interrupteur.
   `--guid` passe outre l'interrupteur et « pas encore extrait ». Pour la mesure au banc :
   `tools/README.md`.
 - **Ce qui change même interrupteur coupé** : une sonde de plus par passage (un conteneur de
-  quelques secondes, qui répond 1), l'image qui gagne Tesseract, la route « Créer la carte » qui
+  quelques secondes, qui répond 3), l'image qui gagne Tesseract, la route « Créer la carte » qui
   refuse, et un fichier JSON qui n'est pas en UTF-8 qui est réécrit au lieu de faire échouer l'écriture.
 - **Les contrôles de l'image** : voir « Opérations courantes » ; en particulier
   `tesseract --list-langs`, qui doit lister `eng` et `fra`.

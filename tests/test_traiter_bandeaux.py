@@ -188,20 +188,33 @@ def test_a_extraire_n_attend_plus_une_transcription_de_plus_de_30_min(contenu, m
 
 
 # ===== la sonde et les étapes ===============================================
-def test_sonde_interrupteur_coupe_repond_1_meme_avec_un_episode_a_lire(contenu, monkeypatch):
+def test_sonde_interrupteur_coupe_repond_3_meme_avec_un_episode_a_lire(contenu, monkeypatch):
+    """T1-3 : « rien à lire » est 3, un code que `docker compose run` ne rend pas (il rend 1 quand le démon ne répond pas)."""
     monkeypatch.delenv("RECO_BANDEAUX", raising=False)
     _transcrit(contenu)
 
-    assert tne.main(["a-lire-bandeaux", "--source", SOURCE]) == 1
+    assert tne.main(["a-lire-bandeaux", "--source", SOURCE]) == 3
 
 
-def test_sonde_interrupteur_mis_repond_0_puis_1_quand_le_fichier_est_la(contenu, monkeypatch):
+def test_sonde_interrupteur_coupe_ne_lit_pas_les_fiches_d_episode(contenu, monkeypatch):
+    """T1-4 : une fiche illisible ne fait pas rendre 2 à la sonde d'une fonction éteinte."""
+    monkeypatch.delenv("RECO_BANDEAUX", raising=False)
+    _episode(contenu, "yt-a").write_text("{pas du json", encoding="utf-8")
+
+    assert tne.main(["a-lire-bandeaux", "--source", SOURCE]) == 3
+
+
+def test_sonde_interrupteur_mis_repond_0_puis_3_quand_le_fichier_est_la(contenu, monkeypatch):
     monkeypatch.setenv("RECO_BANDEAUX", "1")
-    assert tne.main(["a-lire-bandeaux", "--source", SOURCE]) == 1
+    assert tne.main(["a-lire-bandeaux", "--source", SOURCE]) == 3
     _transcrit(contenu)
     assert tne.main(["a-lire-bandeaux", "--source", SOURCE]) == 0
     _poser("yt-a", LU)
-    assert tne.main(["a-lire-bandeaux", "--source", SOURCE]) == 1
+    assert tne.main(["a-lire-bandeaux", "--source", SOURCE]) == 3
+
+
+def test_une_sonde_autre_que_celle_des_bandeaux_garde_le_code_1_pour_rien(contenu):
+    assert tne.main(["a-publier", "--source", SOURCE]) == 1
 
 
 def test_a_lire_avec_guid_passe_outre_l_interrupteur_pour_la_mesure(contenu):
@@ -215,7 +228,7 @@ def test_a_lire_avec_guid_passe_outre_l_interrupteur_pour_la_mesure(contenu):
 
 
 def test_sonde_en_panne_rend_2_et_le_journal_dit_laquelle(contenu, monkeypatch, caplog):
-    """Une exception non rattrapée rendrait 1, le code de « rien à lire » : la panne passerait pour un tour sans travail."""
+    """Une exception non rattrapée rendrait 1 : la panne ne doit être ni « rien à lire » (3) ni un code de Docker."""
     monkeypatch.setenv("RECO_BANDEAUX", "1")
     monkeypatch.setattr(tne, "_transcrits", _echoue(OSError("disque")))
 
@@ -315,3 +328,22 @@ def test_etape_ne_reecrit_pas_l_etat_de_la_chaine_qu_un_passage_a_change_pendant
 
     assert appels == [URL] and _fichier("yt-a")["etat"] == "lu"
     assert tne.load_state(SOURCE)["extracted"] == ["yt-y"]
+
+
+def test_une_a_la_fois_la_transcription_la_plus_ancienne_est_lue_d_abord(contenu, monkeypatch):
+    """T1-5 : au-delà de 30 min la transcription part sans bandeaux ; l'épisode le plus proche de la borne passe avant
+    celui qui a le moins d'échecs, et avant l'ordre des noms de fichier."""
+    monkeypatch.setenv("RECO_BANDEAUX", "1")
+    monkeypatch.setattr(bv, "_maintenant", lambda: T0 + timedelta(minutes=20))
+    for guid, minutes in (("yt-a", 15), ("yt-b", 5), ("yt-c", 10)):
+        _transcrit(contenu, guid)
+        instant = (T0 + timedelta(minutes=minutes)).timestamp()
+        os.utime(common.transcript_path_for(SOURCE, guid), (instant, instant))
+    _poser("yt-b", {"v": 1, "etat": "a-reprendre", "essais": 1, "raison": "429"})  # le plus ancien est le plus essayé
+    _doublures(monkeypatch, [])
+    episodes, state = tne._transcrits(SOURCE), tne.load_state(SOURCE)
+    assert [e["guid"] for _, e in bv.a_lire(SOURCE, episodes, state)] == ["yt-b", "yt-c", "yt-a"]
+
+    assert tne.main(["lire-bandeaux", "--source", SOURCE, "--notify", "none", "--une"]) == 0
+
+    assert [_fichier(g) is not None and _fichier(g)["etat"] == "lu" for g in ("yt-a", "yt-b", "yt-c")] == [False, True, False]

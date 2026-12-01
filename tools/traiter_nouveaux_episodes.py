@@ -546,8 +546,8 @@ def build_notify(channel: str) -> Notify:
 STEPS = ("detecter", "transcrire", "a-lire-bandeaux", "lire-bandeaux", "a-extraire", "extraire", "a-chercher-liens",
          "chercher-liens", "a-finaliser", "finaliser", "a-publier", "publier",
          "a-commenter", "commenter", "veiller-modeles")
-#: Étapes qui ne font que répondre « il y a du travail » (code 0) ou non (code 1).
-SONDES = {"a-lire-bandeaux": ("à lire (bandeaux)", lambda s, st: bandeaux_v1.a_lire(s, _transcrits(s), st)),
+#: Étapes qui ne font que répondre « il y a du travail » (code 0) ou non (code 1 ; 3 pour les bandeaux, T1-3).
+SONDES = {"a-lire-bandeaux": ("à lire (bandeaux)", lambda s, st: bandeaux_v1.actif() and bandeaux_v1.a_lire(s, _transcrits(s), st) or []),
           "a-extraire": ("à extraire", a_extraire),
           "a-chercher-liens": ("aux liens à chercher", lambda s, st: _liens_avant.a_chercher(s, st)),
           "a-finaliser": ("à finaliser", a_finaliser),
@@ -593,7 +593,7 @@ def main(argv: list[str] | None = None) -> int:
             log.error("Sonde %s en panne pour %s : %s: %s", args.etape, args.source, type(exc).__name__, exc)
             return 2
         log.info("%d épisode(s) %s.", len(pending), libelle)
-        return 0 if pending else 1
+        return 0 if pending else bandeaux_v1.RIEN_A_LIRE if args.etape == "a-lire-bandeaux" else 1
 
     notify = build_notify(args.notify)
     if args.etape == "detecter":

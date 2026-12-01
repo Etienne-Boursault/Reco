@@ -206,7 +206,7 @@ deux dépôts, et les deux empreintes changent ensemble.
 **Étapes** de `traiter_nouveaux_episodes.py`, appelées par `deploy/venus/tick.sh` :
 
 ```sh
-python traiter_nouveaux_episodes.py --source un-bon-moment a-lire-bandeaux          # sonde : 0 un épisode à lire, 1 rien, 2 erreur
+python traiter_nouveaux_episodes.py --source un-bon-moment a-lire-bandeaux          # sonde : 0 un épisode à lire, 3 rien, autre code = échec
 python traiter_nouveaux_episodes.py --source un-bon-moment lire-bandeaux --une      # un épisode par appel
 python traiter_nouveaux_episodes.py --source un-bon-moment lire-bandeaux --guid <GUID>   # relire un épisode
 ```

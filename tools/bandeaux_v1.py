@@ -4,7 +4,7 @@ Demande d'Étienne du 1/12/2026 (« Tu peux ajouter la lecture des bandeaux à l
 1/12/2026 : tout le chantier, comme dans la V2), consigne : « j'ai toujours
 vu les bandeaux comme un complément pas comme un remplacement ». Dans la V1, fusionner met en service (le passage tire
 `main`) : tout ce qui touche l'utilisateur passe donc par `RECO_BANDEAUX=1`, lu comme `RECO_SORTIES_ANNONCEES`
-(seule la valeur « 1 » compte). Interrupteur coupé, la chaîne se comporte comme avant : la sonde répond 1, l'étape ne
+(seule la valeur « 1 » compte). Interrupteur coupé, la chaîne se comporte comme avant : la sonde répond 3, l'étape ne
 lit rien, l'extraction n'attend rien.
 
 L'attente est bornée : une panne qui tombe avant Python (Docker refusé, image absente) n'écrit rien dans le fichier de
@@ -27,6 +27,9 @@ from common import log
 
 VARIABLE = "RECO_BANDEAUX"
 ATTENTE_MAX = timedelta(minutes=30)
+#: Le code de la sonde `a-lire-bandeaux` quand il n'y a rien à lire (0 : un épisode à lire). Ni 1, que `docker compose run`
+#: rend quand le démon ne répond pas, ni 2, celui d'une panne de la sonde : tout autre code est un échec (T1-3).
+RIEN_A_LIRE = 3
 
 
 def actif(env: Mapping[str, str] = os.environ) -> bool:
@@ -83,8 +86,16 @@ def attente(source_id: str, guid: str, *, env: Mapping[str, str] = os.environ, m
 
 def a_lire(source_id: str, episodes: list[tuple[Path, dict[str, Any]]], state: dict[str, Any],
            guid: str | None = None, env: Mapping[str, str] = os.environ) -> list[tuple[Path, dict[str, Any]]]:
-    """La sonde `a-lire-bandeaux` : rien interrupteur coupé ; avec `guid`, la mesure passe outre l'interrupteur."""
-    return lire_bandeaux.a_lire(source_id, episodes, state, guid) if guid or actif(env) else []
+    """La sonde `a-lire-bandeaux` : rien interrupteur coupé ; avec `guid`, la mesure passe outre l'interrupteur.
+
+    La transcription la plus ancienne d'abord (T1-5) : c'est elle qui approche de la borne de 30 min, après laquelle
+    l'épisode part sans bandeaux ; l'ordre des essais de `lire_bandeaux.a_lire` ne compte plus."""
+    if not guid and not actif(env):
+        return []
+    voulus = lire_bandeaux.a_lire(source_id, episodes, state, guid)
+    maintenant = _maintenant()
+    ages = {e["guid"]: _age(source_id, e["guid"], maintenant) or timedelta(0) for _, e in voulus}  # âge inconnu : en dernier
+    return sorted(voulus, key=lambda c: -ages[c[1]["guid"]])
 
 
 def lire(source_id: str, state: dict[str, Any], episodes: list[tuple[Path, dict[str, Any]]], *,
@@ -93,6 +104,8 @@ def lire(source_id: str, state: dict[str, Any], episodes: list[tuple[Path, dict[
     if not guid and not actif(env):
         log.info("étape inactive (%s absent)", VARIABLE)
         return 0
+    if une and not guid:  # un seul épisode : le plus ancien (T1-5), pas le premier de l'ordre des essais
+        episodes = a_lire(source_id, episodes, state, env=env)[:1]
     return lire_bandeaux.lire(source_id, state, episodes, une=une, guid=guid)
 
 
