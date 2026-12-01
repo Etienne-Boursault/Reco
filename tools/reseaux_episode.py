@@ -401,7 +401,7 @@ def enregistrer_publies(plan: dict[str, Any], instagram: str | None, threads: st
     oeuvres = sum(len(s["oeuvres"]) for c in ("senscritique", "senscritiqueEvoquees")
                   for s in plan.get(c, {}).values())
     for cle, valeur in (("titres", titres), ("oeuvres", oeuvres)):
-        if valeur or not entree.get(cle):
+        if valeur or neuve:  # un 0 sur une entree existante serait invente (F22)
             entree[cle] = valeur
     entree.update({k: v for k, v in (("instagram", nettoyer_adresse(instagram)),
                                      ("threads", nettoyer_adresse(threads))) if v})
