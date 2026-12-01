@@ -5,7 +5,10 @@ titre et la ligne 2 l'accès. `analyser` et `regrouper` ont alors un mode `par_c
 fichier garde ce qui change pour lui : les liens de `_nettoyer`, les accès reconnus, la promo écartée, les
 accès inconnus écrits au journal. Les attendus sont écrits en dur (F6). La fixture
 `lectures-v3p-s6e08-s6e09.json` porte les 311 lectures de la méthode par cadres sur deux épisodes de
-validation, avec des noms de personne et des comptes inventés.
+validation, avec des noms de personne et des comptes inventés. Règle de la fixture (décision du 1/12/2026) : les
+titres d'œuvres publiques gardent leur titre réel (le site les publie déjà, et un titre d'œuvre peut être un nom
+d'artiste), seuls les noms des personnes montrées à l'écran (invités, comptes) sont inventés, y compris celui d'un
+spectacle qui porte le nom de la personne.
 """
 from __future__ import annotations
 
@@ -47,6 +50,15 @@ def test_nettoyer_garde_les_liens_entre_deux_mots(titre):
 ])
 def test_nettoyer_retire_les_liens_en_bout_de_titre(lu, attendu):
     assert bd._nettoyer(lu) == attendu
+
+
+@pytest.mark.parametrize("titre", ["APPLE TV+", "DISNEY+", "CANAL+", "APPLE TV+ - LE FILM"])
+def test_nettoyer_garde_le_plus_colle_au_dernier_mot_du_titre(titre):
+    assert bd._nettoyer(titre) == titre
+
+
+def test_nettoyer_retire_toujours_un_plus_detache_en_bout_de_titre():
+    assert bd._nettoyer("APPLE TV +") == "APPLE TV"
 
 
 def test_nettoyer_un_lien_ne_ressoude_pas_deux_suites_separees_par_du_bruit():
@@ -118,6 +130,31 @@ def test_acces_refuse_une_date_sans_en_tournee_et_l_inverse(acces):
 def test_promo_ecarte_la_lecture(acces):
     assert bd.ACCES.search(acces)       # l'accès serait reconnu : c'est la promo qui l'écarte
     assert _cadres(f"UNBONMOMENT20\n{acces}") is None
+
+
+@pytest.mark.parametrize("acces", [
+    "DISPONIBLE : VALAB1E JUSQU'AU 30",     # un mot de la promo lu avec une lettre fausse
+    "DISPONIBLE : VALABLF JUSQU'AU 30",
+    "DISPONIBLE : PR0FITEZ DE 20 €",
+    "DISPONIBLE : PROFITEZ DE 20 €",
+    "DISPONIBLE EN RÉDUCT1ON",
+    "DISPONIBLE EN REDUCTI0N",
+])
+def test_promo_ecarte_un_mot_mal_lu_d_une_lettre(acces):
+    assert bd.ACCES.search(acces)
+    assert _cadres(f"UNBONMOMENT20\n{acces}") is None
+
+
+@pytest.mark.parametrize("acces", [
+    "DISPONIBLE SUR ARTE",
+    "DISPONIBLE : VALABLE",           # le mot exact est écarté, pas ses voisins
+    "DISPONIBLE SUR VAL ABLE",        # deux lettres de trop : pas un mot de promo
+    "DISPONIBLE : VALOBLX JUSQU'AU",  # deux lettres fausses
+    "DISPONIBLE SUR PROFITE",
+])
+def test_promo_floue_ne_va_pas_au_dela_d_une_lettre(acces):
+    ecartee = _cadres(f"MON TITRE\n{acces}") is None
+    assert ecartee == (acces == "DISPONIBLE : VALABLE")
 
 
 def test_promo_cherche_le_mot_entier_code():

@@ -55,6 +55,12 @@ MAX_SECONDES = 86_400
 MAX_BANDEAUX = 1000
 MAX_ESSAIS = 3
 
+def _flou(lettres: tuple[str, ...]) -> str:
+    """Le mot, une lettre quelconque à chaque place tour à tour (Tesseract en lit souvent une fausse)."""
+    return "|".join("".join(r"\w" if i == j else lettre for j, lettre in enumerate(lettres))
+                    for i in range(len(lettres)))
+
+
 # Les lignes d'accès, même mal lues par Tesseract (« DISPONTBLE », « AUICINÉMA », « AUTHÉATRE »).
 # Mesure du 1/12/2026 sur deux épisodes neufs, S6-E08 et S6-E09 : deux bandeaux d'œuvre dont le titre était
 # bien lu étaient rejetés par leur seule ligne d'accès. « AU THÉÂTRE LA PÉPINIÈRE » était lu « AU THEAIRE LA
@@ -63,15 +69,19 @@ MAX_ESSAIS = 3
 # TOURNÉE » est un accès. Le mois fait au moins 3 lettres, sans chiffre ; les espaces sont facultatifs, car
 # Tesseract en perd souvent.
 _THEATRE = ("T", "H", "[EÉ]", "[AÂ]", "T", "R", "E")
-_THEATRE_FLOU = "|".join("".join(r"\w" if i == j else lettre for j, lettre in enumerate(_THEATRE))
-                         for i in range(len(_THEATRE)))
+_THEATRE_FLOU = _flou(_THEATRE)
 ACCES = re.compile(r"D[I1J]SPON|AU\W*\w?\W*[CG]IN[EÉ]MA|AU\W*\w?\W*(?:" + _THEATRE_FLOU + r")|SPECTACLE|LIBRAIRIE"
                    r"|BIENT[OÔ]T|[^\W\d_]{3,}\W*20\d\d\W*EN\W*TOURN[EÉ]E", re.IGNORECASE)
 # Un bandeau de code promotionnel a les mêmes cadres qu'un bandeau d'œuvre (« PRO RE VALABLE DANS LA LIMITE DES
 # CODES DISPONIBLES » : « DISPONIBLE » suffit à ACCES) : ces mots de sa ligne d'accès l'écartent. « CODE » est
 # cherché en mot entier, pour que « DÉCODEUR » passe. Décision du 1/12/2026 : l'annonceur dont le titre est un code
 # n'est pas l'autopromotion de l'émission (un titre égal à celui de la source), qui est une autre règle.
-PROMO = re.compile(r"VALABLE|PROFITEZ|R[EÉ]DUCTION|\bCODES?\b", re.IGNORECASE)
+# Ses mots longs se lisent aussi avec une lettre fausse (« VALAB1E »), comme « THÉÂTRE » ci-dessus ; en mot entier
+# pour cette variante, sans quoi « PRODUCTION » passerait pour « RÉDUCTION » (la lettre libre du R).
+_MOTS_PROMO = (("V", "A", "L", "A", "B", "L", "E"), ("P", "R", "O", "F", "I", "T", "E", "Z"),
+               ("R", "[EÉ]", "D", "U", "C", "T", "I", "O", "N"))
+PROMO = re.compile(r"VALABLE|PROFITEZ|R[EÉ]DUCTION|\bCODES?\b|\b(?:" + "|".join(map(_flou, _MOTS_PROMO)) + r")\b",
+                   re.IGNORECASE)
 # Les signes qui lient deux mots d'un titre (« BIGFLO & OLI - DOMMAGE ») : gardés entre deux mots, retirés en bout.
 _LIENS = frozenset("-–&+")
 # Accès inconnus (`acces_inconnus`) : au plus 5 vont au journal, de 60 signes chacun.
@@ -136,7 +146,8 @@ def _nettoyer(ligne: str) -> str:
             courante = []
     suites.append(courante)
     titre = " ".join(max(suites, key=lambda s: sum(len(m) for m in s)))
-    return titre[:MAX_TEXTE].strip(" -–&+.,;:")
+    titre = titre[:MAX_TEXTE].lstrip(" -–&+.,;:").rstrip(" -–&.,;:")  # « + » en bout : collé au mot (« APPLE TV+ »), il reste
+    return titre[:-2].rstrip(" -–&.,;:") if titre.endswith(" +") else titre
 
 
 def _acces_propre(texte: str) -> str:
