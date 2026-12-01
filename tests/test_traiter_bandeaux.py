@@ -288,11 +288,19 @@ def test_pas_de_lecture_abandonnee_sans_fichier_a_reprendre(contenu, etat):
     assert bv.lecture_abandonnee(SOURCE, "yt-a", _fiche(), _etat(finalise=True)) is None
 
 
-def test_pas_de_lecture_abandonnee_tant_que_l_episode_est_suivi_ou_l_etat_illisible(contenu):
+def test_pas_de_lecture_abandonnee_tant_que_l_episode_est_suivi(contenu):
     _episode(contenu, "yt-a")
     _poser("yt-a", A_REPRENDRE)
 
     assert bv.lecture_abandonnee(SOURCE, "yt-a", _fiche(), _etat()) is None
+
+
+def test_un_etat_de_la_chaine_illisible_dit_le_suivi_inconnu_au_lieu_de_promettre_la_reprise(contenu):
+    _episode(contenu, "yt-a")
+    _poser("yt-a", A_REPRENDRE)
+
+    assert bv.lecture_abandonnee(SOURCE, "yt-a", _fiche(), None) == "état de la chaîne illisible ou absent : suivi inconnu"
+    _poser("yt-a", LU)
     assert bv.lecture_abandonnee(SOURCE, "yt-a", _fiche(), None) is None
 
 

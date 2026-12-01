@@ -385,6 +385,8 @@ ABANDON = [
 ]
 COMMANDE = ("pour la relancer, arrêter la page, puis lancer lire-bandeaux --guid yt-ep-001 puis rapprocher --guid "
             "yt-ep-001 (section « Relire un épisode » de deploy/venus/README.md).")
+COMMANDE_FINALISE = ("pour la relancer, arrêter la page, puis lancer lire-bandeaux --guid yt-ep-001 (aucune carte ne lui "
+                     "sera créée : il est finalisé) (section « Relire un épisode » de deploy/venus/README.md).")
 
 
 def _episode_youtube(source: str) -> None:
@@ -408,14 +410,16 @@ def _panneau(source: str) -> str | None:
 
 
 @pytest.mark.parametrize(("contenu", "raison"), ABANDON)
-@pytest.mark.parametrize("etat", [{"extracted": [YT]}, {"finalized": [YT]}], ids=["extrait-sans-inscription", "finalise"])
-def test_un_episode_que_la_chaine_ne_suit_plus_dit_lecture_abandonnee_et_les_deux_commandes(depot, contenu, raison, etat):
+@pytest.mark.parametrize(("etat", "commande"), [
+    ({"extracted": [YT]}, COMMANDE), ({"finalized": [YT]}, COMMANDE_FINALISE)], ids=["extrait-sans-inscription", "finalise"])
+def test_un_episode_que_la_chaine_ne_suit_plus_dit_lecture_abandonnee_et_les_commandes_qu_elle_accepte(
+        depot, contenu, raison, etat, commande):
     _episode_youtube(depot)
     _etat_chaine(depot, **etat)
     ecrire(depot, contenu, YT)
     texte = _panneau(depot)
     assert texte.startswith(f"Bandeaux lus à l'écran : lecture abandonnée ({raison}")
-    assert texte.endswith(f") : {COMMANDE}")
+    assert texte.endswith(f") : {commande}")
     assert "à reprendre" not in texte
 
 
@@ -441,11 +445,11 @@ def test_tant_que_la_chaine_suit_l_episode_la_page_promet_la_reprise(depot, etat
     assert "lecture à reprendre (réseau coupé)" in texte and "abandonnée" not in texte
 
 
-def test_sans_etat_de_la_chaine_la_page_ne_dit_pas_lecture_abandonnee(depot):
-    """On ne sait pas si la chaîne suit l'épisode : la page n'affirme pas qu'elle l'a lâché."""
+def test_sans_etat_de_la_chaine_la_page_dit_le_suivi_inconnu_sans_rien_promettre(depot):
+    """On ne sait pas si la chaîne suit l'épisode : la page n'affirme ni qu'elle l'a lâché ni qu'elle le reprendra."""
     _episode_youtube(depot)
     ecrire(depot, {"v": 1, "etat": "a-reprendre", "essais": 1, "raison": "réseau coupé"}, YT)
-    assert "abandonnée" not in _panneau(depot)
+    assert _panneau(depot) == "Bandeaux lus à l'écran : état de la chaîne illisible ou absent : suivi inconnu."
 
 
 @pytest.mark.parametrize(("contenu", "raison"), ABANDON)

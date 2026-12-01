@@ -30,6 +30,7 @@ VARIABLE = "RECO_BANDEAUX"
 #: Le code de la sonde `a-lire-bandeaux` quand il n'y a rien à lire (0 : un épisode à lire). Ni 1, que `docker compose run`
 #: rend quand le démon ne répond pas, ni 2, celui d'une panne de la sonde : tout autre code est un échec.
 RIEN_A_LIRE = 3
+ETAT_INCONNU = "état de la chaîne illisible ou absent : suivi inconnu"
 PANNE = 2  # le code d'une sonde en panne : l'état de la chaîne ou la source est illisible
 #: Les sondes à trois codes (0 : du travail ; 3 : rien ; 2 : la sonde est en panne), `sonder` les rend.
 SONDES = ("a-lire-bandeaux", "a-rapprocher")
@@ -78,14 +79,16 @@ def attente(source_id: str, episode: dict[str, Any] | None, state: dict[str, Any
 def lecture_abandonnee(source_id: str, guid: str, ep: dict[str, Any], state: dict[str, Any] | None) -> str | None:
     """Pourquoi la lecture n'aura plus lieu, ou `None` : un épisode transcrit depuis YouTube dont le fichier est
     abîmé ou « à reprendre » (une tentative a laissé sa trace), et que la chaîne ne suit plus (finalisé, ou extrait sans
-    être inscrit) : la relecture le dit au lieu de promettre une reprise. État de la chaîne illisible (`None`) : rien.
-    Fichier absent : rien, comme la copie de la V2 (aucune tentative : un épisode d'avant la mise en service
-    n'est pas une panne). Appelée interrupteur mis seulement (la page le teste avant)."""
-    if ep.get("transcriptSource") != "youtube" or state is None:
+    être inscrit) : la relecture le dit au lieu de promettre une reprise. État de la chaîne illisible ou absent (`None`) :
+    on ne sait pas si l'épisode est suivi, et la raison le dit au lieu de promettre une reprise. Fichier absent :
+    rien, comme la copie de la V2 (aucune tentative : un épisode d'avant la mise en service n'est pas une panne). Appelée interrupteur mis seulement (la page le teste avant)."""
+    if ep.get("transcriptSource") != "youtube":
         return None
     donnees, raison = lire_bandeaux._etat(source_id, guid)
     if not (donnees or raison) or lire_bandeaux._en_attente(donnees, raison) is None:
         return None
+    if state is None:
+        return ETAT_INCONNU
     return None if suivi(source_id, {**ep, "guid": guid}, state) else raison or donnees["raison"]
 
 
