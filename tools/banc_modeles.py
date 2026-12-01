@@ -28,7 +28,7 @@ de bandeaux de l'episode, QUEL QUE SOIT l'interrupteur `RECO_BANDEAUX` (la mesur
 et la consigne pose son paragraphe (version v2) ; `non` laisse la transcription seule (consigne v1, a l'octet pres),
 meme avec un fichier `lu`. Un episode dont le fichier n'est pas `lu` arrete un passage `oui` avant tout appel : le
 rejouer sans bandeaux rendrait le meme resultat que `non` et fausserait la comparaison. Le rapport dit
-`"bandeaux_joints"` et, par episode, `"lignes_jointes"` (ce qui est parti) et `"bandeaux_sans_validee"` (les
+`"bandeaux_joints"` et, par episode, `"lignes_jointes"` (ce qui est parti) et `"bandeaux_sans_validee"` (`null` sans fichier lu ; les
 bandeaux qu'aucune carte validee n'apparie, `bandeaux.apparier` : la borne de la hausse des « autres »).
 
 Chaque appel coute : environ 0,56 $ par episode et par modele avec Opus 5.
@@ -151,10 +151,13 @@ def textes_remis(source_id: str, episodes: list[dict[str, Any]],
     return textes
 
 
-def bandeaux_sans_validee(source_id: str, guid: str, relues: list[dict[str, Any]]) -> int:
+def bandeaux_sans_validee(source_id: str, guid: str, relues: list[dict[str, Any]]) -> int | None:
     """Les bandeaux lus de l'episode qu'aucune carte validee n'apparie : la hausse des « autres » ne peut pas
-    depasser ce nombre (critere 3 de la mesure)."""
-    lus = lire_bandeaux.bandeaux_lus(source_id, guid)
+    depasser ce nombre (critere 3 de la mesure). `None` (`null`) quand le fichier n'est pas `lu` : inconnu, pas 0 (F22)."""
+    donnees = lire_bandeaux.fichier_bandeaux(source_id, guid)
+    if not donnees or donnees["etat"] != "lu":
+        return None
+    lus = donnees["bandeaux"]
     return len(lus) - len(bandeaux.apparier(lus, [r for r in relues if r.get("status") == "validated"]))
 
 

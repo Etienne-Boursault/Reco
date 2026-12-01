@@ -223,7 +223,7 @@ interrupteur coupé :
   `lu` arrête un passage `oui` avant tout appel.
 
 Le rapport (`tools/output/banc_modeles/`) ajoute `bandeaux_joints` (oui ou non) et, par épisode, `lignes_jointes`
-(le nombre de lignes parties au modèle) et `bandeaux_sans_validee` (les bandeaux qu'aucune carte validée
+(le nombre de lignes parties au modèle) et `bandeaux_sans_validee` (`null` sans fichier lu ; les bandeaux qu'aucune carte validée
 n'apparie : la borne de la hausse des « autres »). On lance un passage par option, avec un seul modèle
 (`--modeles`), sans quoi le banc lance aussi le secours.
 

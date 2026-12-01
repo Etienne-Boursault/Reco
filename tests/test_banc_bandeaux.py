@@ -214,7 +214,14 @@ def test_bandeaux_sans_validee_ne_compte_que_les_bandeaux_qu_aucune_validee_n_ap
     assert rapport["bandeaux_sans_validee"] == {"yt-1": 1}
 
 
-def test_bandeaux_sans_validee_vaut_zero_sans_fichier_de_bandeaux(un_episode, monkeypatch):
+def test_bandeaux_sans_validee_est_inconnu_sans_fichier_lu(un_episode, monkeypatch):
+    """T1-9 (F22) : un fichier absent, `sans`, `a-reprendre` ou abîmé n'est pas « tous les bandeaux sont appariés »."""
     _, _, rapport = _lancer(un_episode, monkeypatch, "--bandeaux", "non")
 
-    assert rapport["bandeaux_sans_validee"] == {"yt-1": 0}
+    assert rapport["bandeaux_sans_validee"] == {"yt-1": None}
+    _poser("yt-1", {"v": 1, "etat": "a-reprendre", "essais": 1, "raison": "429"})
+    _, _, rapport = _lancer(un_episode, monkeypatch, "--bandeaux", "non")
+    assert rapport["bandeaux_sans_validee"] == {"yt-1": None}
+    _poser("yt-1", {"v": 1, "etat": "lu", "bandeaux": []})
+    _, _, rapport = _lancer(un_episode, monkeypatch, "--bandeaux", "non")
+    assert rapport["bandeaux_sans_validee"] == {"yt-1": 0}  # lu sans bandeau : 0 est vrai
