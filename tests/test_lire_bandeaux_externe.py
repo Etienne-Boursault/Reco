@@ -25,7 +25,7 @@ ROSE = bytes([200, 50, 100]) * PIXELS
 NOIR = bytes(OCTETS)
 EN_TETE = f"P6\n{lb.LARGEUR} {lb.HAUTEUR}\n255\n".encode()
 # Le gris vient de ffmpeg, sous l'image en couleur, chaque valeur répétée trois fois (R = V = B). Il n'est plus lu
-# (PR-LECTURE : les cadres se repèrent à la couleur) : ses valeurs, loin de celles de la couleur, font échouer
+# (depuis le 1/12/2026, les cadres se repèrent à la couleur) : ses valeurs, loin de celles de la couleur, font échouer
 # le test si le PPM écrit en reprend un octet.
 GRIS_ROSE, GRIS_NOIR = 123, 7
 BANDES = Path(__file__).parent / "fixtures" / "bandeaux" / "bandes_cadres"
@@ -319,7 +319,7 @@ def test_tesseract_sans_cadre_de_titre_ne_lance_rien_et_rend_une_chaine_vide(mon
 ])
 def test_une_panne_de_fichier_passagere_est_un_echec_passager_sans_lancer_tesseract(
         monkeypatch, tmp_path, panne, raison):
-    """L-8 : l'image absente, tronquée ou impossible à écrire ne fait pas remonter une erreur de programme."""
+    """Une panne de fichier (F22) : l'image absente, tronquée ou impossible à écrire ne fait pas remonter une erreur de programme."""
     appel = _faux_run(monkeypatch)
     ppm = tmp_path / "7.ppm" if panne == "absent" else _ppm(tmp_path, "rouge-violet-court")
     if panne == "tronque":
@@ -329,6 +329,22 @@ def test_une_panne_de_fichier_passagere_est_un_echec_passager_sans_lancer_tesser
 
     with pytest.raises(lb.EchecPassager, match=raison):
         lb._tesseract(ppm)
+
+    assert appel.commandes == []
+
+
+def test_un_defaut_de_programme_de_la_preparation_n_est_pas_pris_pour_une_image_illisible(monkeypatch, tmp_path):
+    """Un `ValueError` levé par la préparation elle-même remonte : sinon l'épisode passerait en `sans` au troisième
+    essai, chaque soir, sans que la trace d'origine paraisse comme un défaut de code."""
+    appel = _faux_run(monkeypatch)
+
+    def casse(*_):
+        raise ValueError("max() arg is an empty sequence")
+
+    monkeypatch.setattr(lb.cadres_bandeaux, "preparer", casse)
+
+    with pytest.raises(ValueError, match="empty sequence"):
+        lb._tesseract(_ppm(tmp_path, "rouge-violet-court"))
 
     assert appel.commandes == []
 

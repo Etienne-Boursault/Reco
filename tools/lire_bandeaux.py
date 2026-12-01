@@ -20,11 +20,13 @@ Un épisode `yt-…` transcrit, pas encore extrait, dont le fichier `output/band
   voudra (celles de rose et leurs deux voisines), par une fenêtre d'une image : une image pèse 356 Ko et 5 600 secondes
   feraient 2 Go. Le gris reste dans le filtre sans être lu : le retirer est un ménage à mesurer à part, ce filtre ayant
   déjà cassé une fois (30/11/2026).
-- Lecture par cadres (PR-LECTURE, 1/12/2026 ; Étienne : « mesure OK », puis « une fois qu'on a la bonne méthode, on la
+- Lecture par cadres (décision du 1/12/2026, Étienne : « mesure OK », puis « une fois qu'on a la bonne méthode, on la
   mettra dans la v2 ») : `_tesseract` repère le cadre rouge du titre et le cadre violet de l'accès
   (`cadres_bandeaux.preparer`), puis lit chaque ligne en `--psm 7`, et en `--psm 13` quand la première lecture rend
-  moins de 2 caractères alphanumériques (un mot seul, gras). Mesure : 73 titres exacts sur 77 (3 épisodes) contre 20 en
-  lisant la bande entière en gris, et 29 sur 37 à la validation (2 épisodes). Le gris de la vidéo, qui avait décidé de la
+  moins de 2 caractères alphanumériques (un mot seul, gras). Mesure du code tel qu'il est livré (rejeu du 1/12/2026,
+  vidéos réelles) : 73 titres exacts sur 77 (3 épisodes de réglage, 4 proches) contre 20 sur 77 en lisant la bande
+  entière en gris ; sur 2 épisodes neufs, 31 exacts sur 37, 6 proches, aucun faux, aucun manqué, aucun bruit. Le gris
+  de la vidéo, qui avait décidé de la
   lecture d'avant (S6-E10 : 22 bandeaux sur 29 avec un gris recalculé), n'est donc plus lu.
 - L'accès d'une seconde lue, quand rien ne l'explique (ni bandeau, ni promotion, ni personne), est écrit au journal : la
   validation ne repose que sur 2 épisodes, et ces lignes diront quand `bandeaux.ACCES` doit grandir.
@@ -174,11 +176,15 @@ def _ligne(image: Any, png: Path) -> str:
 
 def _tesseract(image: Path) -> str:
     """Lit une seconde (le PPM de `_ecrire_image`) : `titre + "\\n" + accès`, l'accès vide sans cadre violet, et `""` sans
-    cadre de titre. Une panne de fichier (absent, tronqué, écriture refusée) est un échec passager (L-8)."""
+    cadre de titre. Une panne de fichier (absent, tronqué, écriture refusée) est un échec passager (F22), pas une
+    erreur de programme."""
     try:
-        titre, acces = cadres_bandeaux.preparer(image.read_bytes()[len(EN_TETE_PPM):], LARGEUR, HAUTEUR)
-    except (OSError, ValueError) as exc:  # ValueError : image tronquée
+        octets = image.read_bytes()[len(EN_TETE_PPM):]
+    except OSError as exc:
         raise EchecPassager(f"image illisible : {exc}") from exc
+    if len(octets) != LARGEUR * HAUTEUR * 3:  # vérifié ici : un `ValueError` de la préparation est un défaut de code
+        raise EchecPassager(f"image illisible : {len(octets)} octets lus sur {LARGEUR * HAUTEUR * 3}")
+    titre, acces = cadres_bandeaux.preparer(octets, LARGEUR, HAUTEUR)
     if titre is None:
         return ""
     png = image.with_suffix(".png")
@@ -343,7 +349,7 @@ def _contenu(episode: dict[str, Any], essais: int, telecharger: Callable[[str, P
             log.exception("Bandeaux de %s : la cause de l'exception n'a pas pu être écrite dans le fichier",
                           episode["guid"])
         raise
-    if inconnus := bandeaux.acces_inconnus(lectures):  # L-6 : ce que `ACCES` ne connaît pas, pour qu'on l'y ajoute
+    if inconnus := bandeaux.acces_inconnus(lectures):  # ce que `ACCES` ne connaît pas, pour qu'on l'y ajoute
         log.warning("Bandeaux de %s : %d seconde(s) lue(s) dont l'accès est inconnu : %s", episode["guid"],
                     len(bandeaux.secondes_inconnues(lectures)), " | ".join(inconnus))
     if not lu["bandeaux"] and len(parts) >= SECONDES_SANS_BANDEAU:

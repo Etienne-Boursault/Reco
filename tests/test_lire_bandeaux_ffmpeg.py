@@ -4,7 +4,7 @@ Les autres tests remplacent ffmpeg par une doublure : ils ne voient pas ce que f
 Le 30/11/2026, le filtre qui empile la couleur et le gris rendait une couleur grise : `split` donne le
 même format à ses deux sorties, et le gris de la lecture l'imposait aussi à la couleur, si bien qu'aucun rose n'était
 plus vu (S6-E11 : 0 bandeau sur 5 066 s). Ce test le voit : il demande du rose là où la vidéo en a, et le gris de
-la vidéo tel que `format=gray` le rend. Depuis PR-LECTURE (1/12/2026), les images écrites sont la couleur (PPM) : les
+la vidéo tel que `format=gray` le rend. Depuis le 1/12/2026, les images écrites sont la couleur (PPM) : les
 cadres rouge et violet se repèrent à la couleur, le gris n'est plus lu.
 """
 from __future__ import annotations

@@ -1,4 +1,4 @@
-"""Tests de `tools/bandeaux.py` pour la lecture par cadres (PR-LECTURE, V1-C, 1/12/2026).
+"""Tests de `tools/bandeaux.py` pour la lecture par cadres (décision du 1/12/2026).
 
 Avec la lecture par cadres, une lecture est « titre, saut de ligne, accès » : la ligne 1 est toujours le
 titre et la ligne 2 l'accès. `analyser` et `regrouper` ont alors un mode `par_cadres`, et le reste de ce

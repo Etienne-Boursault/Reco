@@ -113,7 +113,7 @@ def test_youtube_lecture_reussie_ecrit_lu_et_le_dossier_temporaire_disparait(con
 
 
 def test_l_etape_analyse_les_lectures_par_cadres_titre_entier_et_promo_ecartee(contenu, caplog):
-    """PR-LECTURE : la ligne 1 est le titre entier (l'ancienne analyse coupait « SPECTACLE »), et le code promotionnel
+    """Décision du 1/12/2026 : la ligne 1 est le titre entier (l'ancienne analyse coupait « SPECTACLE »), et le code promotionnel
     (accès « VALABLE… CODES ») n'est pas un bandeau ; la promo, expliquée, n'est pas non plus un accès inconnu."""
     _episode(contenu, "yt-a")
     moliere = "MOLIÈRE SPECTACLE\nAU THÉÂTRE"
@@ -128,7 +128,7 @@ def test_l_etape_analyse_les_lectures_par_cadres_titre_entier_et_promo_ecartee(c
 
 
 def test_les_acces_inconnus_sont_ecrits_au_journal_avec_le_nombre_de_secondes(contenu, caplog):
-    """L-6 : ce que `ACCES` ne connaît pas (ici, à plus de 3 s du bandeau) se lit au journal, pas dans le fichier."""
+    """Décision du 1/12/2026 : ce que `ACCES` ne connaît pas (ici, à plus de 3 s du bandeau) se lit au journal, pas dans le fichier."""
     _episode(contenu, "yt-a")
 
     with caplog.at_level("WARNING"):
