@@ -304,7 +304,8 @@ def _panneau_bandeaux(source_id: str, guid: str, ep: dict, recs: list[dict]) -> 
     if raison is None:
         return render_panel(source_id, guid, ep, recs)
     return (f'<p class="bandeaux-etat hint">Bandeaux lus à l\'écran : lecture abandonnée ({html.escape(raison)}) : '
-            f'<code>lire-bandeaux --guid {html.escape(guid)}</code> pour la relancer.</p>')
+            'la commande pour la relancer est dans la section « Relire un épisode » de deploy/venus/README.md '
+            f'(lire-bandeaux --guid {html.escape(guid)}).</p>')
 
 
 def _render_episode(

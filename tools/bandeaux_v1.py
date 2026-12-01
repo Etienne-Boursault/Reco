@@ -85,16 +85,19 @@ def attente(source_id: str, guid: str, *, env: Mapping[str, str] = os.environ, m
 
 
 def lecture_abandonnee(source_id: str, guid: str, ep: dict[str, Any], *, maintenant: datetime | None = None) -> str | None:
-    """Pourquoi la lecture n'aura plus lieu, ou `None` (T1-2) : un épisode transcrit depuis YouTube dont le fichier manque,
-    est abîmé ou « à reprendre », et qui n'attend plus (30 min passées, ou âge inconnu) : il est parti sans bandeaux et la
-    chaîne ne le relira pas. La relecture le dit au lieu de promettre une reprise (`lire-bandeaux --guid` la relance).
-    Appelée interrupteur mis seulement (la page le teste avant)."""
+    """Pourquoi la lecture n'aura plus lieu, ou `None` (T1-2) : un épisode transcrit depuis YouTube dont le fichier est
+    abîmé ou « à reprendre » (une tentative a laissé sa trace), et qui n'attend plus (30 min passées, ou âge inconnu) :
+    il est parti sans bandeaux et la chaîne ne le relira pas. La relecture le dit au lieu de promettre une reprise.
+    Fichier absent : rien, comme la copie de la V2 (aucune tentative, T2-1 : un épisode d'avant la mise en service
+    n'est pas une panne). Appelée interrupteur mis seulement (la page le teste avant)."""
     if ep.get("transcriptSource") != "youtube":
         return None
     donnees, raison = lire_bandeaux._etat(source_id, guid)
-    if lire_bandeaux._en_attente(donnees, raison) is None or _patiente(_age(source_id, guid, maintenant or _maintenant())):
+    if not (donnees or raison) or lire_bandeaux._en_attente(donnees, raison) is None:
         return None
-    return raison or (donnees["raison"] if donnees else "fichier absent")
+    if _patiente(_age(source_id, guid, maintenant or _maintenant())):
+        return None
+    return raison or donnees["raison"]
 
 
 def a_lire(source_id: str, episodes: list[tuple[Path, dict[str, Any]]], state: dict[str, Any],

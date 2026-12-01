@@ -380,7 +380,6 @@ def test_une_carte_sans_historique_reextraite_a_un_fournisseur_que_le_schema_adm
 # ===== T1-2 : la lecture que la chaîne n'enverra plus ========================
 ABANDON = [
     pytest.param({"v": 1, "etat": "a-reprendre", "essais": 2, "raison": "429 yt-dlp"}, "429 yt-dlp", id="a-reprendre"),
-    pytest.param(None, "fichier absent", id="absent"),
     pytest.param("{pas du json", "illisible", id="abime"),
 ]
 
@@ -399,8 +398,18 @@ def test_t1_2_un_episode_extrait_sans_ses_bandeaux_dit_lecture_abandonnee_et_la_
     if contenu is not None:
         ecrire(depot, contenu)
     texte = text_of(parse(page(depot)).select_one(".bandeaux-etat"))
-    assert f"lecture abandonnée ({raison}" in texte and "lire-bandeaux --guid ep-001" in texte
+    assert texte.startswith(f"Bandeaux lus à l'écran : lecture abandonnée ({raison}")
+    assert texte.endswith(") : la commande pour la relancer est dans la section « Relire un épisode » de "
+                          "deploy/venus/README.md (lire-bandeaux --guid ep-001).")
     assert "à reprendre" not in texte
+
+
+def test_t2_1_un_fichier_absent_ne_dit_pas_lecture_abandonnee(depot, monkeypatch):
+    """Aucune tentative n'a laissé de trace (épisode d'avant la mise en service, transcription effacée) : la copie de
+    la V2 ne dit rien, et la V1 non plus ; sinon le vrai cas, un épisode parti sans bandeaux, se noie."""
+    _episode_youtube(depot)
+    monkeypatch.setattr(bv, "_maintenant", lambda: datetime.now(UTC) + timedelta(minutes=31))
+    assert parse(page(depot)).select_one(".bandeaux-etat") is None
 
 
 def test_t1_2_tant_que_l_episode_attend_encore_la_page_promet_la_reprise(depot, monkeypatch):
