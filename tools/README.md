@@ -177,6 +177,56 @@ sœurs de la même œuvre, ni les playlists de l'épisode.
 
 ---
 
+## Les bandeaux de l'écran (« BV1 B », 1/12/2026)
+
+Les bandeaux roses que la vidéo affiche (le titre d'une œuvre citée) complètent la transcription,
+sans la remplacer. Tout ce qui se voit est sous l'interrupteur `RECO_BANDEAUX=1` (coupé par défaut) ;
+variable, bornes et exploitation : `../deploy/venus/README.md`. Le fichier lu est
+`tools/output/bandeaux/<source>/<guid>.json`, de la forme de la V2 (hors de Git).
+
+**Copies de la V2** (même code, seuls les commentaires et les docstrings peuvent différer) :
+- `titres.py` : la ressemblance de deux titres (`meme_titre`, seuil 0,85), aussi utilisée par `banc_modeles.py` ;
+- `bandeaux.py` : les règles pures (rose, regroupement, appariement d'un bandeau à une carte, forme du fichier) ;
+- `lire_bandeaux.py` : l'étape (yt-dlp, un passage ffmpeg, Tesseract, le fichier et sa table d'états `lu` / `sans` /
+  `a-reprendre`) ;
+- `review_bandeaux.py` : la liste en tête de l'épisode et le bouton « Créer la carte ».
+
+`tests/test_copies_v2.py` compare l'empreinte des jetons de chacune à une valeur écrite en dur, la même que dans
+la V2 ; les tests des règles pures et leur fixture sont copiés à l'octet près. Une correction se porte dans les
+deux dépôts, et les deux empreintes changent ensemble.
+
+**Propres à la V1** :
+- `bandeaux_v1.py` : l'interrupteur, la sonde (`a_lire`), l'étape (`lire`), l'attente bornée de l'extraction (30 min
+  après la fin de la transcription ; au-delà, ou âge inconnu, l'épisode part sans bandeaux), le texte remis au modèle
+  (`texte_remis`) et la cause d'attente du tableau de bord (`attente`) ;
+- `consigne_extraction.py` : la consigne d'extraction (le gabarit de la v1, déplacé d'`extract_recos.py` à
+  l'identique) et le paragraphe des bandeaux, posé seulement pour un extrait qui porte des lignes `[À L'ÉCRAN]` ;
+  `version()` rend `recos-extraction-v1` ou `-v2`.
+
+**Étapes** de `traiter_nouveaux_episodes.py`, appelées par `deploy/venus/tick.sh` :
+
+```sh
+python traiter_nouveaux_episodes.py --source un-bon-moment a-lire-bandeaux          # sonde : 0 un épisode à lire, 1 rien, 2 erreur
+python traiter_nouveaux_episodes.py --source un-bon-moment lire-bandeaux --une      # un épisode par appel
+python traiter_nouveaux_episodes.py --source un-bon-moment lire-bandeaux --guid <GUID>   # relire un épisode
+```
+
+`--guid` passe outre l'interrupteur et « pas encore extrait » (un épisode déjà extrait se relit, pour la mesure ;
+effacer son fichier avant). L'étape rend 0 même quand l'épisode échoue : l'échec est dans le fichier et au journal.
+
+**Le banc de modèles** (`banc_modeles.py`) mesure avec et sans les bandeaux, sur des épisodes choisis, même
+interrupteur coupé :
+- `--guids <GUID>…` : ces épisodes-là, relus ou non, dans l'ordre donné (un épisode inconnu, sans transcription ou
+  nommé deux fois refuse tout) ;
+- `--bandeaux oui|non` (défaut `non`) : `oui` joint les lignes `[À L'ÉCRAN]` du fichier lu et pose la consigne v2 ;
+  `non` laisse la transcription seule (consigne v1), même avec un fichier lu. Un épisode dont le fichier n'est pas
+  `lu` arrête un passage `oui` avant tout appel.
+
+Le rapport (`tools/output/banc_modeles/`) ajoute `bandeaux_joints` (oui ou non) et, par épisode, `lignes_jointes`
+(le nombre de lignes parties au modèle) et `bandeaux_sans_validee` (les bandeaux qu'aucune carte validée
+n'apparie : la borne de la hausse des « autres »). On lance un passage par option, avec un seul modèle
+(`--modeles`), sans quoi le banc lance aussi le secours.
+
 ## Tableau de bord `/bord` (R2 B du 27/11/2026, TB-1 C du 28/11/2026)
 
 Une page du serveur de relecture, liée depuis son accueil. Ce qu'elle montre et son

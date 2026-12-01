@@ -1,6 +1,7 @@
 """bandeaux_v1.py — les bandeaux de l'écran dans la chaîne de la V1 : l'interrupteur, la sonde et l'attente bornée.
 
-Demande d'Étienne du 1/12/2026 (« Tu peux ajouter la lecture des bandeaux à la v1 aussi ? »), consigne : « j'ai toujours
+Demande d'Étienne du 1/12/2026 (« Tu peux ajouter la lecture des bandeaux à la v1 aussi ? », décision « BV1 B » du
+1/12/2026 : tout le chantier, comme dans la V2), consigne : « j'ai toujours
 vu les bandeaux comme un complément pas comme un remplacement ». Dans la V1, fusionner met en service (le passage tire
 `main`) : tout ce qui touche l'utilisateur passe donc par `RECO_BANDEAUX=1`, lu comme `RECO_SORTIES_ANNONCEES`
 (seule la valeur « 1 » compte). Interrupteur coupé, la chaîne se comporte comme avant : la sonde répond 1, l'étape ne
