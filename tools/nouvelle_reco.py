@@ -81,7 +81,7 @@ def allouer(source_id: str, episode_guid: str, champs: dict | None = None) -> tu
         return new_id, chemin
 
 
-def _cartes_episode(source_id: str, guid: str) -> list[dict]:
+def cartes_episode(source_id: str, guid: str) -> list[dict]:
     """Toutes les cartes de l'épisode, écartées et cartes de bandeau comprises ; une fiche illisible est dite au journal."""
     cartes = []
     for chemin in sorted(recos_dir_for(source_id).glob("*.json")):
@@ -103,7 +103,7 @@ def _creer_cartes(source_id: str, guid: str) -> int:
     lignes = cartes_bandeaux.lire_lignes(common.transcript_path_for(source_id, guid))
     if not lignes:
         log.info("Bandeaux de %s : transcription absente, plages réduites à l'instant du minutage", guid)
-    groupes = cartes_bandeaux.classer(lus, _cartes_episode(source_id, guid), lignes).a_creer()
+    groupes = cartes_bandeaux.classer(lus, cartes_episode(source_id, guid), lignes).a_creer()
     for groupe in groupes:
         premier = groupe[0]
         champs, refus = review_bandeaux.champs_carte(source_id, guid, [], str(premier), str(lus[premier]["debut"]))

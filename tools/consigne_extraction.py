@@ -86,6 +86,16 @@ Réponds avec un objet JSON de la forme : {{"recos": [ ... ]}} et RIEN d'autre.
 """
 
 
+# La première ligne de l'extrait d'une réécoute (1/12/2026, 15 h 48 et 15 h 50 : l'œuvre d'un bandeau est dite à l'audio,
+# parfois sous son titre anglais ou sous un titre faux). Hors des gabarits : la consigne v1 et ses empreintes ne changent
+# pas. À remplir par `.format(titre=…, heure="hh:mm:ss")`.
+INDICATION_REECOUTE = (
+    "[Indication, pas dans l'audio] L'écran affiche « {titre} » à {heure}. Cherche dans cet extrait l'œuvre que "
+    "l'écran affiche, même si elle n'est que citée ou comparée ; elle peut être dite par son titre anglais ou par "
+    "un titre approximatif. Donne son titre exact, en français s'il existe."
+)
+
+
 def consigne(podcast_title: str, hosts: str, chunk: str, types: Iterable[str]) -> tuple[str, str]:
     """(message système, message utilisateur) d'un chunk ; `types` : les types admis."""
     user = USER_TEMPLATE.format(

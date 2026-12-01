@@ -172,8 +172,20 @@ def _fusions(bandeaux, cartes, plages, sorts, libres_b, libres_c, exacte: bool) 
             libres_c.discard(j)
 
 
-def _rappel(titre_bandeau: str, cartes: list[dict]) -> tuple[int, str] | None:
-    """La première carte dont le **titre** (jamais le créateur) ressemble au bandeau, à toute distance."""
+def ressemblance_stricte(titre_bandeau: str, titre_reco: str) -> str:
+    """Pour la réécoute : `meme_titre` entre une moitié du bandeau et le titre de la reco, sinon un morceau commun
+    de 5 lettres au moins qui couvre 80 % des lettres de ce titre ; `""` si rien ne ressemble (« Le Sommet des
+    dieux » ne ressemble pas à « RUMOURS, NUIT BLANCHE AU SOMMET » : « sommet » couvre 6 lettres sur 17)."""
+    if any(meme_titre(nb, titre_reco) for nb in _noms_bandeau(titre_bandeau)):
+        return "meme_titre"
+    n = _morceau(titre_bandeau, titre_reco)
+    lettres = len(normalize_text(titre_reco).replace(" ", ""))
+    return f"morceau {n}" if n and n * 5 >= lettres * 4 else ""
+
+
+def rappel(titre_bandeau: str, cartes: list[dict]) -> tuple[int, str] | None:
+    """La première carte dont le **titre** (jamais le créateur) ressemble au bandeau, à toute distance. La réécoute
+    s'en sert aussi pour savoir si le titre d'une reco est déjà celui d'une carte."""
     for j, c in enumerate(cartes):
         titre = c.get("title") or ""
         if raison := _ressemble(titre_bandeau, [titre], titre):
@@ -195,11 +207,11 @@ def classer(bandeaux: list[dict], cartes: list[dict], lignes: list[Ligne]) -> Cl
         _fusions(bandeaux, cartes, plages, sorts, libres_b, libres_c, exacte)
     for i in sorted(libres_b):
         b = bandeaux[i]
-        rappel = _rappel(b["titre"], cartes)
+        trouve = rappel(b["titre"], cartes)
         residu = b["debut"] == b["fin"] and any(
             k != i and o["fin"] + 1 == b["debut"] for k, o in enumerate(bandeaux))
-        if rappel:
-            sorts[i] = Sort("rappel", rappel[0], None, rappel[1], "")
+        if trouve:
+            sorts[i] = Sort("rappel", trouve[0], None, trouve[1], "")
         elif not _mot_de_4(b["titre"]):
             sorts[i] = Sort("bruit", None, None, "sans mot de 4 lettres", "")
         elif residu:

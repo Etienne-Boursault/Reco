@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import copy
 
+import pytest
+
 import cartes_bandeaux as cb
 from caler_citations import mots
 
@@ -320,3 +322,26 @@ def test_un_bandeau_voisin_d_une_carte_apres_la_transcription_se_fond():
     lignes = _l((100, "a b"), (110, "c d"))
     c = cb.classer([_b(1500, "ZORRO", fin=1502)], [_c("Zorro", "00:25:00")], lignes)
     assert c.sorts == [cb.Sort("fondu", 0, 0, "egal", "instant")]
+
+
+# --- la ressemblance stricte (réécoute) et celle des rappels, publiques -------------------------------
+@pytest.mark.parametrize(("bandeau", "titre", "attendu"), [
+    ("DOCTEUR FOLAMOUR 7", "Docteur Folamour", "meme_titre"),
+    ("THOMAS VDB- FIASCORAMA", "Fiascorama", "meme_titre"),  # une moitié « créateur - titre »
+    ("UN BON MOMENT- ALBERT DUPONTEL, CE GRAND MAITRE DU CINEMA", "Un bon moment", "meme_titre"),
+    ("RUMOURS, NUIT BLANCHE AU SOMMET", "Rumours", "morceau 7"),
+    ("RUMOURS, NUIT BLANCHE AU SOMMET", "Le Sommet des dieux", ""),  # « sommet » : 6 lettres sur 17
+    ("DOCTEUR FOLAMOUR 7", "Docteur Strangelove", ""),  # « docteur » : 7 lettres sur 18
+    ("XXBATAILLEXX", "BATAILLEYY", "morceau 8"),  # 8 lettres sur 10 : 80 % pile
+    ("XXBATAILLEXX", "BATAILLEYYY", ""),  # 8 lettres sur 11
+    ("XXBATAILLEXX", "Bataille YY", "morceau 8"),  # les espaces du titre ne comptent pas : 8 lettres sur 10
+    ("UP", "Upside", ""),  # sous 5 lettres, jamais de morceau commun
+])
+def test_ressemblance_stricte(bandeau, titre, attendu):
+    assert cb.ressemblance_stricte(bandeau, titre) == attendu
+
+
+def test_rappel_rend_la_premiere_carte_dont_le_titre_ressemble():
+    cartes = [_c("Dune", "00:40:00"), _c("Girls (série)", "01:00:00"), _c("Girls", "01:01:00")]
+    assert cb.rappel("Girls", cartes) == (1, "meme_titre")
+    assert cb.rappel("Alien", cartes) is None
