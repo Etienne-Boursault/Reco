@@ -117,11 +117,11 @@ def test_les_etapes_sont_dans_l_ordre_de_la_chaine():
 
 
 def test_la_sonde_repond_par_son_code_de_sortie(contenu):
-    assert tne.main(["a-lire-bandeaux", "--source", SOURCE]) == 1
+    assert tne.main(["a-lire-bandeaux", "--source", SOURCE]) == 3  # rien à lire : 3, jamais 1 (T1-3)
     _episode(contenu, "yt-a")
     assert tne.main(["a-lire-bandeaux", "--source", SOURCE]) == 0
     _poser("yt-a", {"v": 1, "etat": "lu", "bandeaux": []})
-    assert tne.main(["a-lire-bandeaux", "--source", SOURCE]) == 1
+    assert tne.main(["a-lire-bandeaux", "--source", SOURCE]) == 3
 
 
 def test_la_ligne_de_commande_rend_0_apres_un_echec_passager_et_pas_apres_une_exception(contenu, monkeypatch):

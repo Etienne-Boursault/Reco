@@ -547,7 +547,7 @@ STEPS = ("detecter", "transcrire", "a-lire-bandeaux", "lire-bandeaux", "a-extrai
          "chercher-liens", "a-finaliser", "finaliser", "a-publier", "publier",
          "a-commenter", "commenter", "veiller-modeles")
 #: Étapes qui ne font que répondre « il y a du travail » (code 0) ou non (code 1 ; 3 pour les bandeaux, T1-3).
-SONDES = {"a-lire-bandeaux": ("à lire (bandeaux)", lambda s, st: bandeaux_v1.actif() and bandeaux_v1.a_lire(s, _transcrits(s), st) or []),
+SONDES = {"a-lire-bandeaux": ("à lire (bandeaux)", lambda s, st: bandeaux_v1.a_lire(s, _transcrits(s), st) if bandeaux_v1.actif() else []),
           "a-extraire": ("à extraire", a_extraire),
           "a-chercher-liens": ("aux liens à chercher", lambda s, st: _liens_avant.a_chercher(s, st)),
           "a-finaliser": ("à finaliser", a_finaliser),
