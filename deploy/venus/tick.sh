@@ -1,8 +1,8 @@
 #!/bin/sh
 # Un passage de la chaîne Reco sur venus. Lancé par cron (cf. README.md).
 #
-# Ordre : mise à jour du dépôt, détection, transcription, extraction, puis
-# finalisation des épisodes que l'humain vient de relire. Chaque étape tourne
+# Ordre : mise à jour du dépôt, détection, transcription, lecture des bandeaux de
+# l'écran, extraction, puis finalisation des épisodes que l'humain vient de relire. Chaque étape tourne
 # dans un conteneur jetable (`docker compose run --rm`).
 #
 # L'extraction et la finalisation prennent le verrou pipeline que la page de
@@ -56,6 +56,28 @@ git -C depot pull --ff-only --quiet \
   || echec git-pull "git pull impossible : passage sur la copie locale"
 outil detecter   || echec detecter "détection en échec"
 outil transcrire || echec transcrire "transcription en échec"
+# Les bandeaux de l'écran (« BV1 B », 1/12/2026) : un complément de la transcription, jamais une condition.
+# La sonde rend 0 (un épisode à lire), 1 (rien, ou RECO_BANDEAUX absent du .env) ou 2 et plus (sa propre
+# erreur, ou Docker qui refuse) : notée, puis la chaîne continue. Sans verrou ni arrêt de la page de
+# validation : l'étape n'écrit que sous output/bandeaux/. Le conteneur porte un nom propre au passage (le
+# service a déjà son `container_name`). Sur 124 (borne) ou 137 (tué), `timeout` n'a coupé que le client
+# Docker : `docker stop` arrête le conteneur. Quelle que soit la panne, l'extraction n'attend pas ses
+# bandeaux plus de 30 min après la transcription (tools/bandeaux_v1.py).
+outil a-lire-bandeaux
+SONDE=$?
+if [ "${SONDE}" -eq 0 ]; then
+  lance lire-bandeaux
+  NOM="reco-bandeaux-$$"
+  # RECO_BANDEAUX_BORNE : la borne en secondes, que seul l'essai de ce script règle.
+  timeout --kill-after=60s "${RECO_BANDEAUX_BORNE:-600}" \
+    docker compose run --rm -T --name "${NOM}" pipeline \
+    python traiter_nouveaux_episodes.py --source un-bon-moment lire-bandeaux --une
+  CODE=$?
+  case "${CODE}" in 124 | 137) docker stop "${NOM}" || horodater "arrêt du conteneur ${NOM} impossible" ;; esac
+  [ "${CODE}" -eq 0 ] || echec lire-bandeaux "lecture des bandeaux en échec (code ${CODE})"
+elif [ "${SONDE}" -ne 1 ]; then
+  echec a-lire-bandeaux "sonde des bandeaux en échec (code ${SONDE})"
+fi
 if outil a-extraire; then
   lance extraire
   horodater "extraction : arrêt de la page de validation"

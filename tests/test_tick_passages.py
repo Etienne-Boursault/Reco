@@ -5,13 +5,15 @@ Le vrai script tourne, sur une copie dont seuls le dossier de travail et le
 verrou sont déplacés vers un dossier temporaire. `docker`, `git` et `curl` sont
 de faux programmes placés en tête du `PATH` : ils notent leurs arguments et
 répondent selon `FAUX_OUI` (sondes qui disent oui) et `FAUX_ECHEC` (étapes qui
-échouent). Il faut `sh` et `flock` : sous Windows, l'essai se saute (il tourne
+échouent) ; `FAUX_CODES` fixe un code de sortie précis (« mot=code »), `FAUX_LENT` fait durer
+un appel (la borne des bandeaux). Il faut `sh` et `flock` : sous Windows, l'essai se saute (il tourne
 sur le PC LLM).
 """
 from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -33,6 +35,13 @@ printf '%s\\n' "$*" >>"$FAUX_JOURNAL"
 if [ -f "${RECO_BORD_DIR:-/nulle-part}/en-cours" ]; then
   cp "${RECO_BORD_DIR}/en-cours" "$FAUX_JOURNAL.en-cours"
 fi
+case "$1" in stop) exit 0 ;; esac
+# FAUX_CODES : « mot=code » ; le premier mot trouvé parmi les arguments fixe le code de sortie.
+for regle in ${FAUX_CODES:-}; do
+  case " $* " in *" ${regle%=*} "*) exit "${regle#*=}" ;; esac
+done
+# FAUX_LENT : un mot qui fait durer l'appel plus que n'importe quelle borne d'essai.
+case " $* " in *" ${FAUX_LENT:-@} "*) exec sleep 30 ;; esac
 for dernier in "$@"; do :; done
 case " ${FAUX_OUI:-} " in *" $dernier "*) exit 0 ;; esac
 case " ${FAUX_ECHEC:-} " in *" $dernier "*) exit 1 ;; esac
@@ -219,3 +228,93 @@ def test_l_echec_du_rappel_est_note_et_n_arrete_pas_la_chaine(tmp_path):
     assert "curl " in (tmp_path / "appels.txt").read_text(encoding="utf-8")
     journal = next((tmp_path / "reco" / "logs").glob("tick-*.log")).read_text(encoding="utf-8")
     assert "message du dimanche soir en échec" in journal
+
+
+# ---- Les bandeaux de l'écran (« BV1 B », 1/12/2026, tranche B3b) -------------------------
+# Une panne de la lecture des bandeaux (Docker refusé, image absente, borne dépassée) ne doit
+# jamais arrêter la chaîne : le passage la note et continue vers l'extraction, qui n'attend
+# plus ses bandeaux au-delà de 30 min (`bandeaux_v1`).
+
+
+def _passage_bandeaux(tmp_path, **env_en_plus):
+    script, env = _preparer(tmp_path)
+    bord = tmp_path / "bord"
+    env.update(RECO_BORD_DIR=str(bord), FAUX_OUI="a-lire-bandeaux a-extraire")
+    env.update(env_en_plus)
+    res = _lancer(script, env)
+    assert res.returncode == 0, res.stderr
+    appels = (tmp_path / "appels.txt").read_text(encoding="utf-8").splitlines()
+    [ligne] = _lignes(bord / "passages.jsonl")
+    return appels, ligne
+
+
+def _rang(appels, mot):
+    """Rang du premier appel qui lance l'étape `mot` (jamais `a-<mot>`), ou None."""
+    return next((i for i, a in enumerate(appels) if f" {mot}" in a and "compose run" in a), None)
+
+
+@pytest.mark.skipif(_SANS_ESSAI, reason="sh ou flock absent, ou Windows")
+def test_la_lecture_des_bandeaux_part_quand_la_sonde_dit_oui_avant_l_extraction(tmp_path):
+    appels, ligne = _passage_bandeaux(tmp_path)
+    assert ligne["lancees"] == ["lire-bandeaux", "extraire"]
+    assert ligne["echecs"] == []
+    lecture = appels[_rang(appels, "lire-bandeaux")]
+    assert "--rm" in lecture and lecture.endswith("lire-bandeaux --une")
+    assert re.search(r"--name reco-bandeaux-\d+ ", lecture)
+    assert _rang(appels, "lire-bandeaux") < _rang(appels, "extraire")
+    assert not any(a.startswith("stop ") for a in appels)
+
+
+@pytest.mark.skipif(_SANS_ESSAI, reason="sh ou flock absent, ou Windows")
+def test_la_lecture_vient_apres_la_transcription_et_avant_la_sonde_de_l_extraction(tmp_path):
+    appels, _ = _passage_bandeaux(tmp_path)
+    ordre = [_rang(appels, m) for m in ("transcrire", "a-lire-bandeaux", "lire-bandeaux", "a-extraire")]
+    assert None not in ordre and ordre == sorted(ordre)
+
+
+@pytest.mark.skipif(_SANS_ESSAI, reason="sh ou flock absent, ou Windows")
+def test_une_sonde_qui_dit_non_ne_lance_pas_la_lecture(tmp_path):
+    appels, ligne = _passage_bandeaux(tmp_path, FAUX_OUI="a-extraire")
+    assert _rang(appels, "lire-bandeaux") is None
+    assert ligne["echecs"] == [] and ligne["lancees"] == ["extraire"]
+
+
+@pytest.mark.skipif(_SANS_ESSAI, reason="sh ou flock absent, ou Windows")
+@pytest.mark.parametrize("code", ["2", "3", "125"])
+def test_une_sonde_en_erreur_est_notee_et_la_chaine_continue(tmp_path, code):
+    appels, ligne = _passage_bandeaux(tmp_path, FAUX_CODES=f"a-lire-bandeaux={code}")
+    assert ligne["echecs"] == ["a-lire-bandeaux"]
+    assert _rang(appels, "lire-bandeaux") is None
+    assert ligne["lancees"] == ["extraire"]  # l'extraction part malgré la sonde en erreur
+    journal = next((tmp_path / "reco" / "logs").glob("tick-*.log")).read_text(encoding="utf-8")
+    assert "sonde des bandeaux en échec" in journal
+
+
+@pytest.mark.skipif(_SANS_ESSAI, reason="sh ou flock absent, ou Windows")
+def test_docker_refuse_avant_python_est_note_et_l_extraction_part_quand_meme(tmp_path):
+    appels, ligne = _passage_bandeaux(tmp_path, FAUX_CODES="lire-bandeaux=125")
+    assert ligne["echecs"] == ["lire-bandeaux"]
+    assert ligne["lancees"] == ["lire-bandeaux", "extraire"]
+    assert _rang(appels, "extraire") is not None and _rang(appels, "a-chercher-liens") is not None
+    assert not any(a.startswith("stop ") for a in appels)  # 125 : rien ne tourne, rien à arrêter
+    journal = next((tmp_path / "reco" / "logs").glob("tick-*.log")).read_text(encoding="utf-8")
+    assert "lecture des bandeaux en échec" in journal
+
+
+@pytest.mark.skipif(_SANS_ESSAI, reason="sh ou flock absent, ou Windows")
+@pytest.mark.parametrize(("code", "arrete"), [("124", True), ("137", True), ("1", False)])
+def test_seules_la_borne_et_le_kill_arretent_le_conteneur(tmp_path, code, arrete):
+    appels, ligne = _passage_bandeaux(tmp_path, FAUX_CODES=f"lire-bandeaux={code}")
+    nom = re.search(r"--name (reco-bandeaux-\d+) ", appels[_rang(appels, "lire-bandeaux")]).group(1)
+    assert (f"stop {nom}" in appels) is arrete
+    assert ligne["echecs"] == ["lire-bandeaux"] and "extraire" in ligne["lancees"]
+
+
+@pytest.mark.skipif(_SANS_ESSAI, reason="sh ou flock absent, ou Windows")
+def test_une_lecture_qui_depasse_la_borne_est_coupee_et_son_conteneur_arrete(tmp_path):
+    # Borne ramenée à 1 s (variable de l'essai) : le faux `docker` dort 30 s.
+    appels, ligne = _passage_bandeaux(tmp_path, RECO_BANDEAUX_BORNE="1", FAUX_LENT="lire-bandeaux")
+    nom = re.search(r"--name (reco-bandeaux-\d+) ", appels[_rang(appels, "lire-bandeaux")]).group(1)
+    assert f"stop {nom}" in appels
+    assert ligne["echecs"] == ["lire-bandeaux"]
+    assert _rang(appels, "extraire") is not None
