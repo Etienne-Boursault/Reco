@@ -204,10 +204,79 @@ describe('les durées', () => {
     ]);
     const d = lire('tout').durees;
 
-    // Des fins existent : la mesure est lancée, mais aucune ne s'attache.
-    expect(d.mesure).toBe(true);
+    // Des fins existent, mais aucune ne s'attache : pas « mesuré » (F22), et pas « pas encore mesuré ».
+    expect(d.mesure).toBe(false);
+    expect(d.etat).toBe('non-rattachable');
     expect(d.rattachees).toBe(0);
     expect(d.interagi).toBeNull();
+  });
+
+  it('distingue « pas encore mesuré » (aucune fin), « non rattachable » (fins sans visite) et « mesuré »', () => {
+    ecrire('audience', J3, [v()]);
+    expect(lire('tout').durees).toMatchObject({ etat: 'pas-mesure', mesure: false });
+
+    // Des fins sans empreinte (pas de sel) : jamais « mesuré » avec quatre tranches à 0.
+    ecrire('audience', J3, [v(), fin({ visiteur: null }), fin({ visiteur: null })]);
+    expect(lire('tout').durees).toMatchObject({ etat: 'non-rattachable', mesure: false, rattachees: 0 });
+
+    ecrire('audience', J3, [v(), fin()]);
+    expect(lire('tout').durees).toMatchObject({ etat: 'mesure', mesure: true, rattachees: 1 });
+  });
+
+  it('ne rattache qu\'une fin par visite : trente fins pour une visite n\'en comptent qu\'une, la première', () => {
+    ecrire('audience', J3, [
+      v(),
+      ...Array.from({ length: 30 }, (_, i) =>
+        fin({ tranche: i === 0 ? 'moins-10s' : 'plus-5min', interagi: i === 0 }),
+      ),
+    ]);
+    const d = lire('tout').durees;
+
+    expect(d.rattachees).toBe(1);
+    expect(d.tranches.find((t) => t.cle === 'moins-10s')!.n).toBe(1);
+    expect(d.tranches.find((t) => t.cle === 'plus-5min')!.n).toBe(0);
+    expect(d.interagi).toEqual({ oui: 1, total: 1, pct: 100 });
+  });
+
+  it('n\'attache une fin qu\'à une heure près de la visite', () => {
+    ecrire('audience', J3, [
+      v({ ts: '2026-08-25T10:00:00.000Z' }),
+      fin({ ts: '2026-08-25T11:00:00.000Z' }), // pile une heure : retenue
+    ]);
+    expect(lire('tout').durees.rattachees).toBe(1);
+
+    ecrire('audience', J3, [
+      v({ ts: '2026-08-25T10:00:00.000Z' }),
+      fin({ ts: '2026-08-25T11:00:00.001Z' }), // un peu plus d'une heure : ignorée
+      fin({ ts: '2026-08-25T20:00:00.000Z' }),
+    ]);
+    const d = lire('tout').durees;
+    expect(d.rattachees).toBe(0);
+    expect(d.etat).toBe('non-rattachable');
+  });
+
+  it('rattache une fin à une page préchargée puis affichée, sans la compter comme visite', () => {
+    ecrire('audience', J3, [
+      v({ chemin: '/un-bon-moment/films', prechargement: true }),
+      v({ chemin: '/un-bon-moment/series', prechargement: true, statut: 404 }),
+      fin({ chemin: '/un-bon-moment/films' }),
+      fin({ chemin: '/un-bon-moment/series' }),
+    ]);
+    const a = lire('tout');
+
+    expect(a.pagesVues).toBe(0);
+    expect(a.durees.rattachees).toBe(1); // le préchargement en erreur n'accueille aucune fin
+  });
+
+  it('est rattaché aussi sous « confirmés » quand la page préchargée est celle du signal', () => {
+    monterUnMelange();
+    ecrire('audience', J3, [
+      v({ visiteur: 'aaaaaaaaaaaa', prechargement: true }),
+      signal({ visiteur: 'aaaaaaaaaaaa' }),
+      fin({ visiteur: 'aaaaaaaaaaaa' }),
+    ]);
+
+    expect(lire('confirmes').durees.rattachees).toBe(1);
   });
 
   it('rattache une fin au chemin même avec une barre finale', () => {
@@ -230,6 +299,50 @@ describe('les durées', () => {
     const d = lire('tout').durees;
 
     expect(d.rattachees).toBe(0);
+  });
+});
+
+describe('les listes coupées disent leur total (F23)', () => {
+  it('langues, pays, 404 et plateformes : coupés par compte décroissant, avec le nombre total', () => {
+    const langues = Array.from({ length: 10 }, (_, i) => `l${i}`);
+    const lignes = [
+      // Plus une langue est tardive dans la liste, plus elle est vue : l'ordre voulu est le compte, pas l'ordre d'arrivée.
+      ...langues.flatMap((l, i) =>
+        Array.from({ length: i + 1 }, (_, k) =>
+          v({ langue: l, pays: `P${i}`, visiteur: `${l}${k}`.padEnd(12, 'x') }),
+        ),
+      ),
+      ...Array.from({ length: 14 }, (_, i) =>
+        v({ chemin: `/introuvable-${i}`, statut: 404, visiteur: `n${i}`.padEnd(12, 'x') }),
+      ),
+    ];
+    ecrire('audience', J3, lignes);
+    ecrire('clicks', J3, Array.from({ length: 12 }, (_, i) => clic({ category: `plateforme-${i}` })));
+
+    const a = lire('tout');
+
+    expect(a.langues).toHaveLength(8);
+    expect(a.languesDistinctes).toBe(10);
+    expect(a.langues[0]).toEqual({ cle: 'l9', n: 10 });
+    expect(a.langues.map((x) => x.n)).toEqual([...a.langues.map((x) => x.n)].sort((x, y) => y - x));
+    expect(a.paysConnus).toHaveLength(10);
+    expect(a.paysDistincts).toBe(10);
+    expect(a.erreurs404).toHaveLength(12);
+    expect(a.erreurs404Distinctes).toBe(14);
+    expect(a.plateformes).toHaveLength(10);
+    expect(a.plateformesDistinctes).toBe(12);
+  });
+
+  it('pays : au-delà de douze, coupe à douze et donne le total', () => {
+    ecrire(
+      'audience',
+      J3,
+      Array.from({ length: 15 }, (_, i) => v({ pays: `P${String(i).padStart(2, '0')}`, visiteur: `p${i}`.padEnd(12, 'x') })),
+    );
+    const a = lire('tout');
+
+    expect(a.paysConnus).toHaveLength(12);
+    expect(a.paysDistincts).toBe(15);
   });
 });
 
