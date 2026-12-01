@@ -20,6 +20,7 @@ import bandeaux_v1
 import review_render as _rr
 import review_render_focus as _focus
 from review_bandeaux import render_panel
+from review_signals import titres_ecran
 
 __all__ = [
     "render_episode",
@@ -168,11 +169,13 @@ def _render_with_clusters(
     """
     from reco_dedup import cluster_recos
     sink = entries if entries is not None else []
+    # PR-BANDEAUX-V1 B6b : l'appariement des bandeaux se calcule une fois pour toute la page.
+    ecrans = titres_ecran(source_id, ep.get("guid", ""), recs)
     if edit_id:
-        sink.extend(_focus.reco_entry(r, ep, hosts, parsed) for r in recs)
+        sink.extend(_focus.reco_entry(r, ep, hosts, parsed, ecrans) for r in recs)
         return "".join(
             _rr._reco_card(r, ep, hosts, source_id, edit_id, siblings=recs,
-                           parsed=parsed)
+                           parsed=parsed, ecrans=ecrans)
             for r in recs
         )
     clusters = cluster_recos(recs)
@@ -203,8 +206,8 @@ def _render_with_clusters(
                 rendered_clusters.add(c.canonical_id)
             continue
         out.append(_rr._reco_card(r, ep, hosts, source_id, edit_id,
-                                  siblings=recs, parsed=parsed))
-        sink.append(_focus.reco_entry(r, ep, hosts, parsed))
+                                  siblings=recs, parsed=parsed, ecrans=ecrans))
+        sink.append(_focus.reco_entry(r, ep, hosts, parsed, ecrans))
     return "".join(out)
 
 
