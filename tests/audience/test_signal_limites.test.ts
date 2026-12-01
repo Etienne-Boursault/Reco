@@ -180,6 +180,18 @@ describe('POST /api/vue : limites d’abus (R-4)', () => {
     expect(journal.warn.mock.calls[0][0]).toContain('plafond');
   });
 
+  it('plafond de lignes du jour : les fins ont leur compteur, elles ne privent pas les pages vues', async () => {
+    const { signaler, ecrit, journal } = monter({ maxLignesJour: 2, parMinute: 100 });
+    const fin = JSON.stringify({ nature: 'fin', chemin: '/a-propos', tranche: '1-5min', interagi: false });
+    for (let i = 0; i < 4; i++) await envoyer(signaler, { corps: fin });
+    expect(ecrit.filter((e) => e.ligne.nature === 'fin')).toHaveLength(2);
+
+    // Le plafond des fins est atteint : la page vue s'écrit quand même, jusqu'à son propre plafond.
+    for (let i = 0; i < 3; i++) await envoyer(signaler);
+    expect(ecrit.filter((e) => e.ligne.nature === 'signal')).toHaveLength(2);
+    expect(journal.warn).toHaveBeenCalledTimes(2); // une fois par compteur
+  });
+
   it('plafond de lignes du jour : sans méthode warn, aucune exception', async () => {
     const { signaler } = monter({ maxLignesJour: 0, journal: {} });
     expect((await envoyer(signaler)).statut()).toBe(204);

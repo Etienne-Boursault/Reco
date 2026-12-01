@@ -31,8 +31,9 @@
  *   2026-12-01) : `{ nature: 'fin', chemin, tranche, interagi }`, tranche
  *   parmi quatre valeurs, `interagi` booléen strict ; autre chose : 400. La
  *   ligne écrite porte `nature: 'fin'` et n'est jamais comptée comme visite.
- *   Elle a sa propre réserve de 30 par minute et compte dans le plafond du
- *   jour (`maxLignesJour`).
+ *   Elle a sa propre réserve de 30 par minute et son propre compteur du jour
+ *   (même plafond `maxLignesJour`) : des fins en masse ne privent pas les
+ *   « pages vues » de leur écriture.
  * - Sans sel (`RECO_AUDIENCE_SALT`), la ligne s'écrit avec `visiteur: null`,
  *   comme une visite : un sel absent ne fait pas taire la mesure.
  * - Origine : on compare le NOM D'HÔTE de `Origin` à celui de `Host`, sans le
@@ -166,8 +167,8 @@ export function creerSignal(options = {}) {
 
   const table = new Map(); // empreinte -> { debut, n } ; les plus anciennes tombent
   let jour = null;
-  let lignes = 0;
-  let plafondDit = false;
+  // Un compteur du jour par nature : les fins ne privent pas les pages vues de leur plafond.
+  const compteurs = { signal: { lignes: 0, plafondDit: false }, fin: { lignes: 0, plafondDit: false } };
   let ecritureDite = false;
 
   const limite = (cle, maintenant) => {
@@ -214,13 +215,16 @@ export function creerSignal(options = {}) {
       const aujourdhui = ligne.ts.slice(0, 10);
       if (aujourdhui !== jour) {
         jour = aujourdhui;
-        lignes = 0;
-        plafondDit = false;
+        for (const c of Object.values(compteurs)) {
+          c.lignes = 0;
+          c.plafondDit = false;
+        }
       }
-      if (lignes >= maxLignesJour) {
-        if (!plafondDit) {
-          plafondDit = true;
-          journal.warn?.(`[audience] plafond de ${maxLignesJour} signaux atteint pour ${jour}`);
+      const compteur = ligne.nature === 'fin' ? compteurs.fin : compteurs.signal;
+      if (compteur.lignes >= maxLignesJour) {
+        if (!compteur.plafondDit) {
+          compteur.plafondDit = true;
+          journal.warn?.(`[audience] plafond de ${maxLignesJour} ${ligne.nature === 'fin' ? 'fins de visite' : 'signaux'} atteint pour ${jour}`);
         }
         return repondre(res, 204);
       }
@@ -232,7 +236,7 @@ export function creerSignal(options = {}) {
         // `enregistrer` n'en lève pas ; une doublure ou une future version, si.
         journal.warn?.('[audience] signal : écriture impossible :', err?.message ?? err);
       }
-      if (ecrit) lignes += 1;
+      if (ecrit) compteur.lignes += 1;
       else if (!ecritureDite) {
         ecritureDite = true;
         journal.warn?.(`[audience] signal non écrit (${jour}) ; réponse 204 quand même`);
