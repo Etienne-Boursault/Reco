@@ -71,6 +71,29 @@ class Bilan:
     non_combles: list[tuple[float, float]] = field(default_factory=list)
 
 
+def signaler_trous(titre: str, bilan: Bilan, notify: Callable[[str], None]) -> None:
+    """Dit à l'éditeur où la machine a renoncé à retrouver un passage.
+
+    Le comblement rattrape la plupart des trous, mais pas tous, et un trou non
+    rattrapé est invisible : le transcript enchaîne deux phrases sans marquer
+    qu'il manque quelque chose. C'est ainsi qu'une reco de Kyan a disparu de
+    S6-E03 (01:11:58) et qu'elle n'a été retrouvée que parce que l'éditeur
+    connaissait l'émission. Ces horodatages lui disent où tendre l'oreille.
+
+    Silencieux quand tout est comblé : un message qui arrive à chaque épisode
+    sans rien à dire finit par ne plus être lu. (Déplacée de
+    `traiter_nouveaux_episodes`, au plafond de ses lignes : lecture des bandeaux, B3a.)
+    """
+    if not getattr(bilan, "non_combles", None):
+        return
+    fenetres = ", ".join(f"{format_timestamp(debut)} (+{silence:.0f} s)"
+                         for debut, silence in bilan.non_combles)
+    notify(f"🕳️ {titre} : {len(bilan.non_combles)} passage(s) muet(s) que la "
+           f"réécoute n'a pas su retrouver — {fenetres}. "
+           f"La plupart sont de vrais silences ; à vérifier si l'un d'eux tombe dans "
+           f"les recommandations.")
+
+
 def candidats(entrees: Sequence[Entree]) -> list[int]:
     """Indices des lignes suivies d'un saut suspect."""
     return [

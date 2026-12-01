@@ -318,7 +318,7 @@ def write_json_if_changed(path: Path, data: dict[str, Any]) -> bool:
     if path.exists():
         try:
             old_text = path.read_text(encoding="utf-8")
-        except OSError:
+        except (OSError, UnicodeDecodeError):  # un ancien texte indécodable (Latin-1 écrit à la main) diffère du nouveau
             old_text = None
         if old_text == new_text:
             return False
@@ -339,6 +339,11 @@ def recos_dir_for(source_id: str) -> Path:
 def transcript_path_for(source_id: str, guid: str) -> Path:
     """Chemin de la transcription texte d'un épisode (clé = guid)."""
     return TRANSCRIPTS_DIR / source_id / f"{slugify(guid)}.txt"
+
+
+def bandeaux_path_for(source_id: str, guid: str) -> Path:
+    """Chemin du fichier des bandeaux lus à l'écran d'un épisode (clé = guid ; `lire_bandeaux.py`)."""
+    return OUTPUT_DIR / "bandeaux" / source_id / f"{slugify(guid)}.json"
 
 
 def parse_ids_option(raw: str | None) -> set[str]:

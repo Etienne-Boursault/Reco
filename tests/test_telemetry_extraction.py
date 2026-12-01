@@ -124,22 +124,23 @@ def test_deux_episodes_sont_isoles_et_les_jetons_sont_exacts(metrics_db, depot):
 
 
 def test_ni_le_prompt_ni_la_transcription_ne_sont_ecrits(metrics_db, depot):
+    import consigne_extraction as ce
     import extract_recos as er
     er.extract_for_episode(SOURCE, depot["yt-ep1"], ClientAnthropic(), False, model=MODELE)
     with sqlite3.connect(metrics_db) as conn:
         dump = "\n".join(conn.iterdump())
     assert "phrase secrète" not in dump and "Extrais la liste" not in dump
     etape = _lignes(metrics_db, "SELECT * FROM stage_attempts")[0]
-    assert etape["prompt_sha256"] == llm.prompt_sha256(er.SYSTEM_PROMPT, er.USER_TEMPLATE)
+    assert etape["prompt_sha256"] == llm.prompt_sha256(ce.SYSTEM_PROMPT, ce.USER_TEMPLATE)
     assert etape["prompt_version"] == "recos-extraction-v1"
     assert etape["recipe_version"] == "cultural-recommendations-v1"
 
 
 def test_un_prompt_modifie_change_les_empreintes(monkeypatch):
-    import extract_recos as er
+    import consigne_extraction as ce
     import extraction_mesures as em
     avant = em.configuration("anthropic", MODELE, "sync")
-    monkeypatch.setattr(er, "USER_TEMPLATE", er.USER_TEMPLATE + "\nNouvelle règle.")
+    monkeypatch.setattr(ce, "USER_TEMPLATE", ce.USER_TEMPLATE + "\nNouvelle règle.")
     apres = em.configuration("anthropic", MODELE, "sync")
     assert avant["prompt_sha256"] != apres["prompt_sha256"]
     assert telemetry.fingerprint(avant) != telemetry.fingerprint(apres)

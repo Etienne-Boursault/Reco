@@ -5,7 +5,8 @@ aucun portable ne soit allumé, venus :
 
 1. **détecte** la vidéo sur la chaîne et crée l'épisode (`yt-<id>`) ;
 2. **transcrit** l'audio sur son processeur — `large-v3-turbo`, ~17 min pour 82 min ;
-3. **extrait** les recos candidates, en brouillon ;
+3. **extrait** les recos candidates, en brouillon (avec `RECO_BANDEAUX=1`, après avoir lu à
+   l'écran les bandeaux de la vidéo, qui complètent la transcription : voir plus bas) ;
 4. **réécoute** les quelques secondes d'où vient chaque citation, en soufflant à Whisper
    les noms que l'extraction a reconnus (`preciser_citations.py`) : la citation publiée
    vient telle quelle de la transcription, qui écorche les noms propres ;
@@ -117,6 +118,69 @@ Le créer sur GitHub → *Settings* → *Developer settings* → *Personal acces
 *Fine-grained tokens*, en le restreignant au seul dépôt `Reco` et à la seule permission
 **Pull requests : Read and write**. Puis l'ajouter au `.env` : `RECO_GITHUB_TOKEN=…`.
 Aucune autre permission n'est nécessaire : la poussée passe par la clé, pas par le jeton.
+
+## Lire les bandeaux de l'écran : `RECO_BANDEAUX=1`
+
+Décision « BV1 B », 1/12/2026 (« Tu peux ajouter la lecture des bandeaux à la v1 aussi ? »). Les
+bandeaux roses qu'*Un bon moment* affiche à l'écran (le titre d'une œuvre citée) sont un
+**complément** de la transcription, jamais un remplacement : c'est la même lecture que dans la V2.
+Dans la V1, fusionner met en service (le passage tire `main`) : tout ce qui se voit passe donc par
+un interrupteur.
+
+- **L'interrupteur** : `RECO_BANDEAUX=1` dans le `.env`. Coupé par défaut (absent, vide ou toute
+  autre valeur) : l'étape ne part pas, l'extraction n'attend rien et sa consigne reste celle d'avant,
+  à l'octet près. Seule la valeur `1` l'active.
+- **Ce qu'il active** :
+  1. **l'étape** `lire-bandeaux`, entre la transcription et l'extraction : elle télécharge la
+     vidéo, lit les bandeaux (environ 75 s) et écrit `tools/output/bandeaux/<source>/<guid>.json`,
+     hors de Git, comme les transcriptions. Seuls les épisodes transcrits depuis YouTube en ont ;
+  2. **la consigne v2** : le modèle reçoit les bandeaux sur des lignes `[À L'ÉCRAN]`, à leur place
+     dans la transcription, avec le paragraphe qui dit qu'ils complètent l'audio (`prompt_version`
+     `recos-extraction-v2`, `docs/workflow-metrics.md`) ; sans bandeau lu, la consigne reste la v1 ;
+  3. **la liste** des bandeaux qu'aucune carte ne couvre, en tête de l'épisode dans la relecture ;
+  4. **le bouton** « Créer la carte » de cette liste (un brouillon rempli depuis le fichier lu ; la
+     route refuse tant que l'interrupteur est coupé) ;
+  5. **le signal** « Écran : … » dans « À vérifier » d'une carte dont le titre diffère de celui du
+     bandeau apparié, que l'accueil et la liste comptent.
+
+  La relecture lit l'interrupteur dans l'environnement du service : après un changement du `.env`,
+  `docker compose up -d --force-recreate review`, sous le verrou du passage.
+- **Les bornes** : l'étape est coupée à **10 min** (`timeout`, puis `docker stop` sur le conteneur,
+  qui porte un nom propre au passage, `reco-bandeaux-<n° du passage>`, parce que le service a déjà
+  son `container_name`). Un échec est noté `echec lire-bandeaux` et le passage continue. La sonde
+  `a-lire-bandeaux` répond 0 (un épisode à lire) ou 3 (rien à lire, ou interrupteur coupé) ; tout
+  autre code est un échec noté `echec a-lire-bandeaux`, et la chaîne continue : 1 est ce que rend
+  `docker compose run` quand le démon ne répond pas, 2 une panne de la sonde. Le passage ne lit qu'un
+  épisode à la fois, celui dont la transcription est la plus ancienne ; l'étape ne réécrit pas
+  l'état de la chaîne : lancée à la main pendant un passage, elle ne corrompt rien et n'efface rien de ce que le
+  passage y écrit. Mais ne pas lancer la lecture d'un épisode que le passage est en train de lire : deux lectures
+  du même fichier comptent ses essais deux fois, et le troisième essai donne « sans ».
+  **L'extraction n'attend jamais plus de 30 min** après la fin de la transcription, quelle que soit
+  la panne (Docker refusé, image absente) : passé ce délai, ou si l'âge est inconnu, l'épisode part
+  sans bandeaux et le journal dit pourquoi. Hors des fenêtres de publication, où le passage ne vient
+  que toutes les deux heures, un échec passager donne donc un épisode extrait sans bandeaux. Le
+  tableau de bord dit, sous l'épisode transcrit, qu'il attend ses bandeaux et pourquoi (fichier
+  absent, ou à reprendre après *n* essais). Passé ce délai, la relecture de l'épisode dit « lecture
+  abandonnée » avec le renvoi à « Relire un épisode » ci-dessous, au lieu de « à reprendre » ; un fichier absent (épisode
+  d'avant la mise en service, transcription effacée) ne dit rien.
+- **Relire un épisode** : effacer son fichier, puis lancer, sans l'interrupteur s'il est coupé :
+
+  ```sh
+  docker compose run --rm pipeline python traiter_nouveaux_episodes.py \
+    --source un-bon-moment lire-bandeaux --guid <guid>
+  ```
+
+  `--guid` passe outre l'interrupteur et « pas encore extrait ». Pour la mesure au banc :
+  `tools/README.md`.
+- **Ce qui change même interrupteur coupé** : une sonde de plus par passage (un conteneur de
+  quelques secondes, qui répond 3), l'image qui gagne Tesseract, la route « Créer la carte » qui
+  refuse, et un fichier JSON qui n'est pas en UTF-8 qui est réécrit au lieu de faire échouer l'écriture.
+- **Les contrôles de l'image** : voir « Opérations courantes » ; en particulier
+  `tesseract --list-langs`, qui doit lister `eng` et `fra`.
+- **Le retour arrière** : retirer la ligne `RECO_BANDEAUX` du `.env`, puis recréer `review` (la
+  commande ci-dessus). Les fichiers déjà lus restent, invisibles. Pour l'image elle-même, remettre
+  l'ancienne : `docker tag reco-atelier:2026-11-14-pillow13 reco-atelier:2026-12-01-bandeaux` (sans
+  `build`), puis un commit qui remet l'ancienne étiquette dans `compose.yml`.
 
 ## Relancer la recherche de liens à la sortie d'une œuvre : `RECO_SORTIES_ANNONCEES=1`
 
@@ -307,6 +371,7 @@ SPOTIFY_CLIENT_SECRET=…
 RECO_SPOTIFY=0                 # sans Premium, l'API répond 403 : liens posés à la publication (docs/reseaux-episode.md)
 RECO_GITHUB_TOKEN=…            # ouvre la PR de publication ; absent, le message porte le lien de comparaison ; /bord lit GitHub sans lui (appels anonymes, 60 par heure)
 RECO_SORTIES_ANNONCEES=1       # relance quotidienne des liens à la sortie annoncée ; absent, l'étape ne fait rien
+RECO_BANDEAUX=1                # lecture des bandeaux de l'écran (étape, consigne v2, liste, bouton, signal) ; absent, rien ne change
 RECO_RAPPEL_DIMANCHE=1        # message Matrix du dimanche soir à partir de 20 h ; absent, l'étape ne fait rien
 RECO_KUMA_PUSH_URL=…           # moniteur « push » Uptime Kuma ; absent, aucun ping n'est envoyé
 RECO_AUDIENCE_KEY=…            # la même clé que chez l'hébergeur : /bord lit l'audience par GET /api/bord ; absente, la page dit « clé absente »
@@ -532,12 +597,20 @@ Depuis sa version 2026.10, yt-dlp ne résout plus seul le défi JavaScript de Yo
 alors `n challenge solving failed: Some formats may be missing`. D'où `yt-dlp[default]`, qui
 installe le solveur `yt-dlp-ejs`.
 
+L'image du 2026-12-01 (`2026-12-01-bandeaux`) ajoute seulement des paquets système, Tesseract et ses
+langues française et anglaise, pour la lecture des bandeaux de l'écran (voir plus haut) ; elle a été
+construite et contrôlée avant la fusion de la PR. Comme toute reconstruction, elle remonte aussi les
+paquets sans borne haute : refaire les contrôles ci-dessous. L'image `2026-11-14-pillow13` reste le repli.
+
 Après une reconstruction, vérifier aussi, **dans le conteneur** :
 
 ```sh
 # yt-dlp : aucune ligne ne doit sortir
 docker compose run --rm pipeline yt-dlp --encoding utf-8 -F \
   "https://www.youtube.com/watch?v=rwlXWp7Lrhg" 2>&1 | grep -i "challenge solving failed"
+# les bandeaux de l'écran : Tesseract doit lister eng et fra (image du 2026-12-01), ffmpeg et deno répondre
+docker compose run --rm pipeline tesseract --list-langs
+docker compose run --rm pipeline sh -c "ffmpeg -version | head -1; deno --version | head -1"
 # l'extraction : un vrai appel du modèle configuré, qui doit lister ses recos
 docker compose run --rm pipeline python -c "
 import extract_recos as er; from common import make_anthropic_client; from modeles_llm import modele_extraction
@@ -550,6 +623,10 @@ print([r.get('title') for r in er._parse_recos_from_content(make_anthropic_clien
 `docker compose build` reconstruirait les dépendances du jour sous l'ancienne étiquette et
 effacerait le repli. Ne pas supprimer l'ancienne image (`docker image prune -a`) tant que la
 nouvelle n'a pas traité un vrai épisode.
+
+Pour l'image des bandeaux, quand `compose.yml` vient du dépôt (un lien suivi par Git, qu'on ne
+modifie pas à la main) : `docker tag reco-atelier:2026-11-14-pillow13 reco-atelier:2026-12-01-bandeaux`
+sur l'hôte, puis `up -d` sans `build`, et un commit qui remet l'ancienne étiquette dans `compose.yml`.
 
 ### Métriques du pipeline
 
@@ -577,7 +654,7 @@ reconnu mais absent du corpus est créé quand même.
 
 ## Retirer le service
 
-Dans l'ordre de `_shared/docs/process-installation-app.md` : `docker compose down`
+Dans cet ordre : `docker compose down`
 (sans `-v`), retirer les trois lignes de la crontab, la carte de Homepage, le moniteur
 d'Uptime Kuma, la clé de dépôt côté GitHub (*Settings* → *Deploy keys*) et le jeton s'il
 existe, puis marquer le service retiré dans `hosts.md`.

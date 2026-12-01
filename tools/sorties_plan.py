@@ -1,8 +1,7 @@
 """Plan du jour de la relance des sorties annoncées : qui relancer, ce qu'on retient, ce qu'on dit.
 
 Décision « R4 B », 27/11/2026 : la chaîne relance chaque jour, du jour de la sortie à J+30,
-la recherche de liens des recos dont l'éditeur a noté `releaseDate`. Plan :
-`_shared/docs/reco-v1/plans/pr-sorties-annoncees.md`, § 3 et remarques 5, 6, 8 et 12.
+la recherche de liens des recos dont l'éditeur a noté `releaseDate`.
 
 PUR : ni réseau, ni git, ni horloge. La date du jour, les recos, l'état et les faits de git
 (reco présente sur `origin/main`, fichier modifié dans le clone, branche présente, commit

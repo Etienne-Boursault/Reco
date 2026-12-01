@@ -16,8 +16,11 @@ import functools
 import html
 import urllib.parse
 
+import bandeaux_v1
 import review_render as _rr
 import review_render_focus as _focus
+from review_bandeaux import render_panel
+from review_signals import titres_ecran
 
 __all__ = [
     "render_episode",
@@ -166,11 +169,13 @@ def _render_with_clusters(
     """
     from reco_dedup import cluster_recos
     sink = entries if entries is not None else []
+    # PR-BANDEAUX-V1 B6b : l'appariement des bandeaux se calcule une fois pour toute la page.
+    ecrans = titres_ecran(source_id, ep.get("guid", ""), recs)
     if edit_id:
-        sink.extend(_focus.reco_entry(r, ep, hosts, parsed) for r in recs)
+        sink.extend(_focus.reco_entry(r, ep, hosts, parsed, ecrans) for r in recs)
         return "".join(
             _rr._reco_card(r, ep, hosts, source_id, edit_id, siblings=recs,
-                           parsed=parsed)
+                           parsed=parsed, ecrans=ecrans)
             for r in recs
         )
     clusters = cluster_recos(recs)
@@ -201,8 +206,8 @@ def _render_with_clusters(
                 rendered_clusters.add(c.canonical_id)
             continue
         out.append(_rr._reco_card(r, ep, hosts, source_id, edit_id,
-                                  siblings=recs, parsed=parsed))
-        sink.append(_focus.reco_entry(r, ep, hosts, parsed))
+                                  siblings=recs, parsed=parsed, ecrans=ecrans))
+        sink.append(_focus.reco_entry(r, ep, hosts, parsed, ecrans))
     return "".join(out)
 
 
@@ -292,6 +297,17 @@ def _render_merge_bar(guid: str) -> str:
     )
 
 
+def _panneau_bandeaux(source_id: str, guid: str, ep: dict, recs: list[dict]) -> str:
+    """Le panneau de la copie de la V2, sauf pour un épisode dont la lecture est abandonnée (30 min passées, T1-2) :
+    « à reprendre » promettrait une reprise que la chaîne ne fait plus, la V1 borne l'attente."""
+    raison = bandeaux_v1.lecture_abandonnee(source_id, guid, ep)
+    if raison is None:
+        return render_panel(source_id, guid, ep, recs)
+    return (f'<p class="bandeaux-etat hint">Bandeaux lus à l\'écran : lecture abandonnée ({html.escape(raison)}) : '
+            'la commande pour la relancer est dans la section « Relire un épisode » de deploy/venus/README.md '
+            f'(lire-bandeaux --guid {html.escape(guid)}).</p>')
+
+
 def _render_episode(
     source_id: str, guid: str, edit_id: str | None = None,
     *, flash: str | None = None, flash_kind: str = "info",
@@ -346,9 +362,11 @@ def _render_episode(
     next_guid_todo = _focus.next_to_review(ordered, guid, groups)
     end = _focus.render_end(entries, ep, episodes.get(next_guid_todo or ""))
     banner = _rr._flash_banner(flash, flash_kind)
+    # Les bandeaux de l'écran : ni liste ni bouton sans `RECO_BANDEAUX=1`, même avec un fichier lu.
+    bandeaux = _panneau_bandeaux(source_id, guid, ep, recs) if bandeaux_v1.actif() else ""
     # Mode focus : la liste à gauche, UNE carte à droite (le client masque les
     # autres une fois prêt — sans JS, toutes les cartes restent visibles).
-    inner = (f'{back}{banner}{_PLAYER_WRAP_HTML}{_render_merge_bar(guid)}'
+    inner = (f'{back}{banner}{bandeaux}{_PLAYER_WRAP_HTML}{_render_merge_bar(guid)}'
              f'<div class="focus" data-focus>'
              f'{_ep_header(ep, recs, prev_guid=prev_guid, next_guid=next_guid)}'
              f'{_focus.render_progress(entries)}'

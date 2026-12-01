@@ -41,6 +41,7 @@ Provider = Literal["anthropic", "openai"]
 
 from dotenv import load_dotenv
 
+import bandeaux_v1
 import extraction_mesures as _mesures
 import telemetry
 from common import (
@@ -58,6 +59,7 @@ from common import (
     transcript_path_for,
     write_json_if_changed,
 )
+from consigne_extraction import consigne
 from extraction_history import (
     ASSUMED,
     ExtractionEntry,
@@ -104,14 +106,6 @@ MAX_TOKENS_RAISONNEMENT = 16000
 # Sonnet 5, il consomme 6,7 fois plus de raisonnement et coûte 40 % de plus
 # SANS retrouver une reco de plus. Les chiffres ci-dessus valent pour « medium ».
 EFFORT = "medium"
-# Seuls ces modèles acceptent `output_config.effort` ; Haiku 4.5 et Sonnet 4.5
-# renvoient une erreur 400 si on le leur envoie. Liste historique : la décision
-# passe désormais par `modeles_llm.accepte_effort`, qui interroge l'API des
-# modèles et couvre les modèles sortis depuis.
-MODELES_AVEC_EFFORT = frozenset({
-    "claude-opus-5", "claude-opus-4-8", "claude-opus-4-7", "claude-opus-4-6",
-    "claude-sonnet-5", "claude-sonnet-4-6", "claude-fable-5", "claude-fable-5-1",
-})
 # Nombre approximatif de caractères par chunk (~ contexte raisonnable + marge coût).
 CHUNK_CHARS = 24_000
 # Recouvrement entre chunks pour ne pas couper une reco en deux à la jonction.
@@ -138,73 +132,6 @@ VALID_TYPES = {
     "film", "serie", "livre", "bd", "musique", "album",
     "podcast", "jeu", "spectacle", "lieu", "artiste", "video", "autre",
 }
-
-SYSTEM_PROMPT = (
-    "Tu es un assistant d'édition pour un site qui recense les œuvres "
-    "recommandées dans des podcasts. Tu extrais UNIQUEMENT les recommandations "
-    "réelles présentes dans la transcription fournie. Tu ne dois JAMAIS inventer "
-    "d'information : si un champ est incertain ou absent, OMETS-le. Tu réponds "
-    "exclusivement en JSON valide, sans texte autour."
-)
-
-# Instruction de tâche : appliquée à chaque chunk.
-USER_TEMPLATE = """\
-Voici un extrait de transcription d'un épisode du podcast « {podcast_title} ».
-Les intervenants sont : {hosts}. Des invités peuvent aussi recommander des œuvres.
-
-Extrais la liste des ŒUVRES RECOMMANDÉES (films, séries, livres, BD, musiques,
-albums, podcasts, jeux, spectacles, lieux, artistes/personnes, vidéos YouTube…).
-Une « reco » est une œuvre ou une personne qu'un intervenant conseille, vante,
-ou invite à découvrir/suivre.
-
-Types possibles dans le champ "type" :
-  film, serie, livre, bd, musique, album, podcast, jeu, spectacle, lieu,
-  artiste (humoriste, musicien, créateur — la personne elle-même est la reco),
-  video (vidéo YouTube précise ou chaîne YT), autre.
-
-IMPORTANT — la transcription est AUTOMATIQUE et imparfaite : les noms propres et
-titres d'œuvres contiennent souvent des coquilles phonétiques (ex. « Mortal »
-entendu pour la série « Mortel »). Quand tu reconnais une œuvre réelle malgré la
-coquille, donne sa FORME OFFICIELLE correcte dans "title"/"creator".
-
-FORMAT du podcast « Un Bon Moment » :
-  - L'hôte demande RÉGULIÈREMENT aux invités leur(s) recommandation(s),
-    typiquement avec une formule comme « est-ce que tu as une reco ? »,
-    « ta reco ? », « qu'est-ce que tu nous recommandes ? », souvent vers la
-    FIN de l'épisode. C'est LE moment-clé : capture TOUTES les œuvres citées
-    juste après cette question — par l'invité ET par les hôtes en réaction
-    (recos « croisées »).
-  - 1 ou 2 recos supplémentaires peuvent apparaître AILLEURS dans l'épisode
-    (œuvre citée en passant qu'un intervenant invite à découvrir / dont il
-    fait l'éloge marqué).
-  - Sois donc particulièrement VIGILANT à ce passage-tradition, ET balaye
-    attentivement le reste pour ces recos plus discrètes.
-
-Pour CHAQUE reco, renvoie un objet JSON avec ces clés (omets toute clé dont la
-valeur est incertaine ou absente — NE DEVINE PAS) :
-  - "title"        (obligatoire) : titre OFFICIEL de l'œuvre (orthographe corrigée).
-  - "creator"      : auteur·rice / réalisateur·rice / artiste (nom correct).
-  - "type"         (obligatoire) : un parmi {types}.
-  - "year"         : année (entier).
-  - "recommendedBy": qui recommande (nom de l'intervenant).
-  - "quote"        : courte citation tirée de la transcription, VERBATIM (telle
-                     quelle, SANS correction — c'est le texte d'origine).
-  - "timestamp"    : horodatage « HH:MM:SS » du début de la reco (depuis les [..]).
-
-Règles strictes :
-  - N'INVENTE AUCUNE œuvre : seules celles réellement mentionnées comptent.
-    Corriger l'orthographe d'une œuvre bien citée n'est PAS inventer ; mais
-    n'ajoute jamais une œuvre absente du texte.
-  - Si tu n'es pas certain qu'une œuvre existe, garde le titre tel qu'entendu.
-  - Si aucune reco dans cet extrait, renvoie une liste vide.
-  - "type" DOIT appartenir à l'ensemble autorisé, sinon utilise "autre".
-
-Réponds avec un objet JSON de la forme : {{"recos": [ ... ]}} et RIEN d'autre.
-
---- TRANSCRIPTION (extrait) ---
-{chunk}
---- FIN DE L'EXTRAIT ---
-"""
 
 
 # Alias historique : préserve la rétro-compat des tests qui importent _norm.
@@ -331,16 +258,11 @@ def _dedupe(recos: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 def _request_params(model: str, podcast_title: str, hosts: str, chunk: str) -> dict[str, Any]:
     """Construit les paramètres d'un appel `messages` (réutilisé en sync et batch)."""
-    prompt = USER_TEMPLATE.format(
-        podcast_title=podcast_title,
-        hosts=hosts,
-        types=", ".join(sorted(VALID_TYPES)),
-        chunk=chunk,
-    )
+    systeme, prompt = consigne(podcast_title, hosts, chunk, VALID_TYPES)
     params: dict[str, Any] = {
         "model": model,
         "max_tokens": MAX_TOKENS,
-        "system": SYSTEM_PROMPT,
+        "system": systeme,
         "messages": [{"role": "user", "content": prompt}],
     }
     if accepte_effort(model):
@@ -391,14 +313,11 @@ class _OpenAIExtractor:
 
     def extract(self, model: str, podcast_title: str, hosts: str,
                 chunk: str) -> list[dict[str, Any]]:
-        prompt = USER_TEMPLATE.format(
-            podcast_title=podcast_title, hosts=hosts,
-            types=", ".join(sorted(VALID_TYPES)), chunk=chunk,
-        )
+        systeme, prompt = consigne(podcast_title, hosts, chunk, VALID_TYPES)
         params: dict[str, Any] = {
             "model": model,
             "messages": [
-                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "system", "content": systeme},
                 {"role": "user", "content": prompt},
             ],
             "response_format": {"type": "json_object"},
@@ -548,18 +467,13 @@ def _build_entry(reco: dict[str, Any], provider: str,
 
 
 def _legacy_entry_for(existing: dict[str, Any], file_mtime_iso: str) -> ExtractionEntry:
-    """Forge une entrée d'historique pour une reco antérieure au schéma history."""
-    existing_extractors = existing.get("extractors") or ["anthropic"]
-    legacy_provider = existing_extractors[0] if existing_extractors else "anthropic"
-    return ExtractionEntry(
-        at=file_mtime_iso,
-        transcriptModel=ASSUMED,
-        transcriptSource=existing.get("transcriptSource") or "acast",  # type: ignore[arg-type]
-        llmProvider=legacy_provider,  # type: ignore[arg-type]
-        llmModel=ASSUMED,
-        worker=ASSUMED,
-        timestamp_at_extraction=existing.get("timestamp") or "00:00:00",
-    )
+    """Forge une entrée d'historique pour une reco antérieure au schéma history.
+
+    Passe par `_build_entry` : son fournisseur est un de ceux que le schéma du site admet. Une carte `bandeau`
+    ou `manual` donnait sinon `llmProvider: "bandeau"` à la ré-extraction (1/12/2026), et le site ne se construisait plus.
+    """
+    return _build_entry(existing, (existing.get("extractors") or ["anthropic"])[0],
+                        existing.get("transcriptSource") or "acast", None, None, None, at=file_mtime_iso)
 
 
 def _merge_reco(existing: dict[str, Any], new: dict[str, Any],
@@ -784,7 +698,7 @@ def extract_for_episode(source_id: str, episode_path: Path, client: Any | None,
     from transcription_mesures import saison
     with telemetry.stage("extract", source_id=source_id, command="extract_recos",
                          episode_guid=episode["guid"], season=saison(episode),
-                         **_mesures.champs_etape(provider, model, "sync")):
+                         **_mesures.champs_etape(provider, model, "sync", bandeaux_v1.joints(source_id, episode["guid"]))):
         return _extract_for_episode(source_id, episode, client, dry_run, model, provider,
                                     source, worker, run_index)
 
@@ -798,22 +712,23 @@ def _extract_for_episode(source_id: str, episode: dict[str, Any], client: Any | 
     guid = episode["guid"]
     transcript_path = transcript_path_for(source_id, guid)
     etape = telemetry.current_stage()
+    lu = bandeaux_v1.texte_remis(source_id, guid)
 
-    if not transcript_path.exists():
+    if lu is None:
         etape.skip("missing_input")
         log.warning("Pas de transcription pour %s (%s). Lance transcribe.py d'abord.",
                     guid, transcript_path.name)
         return 0
 
-    text = transcript_path.read_text(encoding="utf-8")
-    chunks = _chunk_transcript(text)
+    text, remis, lignes = lu
+    chunks = _chunk_transcript(remis)
     podcast_title = source.get("title", source_id)
     hosts = _intervenants(source, episode)
 
     log.info("Épisode %s : transcription de %d caractères -> %d chunk(s).",
              guid, len(text), len(chunks))
 
-    _mesures.mesurer_episode(text, chunks)
+    _mesures.mesurer_episode(text, chunks, lignes)
     if dry_run:
         # Aucun appel n'est fait : un plan, pas une exécution (hors cohortes).
         etape.skip("dry_run")
@@ -861,17 +776,18 @@ def _build_batch_requests(source_id: str, episode_paths: list[Path],
     n = 0
     for path in episode_paths:
         guid = read_json(path)["guid"]
-        transcript_path = transcript_path_for(source_id, guid)
-        if not transcript_path.exists():
+        lu = bandeaux_v1.texte_remis(source_id, guid)
+        if lu is None:
             log.warning("Pas de transcription pour %s — ignoré.", guid)
             continue
-        chunks = _chunk_transcript(transcript_path.read_text(encoding="utf-8"))
+        chunks = _chunk_transcript(lu[1])
         guids.append(guid)
         for index, chunk in enumerate(chunks):
             cid = f"req-{n}"
             if meta is not None:
                 meta[cid] = {"guid": guid, "chunk_index": index,
-                             "chunk_count": len(chunks), "chars_in_chunk": len(chunk)}
+                             "chunk_count": len(chunks), "chars_in_chunk": len(chunk),
+                             "bandeaux": lu[2]}
             requests.append({
                 "custom_id": cid,
                 "params": _request_params(model, podcast_title, hosts, chunk),

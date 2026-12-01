@@ -158,9 +158,19 @@ fournisseur**. Un coût d'exploitation se déduira plus tard d'un profil matéri
 Une tentative `extract` par épisode. Configuration et empreinte : fournisseur,
 modèle, transport (`sync` | `batch`), `max_tokens` effectif, effort, chunks
 (`24 000` caractères, recouvrement `500`), `prompt_version`
-(`recos-extraction-v1`), `prompt_sha256` — empreinte des **gabarits** système et
+(`recos-extraction-v1`, ou `-v2` pour un épisode dont l'extrait porte des lignes `[À L'ÉCRAN]`), `prompt_sha256` — empreinte des **gabarits** système et
 consigne, jamais du prompt rempli —, `recipe_version`
 (`cultural-recommendations-v1`). La température n'est pas fixée : `null`.
+
+**Les bandeaux de l'écran** (« BV1 B », 1/12/2026) : `prompt_version` passe à `recos-extraction-v2`, et
+`prompt_sha256` à l'empreinte du gabarit qui porte le paragraphe des bandeaux, seulement pour un épisode dont un
+fichier de bandeaux `lu` est joint (interrupteur `RECO_BANDEAUX=1`, ou `banc_modeles.py --bandeaux oui`) ; sans
+cela, la version, l'empreinte et la consigne restent celles d'avant, à l'octet près. La mesure `screen_banner_lines`
+(unité `count`) compte les lignes `[À L'ÉCRAN]` jointes ; elle n'est notée que quand les bandeaux sont lus
+(`null` n'est pas `0` : interrupteur coupé, aucune mesure). `transcript_chars` et `transcript_id_or_hash` restent
+ceux de la transcription seule, bandeaux non compris ; `chunk_count` compte les morceaux réellement envoyés au
+modèle, lignes de bandeaux comprises (une transcription juste sous la limite d'un morceau peut en gagner un). Pour
+un lot, chaque épisode ouvre sa tentative avec sa propre version.
 
 Un appel fournisseur réel = une ligne de `llm_calls`, écrite par l'adaptateur
 (`_AnthropicExtractor`, `_OpenAIExtractor`) qui continue de rendre ses recos :

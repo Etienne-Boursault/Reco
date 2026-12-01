@@ -75,7 +75,7 @@ from review_render_common import (  # noqa: F401 — ré-exports rétro-compat
     _yt_timecode_link_parts,
     _yt_watch_link,
 )
-from review_signals import reco_signals, render_signals
+from review_signals import reco_signals, render_signals, titres_ecran
 
 # Tri chronologique des cartes (ordre d'apparition dans l'épisode) — facilite
 # la détection visuelle de doublons à fusionner. Les discarded sont relégués
@@ -264,8 +264,12 @@ def _reco_card(r: dict, ep: dict, hosts: list, source_id: str,
                edit_id: str | None = None,
                siblings: list[dict] | None = None,
                parsed: list[str] | None = None,
-               edit_origin: str = "/ep") -> str:
+               edit_origin: str = "/ep",
+               ecrans: dict | None = None) -> str:
     """Carte d'une reco : assembleur pur des helpers _reco_* (#16).
+
+    `ecrans` (`titres_ecran`, PR-BANDEAUX-V1 B6b) : calculé une fois par page ; `None` (carte rendue seule, par une
+    route), il se calcule ici sur `siblings`.
 
     L3 — `parsed` (invités parsés du titre) est optionnel : quand
     `_render_episode` le calcule une fois, il le propage ici pour éviter que
@@ -279,7 +283,9 @@ def _reco_card(r: dict, ep: dict, hosts: list, source_id: str,
                   or _parse_guests(ep.get("title", ""), hosts))
     tcl = _yt_timecode_link_parts(r, ep)  # #4 : un seul calcul de secs
     header = _reco_header(r, ep, tcl.html, edit_origin)
-    signals = reco_signals(r, ep, hosts, parsed, graphies.charger())
+    if ecrans is None:
+        ecrans = titres_ecran(source_id, ep.get("guid", ""), siblings if siblings is not None else [r])
+    signals = reco_signals(r, ep, hosts, parsed, graphies.charger(), ecrans)
     ctx_html = _reco_context_block(r, ep, source_id, tcl.secs)
     quote_html = _reco_quote_block(r)
     boxes = _reco_checkboxes(
