@@ -356,3 +356,12 @@ def test_write_json_if_changed_read_oserror_still_writes(tmp_path: Path, monkeyp
 
     monkeypatch.setattr(Path, "read_text", boom_read)
     assert common.write_json_if_changed(p, {"a": 2}) is True
+
+
+def test_write_json_if_changed_ancien_texte_pas_en_utf8_est_remplace(tmp_path: Path):
+    """Un fichier réécrit en Latin-1 est remplacé, il ne fait pas lever l'écriture (E-1 de PR-BANDEAUX côté V2)."""
+    p = tmp_path / "out.json"
+    p.write_bytes(b'{"a": "caf\xe9"}')
+
+    assert write_json_if_changed(p, {"a": "café"}) is True
+    assert json.loads(p.read_text(encoding="utf-8")) == {"a": "café"}
