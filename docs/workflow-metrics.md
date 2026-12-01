@@ -167,9 +167,10 @@ consigne, jamais du prompt rempli —, `recipe_version`
 fichier de bandeaux `lu` est joint (interrupteur `RECO_BANDEAUX=1`, ou `banc_modeles.py --bandeaux oui`) ; sans
 cela, la version, l'empreinte et la consigne restent celles d'avant, à l'octet près. La mesure `screen_banner_lines`
 (unité `count`) compte les lignes `[À L'ÉCRAN]` jointes ; elle n'est notée que quand les bandeaux sont lus
-(`null` n'est pas `0` : interrupteur coupé, aucune mesure). `transcript_chars`, `chunk_count` et
-`transcript_id_or_hash` restent ceux de la transcription seule, bandeaux non compris. Pour un lot, chaque
-épisode ouvre sa tentative avec sa propre version.
+(`null` n'est pas `0` : interrupteur coupé, aucune mesure). `transcript_chars` et `transcript_id_or_hash` restent
+ceux de la transcription seule, bandeaux non compris ; `chunk_count` compte les morceaux réellement envoyés au
+modèle, lignes de bandeaux comprises (une transcription juste sous la limite d'un morceau peut en gagner un). Pour
+un lot, chaque épisode ouvre sa tentative avec sa propre version.
 
 Un appel fournisseur réel = une ligne de `llm_calls`, écrite par l'adaptateur
 (`_AnthropicExtractor`, `_OpenAIExtractor`) qui continue de rendre ses recos :
