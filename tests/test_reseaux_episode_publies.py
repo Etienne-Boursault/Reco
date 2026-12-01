@@ -143,6 +143,15 @@ def test_une_entree_existante_sans_date_reste_sans_date(tmp_path):
     assert lu(f)["yt-x"]["threads"] == THREADS
 
 
+def test_une_entree_existante_sans_compteurs_ne_recoit_pas_zero(tmp_path):
+    # S6-E09 à E11 : nombres inconnus ; un plan régénéré sans ajouts ne prouve pas qu'il n'y en a eu aucun (F22).
+    f = tmp_path / "publies.json"
+    f.write_text(json.dumps({"yt-x": {"instagram": INSTA}}), encoding="utf-8")
+    vide = {"episode": PLAN["episode"], "spotify": {}, "senscritique": {}}
+    re_.enregistrer_publies(vide, None, THREADS, f, "2026-12-04")
+    assert lu(f)["yt-x"] == {"instagram": INSTA, "threads": THREADS}
+
+
 @pytest.mark.parametrize("donnee, attendue", [
     (INSTA + "?igsh=MWxzN2R", INSTA),
     (INSTA + "?igsh=abc#frag", INSTA),

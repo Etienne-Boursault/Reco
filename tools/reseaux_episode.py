@@ -387,7 +387,7 @@ def enregistrer_publies(plan: dict[str, Any], instagram: str | None, threads: st
                         chemin: Path, aujourdhui: str) -> None:
     """Ajoute ou met a jour l'entree de l'episode.
 
-    Une adresse absente garde l'ancienne ; un compteur nul ne remplace pas un compteur deja ecrit (une relance
+    Une adresse absente garde l'ancienne ; un compteur nul ne s'ecrit que sur une entree creee (une relance
     apres l'enregistrement regenere un plan sans ajouts) ; la date n'est ecrite qu'a la creation de l'entree,
     celle d'un episode deja present sans date (publication inconnue) reste absente.
     """
