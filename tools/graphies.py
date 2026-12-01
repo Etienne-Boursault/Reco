@@ -402,17 +402,24 @@ def rattraper() -> tuple[int, int]:
                 log.warning("Brouillon %s illisible (source %s : %s) : sauté par le rattrapage "
                             "du registre des graphies.", brouillon.name, source_id, exc)
                 continue
-            chemin = common.recos_dir_for(source_id) / brouillon.name
+            # Le brouillon porte l'identifiant (`ubm-3389.json`), la reco son numéro
+            # (`3389.json`, comme l'écrit l'extraction).
+            chemin = common.recos_dir_for(source_id) / f"{brouillon.stem.rsplit('-', 1)[-1]}.json"
             if not chemin.exists():
                 continue
             try:
                 reco = read_json(chemin)
             except (OSError, ValueError) as exc:
                 echecs += 1
-                log.warning("Reco %s illisible (source %s : %s) : sautée par le rattrapage "
-                            "du registre des graphies.", chemin, source_id, exc)
+                log.warning("Reco %s (%s) illisible (source %s : %s) : sautée par le rattrapage "
+                            "du registre des graphies.", brouillon.stem, chemin.name, source_id, exc)
                 continue
-            guid = reco.get("episodeGuid") if isinstance(reco, dict) else None
+            if not isinstance(reco, dict) or reco.get("id") != brouillon.stem:
+                echecs += 1
+                log.warning("Le fichier %s ne porte pas la reco %s (source %s) : sauté par le "
+                            "rattrapage du registre des graphies.", chemin.name, brouillon.stem, source_id)
+                continue
+            guid = reco.get("episodeGuid")
             if isinstance(guid, str) and guid:
                 par_guid.setdefault(guid, []).append(reco)
         if not par_guid:
