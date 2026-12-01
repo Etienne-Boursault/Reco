@@ -59,7 +59,7 @@ describe('/mentions-legales', () => {
       appareil: 'téléphone, tablette ou ordinateur',
       systeme: 'système d’exploitation',
       tranche: 'tranche de temps',
-      interagi: 'touché, défilé ou tapé',
+      interagi: 'cliqué, touché, utilisé la molette ou tapé',
       provenance: 'domaine du site',
       langue: 'langue du navigateur',
       pays: 'le pays',
@@ -113,6 +113,14 @@ describe('/mentions-legales', () => {
 
       expect(texte).toContain('jamais la durée exacte');
       expect(texte).toContain('ni signal de fin');
+    });
+
+    it('dit que le clic compte, que le défilement seul ne compte pas, et que la plupart des iPad comptent comme Mac', async () => {
+      const texte = visibleText(await rendre());
+
+      expect(texte).toContain('Un défilement que le navigateur fait seul');
+      expect(texte).toContain('la plupart des iPad se présentent comme des Mac');
+      expect(texte).toContain('Dernière mise à jour : 2 décembre 2026');
     });
 
     it('porte la base légale, le droit d’opposition et les crédits de la table des hébergeurs', async () => {

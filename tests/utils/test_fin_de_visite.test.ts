@@ -78,7 +78,7 @@ describe('cablerFinDeVisite : envoi', () => {
     expect(m.fetch).not.toHaveBeenCalled();
   });
 
-  it.each(['scroll', 'touchstart', 'keydown'])('%s : interagi vaut vrai', (type) => {
+  it.each(['wheel', 'pointerdown', 'touchstart', 'keydown'])('%s : interagi vaut vrai', (type) => {
     const m = monde();
     cablerFinDeVisite(m.deps);
     m.window.dispatchEvent(new Event(type));
@@ -87,11 +87,21 @@ describe('cablerFinDeVisite : envoi', () => {
     expect(corps(m)).toMatchObject({ tranche: 'moins-10s', interagi: true });
   });
 
-  it('écoute le défilement, le toucher et la touche en mode passif', () => {
+  it('un défilement sans geste (position rendue, ancre, lien d’évitement) ne compte pas comme interaction', () => {
+    const m = monde();
+    cablerFinDeVisite(m.deps);
+    m.window.dispatchEvent(new Event('scroll'));
+    m.horloge.avancer(3_000);
+    cacher(m);
+    expect(corps(m)).toMatchObject({ interagi: false });
+  });
+
+  it('écoute la molette, le clic, le toucher et la touche en mode passif', () => {
     const m = monde();
     const ajout = vi.spyOn(m.window, 'addEventListener');
     cablerFinDeVisite(m.deps);
-    for (const type of ['scroll', 'touchstart', 'keydown']) {
+    expect(ajout).not.toHaveBeenCalledWith('scroll', expect.anything(), expect.anything());
+    for (const type of ['wheel', 'pointerdown', 'touchstart', 'keydown']) {
       expect(ajout).toHaveBeenCalledWith(type, expect.any(Function), expect.objectContaining({ passive: true }));
     }
   });

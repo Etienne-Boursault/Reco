@@ -14,8 +14,10 @@
  * - `tranche` : le temps de page VISIBLE depuis le signal « page vue », rangé
  *   en quatre tranches (`moins-10s`, `10s-1min`, `1-5min`, `plus-5min`). Jamais
  *   la durée exacte : elle ne quitte pas le navigateur.
- * - `interagi` : oui/non, vrai au premier défilement, toucher ou touche du
- *   clavier (écouteurs passifs : ils ne retardent rien). Aucune coordonnée.
+ * - `interagi` : oui/non, vrai au premier geste : molette, clic ou toucher,
+ *   touche du clavier (écouteurs passifs : ils ne retardent rien). Le
+ *   défilement seul (`scroll`) ne compte pas : le navigateur en fait sans geste.
+ *   Aucune coordonnée.
  *
  * Un seul envoi par document, au PREMIER passage en arrière-plan : revenir sur
  * l'onglet ne relance rien (il faudrait un identifiant pour recoudre deux
@@ -86,7 +88,9 @@ export function cablerFinDeVisite(deps: Dependances): boolean {
   const ecouteur = () => {
     interagi = true;
   };
-  for (const type of ['scroll', 'touchstart', 'keydown']) {
+  // Pas `scroll` : il capte des défilements sans geste (position rendue après un
+  // rechargement ou un retour, `#ancre`, `scrollIntoView` du lien d'évitement).
+  for (const type of ['wheel', 'pointerdown', 'touchstart', 'keydown']) {
     window.addEventListener(type, ecouteur, { passive: true, once: true, capture: true });
   }
 

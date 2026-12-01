@@ -170,14 +170,16 @@ export function estRobot(userAgent) {
  * empreinte. Avant cette date la ligne portait `mobile` : l'agrégat les compte
  * à part (« mobile (avant) »), jamais comme téléphone.
  *
- * shortcut : un iPad en « site pour ordinateur » se présente comme un Mac et
- * compte comme `ordinateur` (système `mac`) ; l'agent ne permet pas de le
- * distinguer, à revoir seulement si l'éditeur le demande.
+ * shortcut : par défaut, la plupart des iPad comptent comme Mac (Safari demande
+ * la version ordinateur depuis iPadOS 13) : appareil `ordinateur`, système
+ * `mac`. La catégorie tablette est surtout faite de tablettes Android. L'agent
+ * ne permet pas de les distinguer, à revoir seulement si l'éditeur le demande.
  */
 export function appareil(userAgent) {
   if (!userAgent) return 'inconnu';
   const ua = userAgent.toLowerCase();
-  if (ua.includes('ipad') || ua.includes('tablet')) return 'tablette';
+  // « Tablet PC 2.0 » : marqueur de vieux Windows (ordinateur), pas une tablette.
+  if (ua.includes('ipad') || (ua.includes('tablet') && !ua.includes('tablet pc'))) return 'tablette';
   if (ua.includes('iphone') || ua.includes('ipod')) return 'telephone';
   // Android : « Mobile » dans l'agent pour un téléphone, absent pour une tablette.
   if (ua.includes('android')) return ua.includes('mobile') ? 'telephone' : 'tablette';
@@ -196,7 +198,7 @@ export function systeme(userAgent) {
   if (ua.includes('android')) return 'android';
   if (ua.includes('windows')) return 'windows';
   if (ua.includes('macintosh') || ua.includes('mac os x')) return 'mac';
-  if (ua.includes('cros')) return 'autre';
+  if (/\bcros\b/.test(ua)) return 'autre'; // pas « micROSoft »
   if (ua.includes('linux') || ua.includes('x11')) return 'linux';
   return 'autre';
 }

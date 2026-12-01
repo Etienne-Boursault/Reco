@@ -38,7 +38,7 @@ import { MOIS_COORDONNEES, MOIS_MESURES } from '../server/retention.mjs';
 import { CLE, MOIS_DE_VIE } from '../utils/mesureNavigateur';
 
 const contact = siteConfig.contactEmail;
-const MISE_A_JOUR = '27 novembre 2026';
+const MISE_A_JOUR = '2 décembre 2026';
 ---
 
 <Layout title={t('legal.title')} description={t('legal.subtitle')}>
@@ -99,8 +99,9 @@ const MISE_A_JOUR = '27 novembre 2026';
         hébergeur (centre de données ou VPN) ? La ligne porte aussi une
         empreinte, valable une seule journée. L’appareil et le système sont
         déduits sur le serveur de l’agent utilisateur de votre navigateur,
-        qui n’est pas écrit : seule la catégorie l’est. Un iPad réglé sur
-        « site pour ordinateur » se présente comme un Mac et compte comme tel.
+        qui n’est pas écrit : seule la catégorie l’est. Par défaut, la plupart des
+        iPad se présentent comme des Mac et comptent comme tels : la catégorie
+        tablette est surtout faite de tablettes Android.
       </p>
       <p>
         Cette empreinte est calculée à partir de votre adresse IP, d’un secret
@@ -136,8 +137,9 @@ const MISE_A_JOUR = '27 novembre 2026';
         seule fois par page affichée. Il porte l’adresse de la page et deux
         informations : la tranche de temps pendant laquelle la page est restée
         visible (moins de 10 secondes, de 10 secondes à 1 minute, de 1 à 5
-        minutes, plus de 5 minutes) et un oui/non : avez-vous touché, défilé ou
-        tapé sur la page ? Le serveur en fait une ligne : l’heure arrondie,
+        minutes, plus de 5 minutes) et un oui/non : avez-vous cliqué, touché, utilisé
+        la molette ou tapé sur la page ? Un défilement que le navigateur fait
+        seul (retour sur une page, lien vers une ancre) ne compte pas. Le serveur en fait une ligne : l’heure arrondie,
         l’adresse de la page, la tranche, le oui/non et l’empreinte du jour,
         la même que pour la page vue. Cette empreinte ne dure toujours qu’une
         journée et il n’y a aucun identifiant nouveau.

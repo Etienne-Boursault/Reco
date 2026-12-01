@@ -22,6 +22,11 @@ const UA = {
   mac: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
   linux: 'Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:125.0) Gecko/20100101 Firefox/125.0',
   chromeos: 'Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+  // « micROSoft » contient « cros » : ce n'est pas un Chromebook.
+  linuxMicrosoft: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36 Microsoft-Teams/1.7',
+  // Vieux Windows : « Tablet PC 2.0 » est un ordinateur, pas une tablette.
+  windowsTabletPc: 'Mozilla/4.0 (compatible; MSIE 8.0; Windows NT 6.1; Trident/4.0; Tablet PC 2.0)',
+  firefoxAndroidTablette: 'Mozilla/5.0 (Android 13; Tablet; rv:125.0) Gecko/125.0 Firefox/125.0',
 };
 
 describe('appareil', () => {
@@ -33,9 +38,12 @@ describe('appareil', () => {
     ['windows', 'ordinateur'],
     ['mac', 'ordinateur'],
     ['linux', 'ordinateur'],
-    // shortcut : un iPad en « site pour ordinateur » est vu comme un Mac ; l'agent
-    // ne permet pas de le distinguer, on l'assume (BORD B, 2026-12-01).
+    // shortcut : la plupart des iPad (Safari demande la version ordinateur par
+    // défaut depuis iPadOS 13) sont vus comme des Mac ; l'agent ne permet pas de
+    // les distinguer, on l'assume (2026-12-01).
     ['ipadBureau', 'ordinateur'],
+    ['windowsTabletPc', 'ordinateur'],
+    ['firefoxAndroidTablette', 'tablette'],
   ] as const)('%s -> %s', (nom, attendu) => {
     expect(appareil(UA[nom])).toBe(attendu);
   });
@@ -58,6 +66,7 @@ describe('systeme', () => {
     ['ipadBureau', 'mac'],
     ['linux', 'linux'],
     ['chromeos', 'autre'],
+    ['linuxMicrosoft', 'linux'],
   ] as const)('%s -> %s', (nom, attendu) => {
     expect(systeme(UA[nom])).toBe(attendu);
   });

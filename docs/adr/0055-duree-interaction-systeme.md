@@ -22,8 +22,9 @@ d'après la lecture réelle, sans suivre personne.
   (`visibilitychange` vers `hidden`, ou `pagehide`), le navigateur envoie un
   signal de fin `{ nature: 'fin', chemin, tranche, interagi }`. La `tranche`
   range le temps de page visible en quatre classes (`moins-10s`, `10s-1min`,
-  `1-5min`, `plus-5min`) ; `interagi` est vrai au premier défilement, toucher
-  ou touche du clavier. La durée exacte ne quitte jamais le navigateur. Les
+  `1-5min`, `plus-5min`) ; `interagi` est vrai au premier geste (molette,
+  clic, toucher ou touche du clavier) ; le défilement seul ne compte pas, car le
+  navigateur en fait sans geste (position rendue, ancre, lien d'évitement). La durée exacte ne quitte jamais le navigateur. Les
   gardes sont celles de la « page vue » (refus, GPC, DNT, `webdriver`, pages non
   mesurables). Le serveur écrit une ligne `fin` avec l'empreinte du jour, sans
   identifiant nouveau, et la supprime au bout des mêmes 13 mois.
@@ -48,8 +49,10 @@ d'après la lecture réelle, sans suivre personne.
 
 ## Limites
 
-- Un iPad réglé sur « site pour ordinateur » se présente comme un Mac : il est
-  compté comme ordinateur (choix assumé, noté dans `derive.mjs`).
+- Par défaut, la plupart des iPad comptent comme Mac (Safari demande la version
+  ordinateur depuis iPadOS 13) : ils sont comptés comme ordinateur, et la
+  catégorie tablette est surtout faite de tablettes Android (choix assumé, noté
+  dans `derive.mjs`).
 - Les lignes écrites avant le changement gardent `appareil: mobile` : elles sont
   comptées à part sous « mobile (avant) », jamais comme téléphone, et leur
   système est « inconnu ».
