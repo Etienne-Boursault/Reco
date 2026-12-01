@@ -2,8 +2,7 @@
 
 Décision « R4 B », 27/11/2026 : l'éditeur note sur la reco la date de sortie annoncée
 d'une œuvre pas encore publiée (`releaseDate`, `AAAA-MM-JJ`), et la chaîne relance la
-recherche de liens chaque jour, du jour de la sortie à J+30. Plan :
-`_shared/docs/reco-v1/plans/pr-sorties-annoncees.md`, § 2.
+recherche de liens chaque jour, du jour de la sortie à J+30 (décision « R4 B » du 27/11/2026).
 
 C'est LE validateur Python de ce champ (le schéma Zod de `src/content.config.ts` est
 son pendant côté site). Pur : aucune horloge, aucun réseau, aucun disque. « Aujourd'hui »

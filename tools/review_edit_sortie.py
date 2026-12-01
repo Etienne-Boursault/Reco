@@ -1,7 +1,6 @@
 """review_edit_sortie.py — saisie de la date de sortie annoncée dans « Corriger ».
 
-Décision « R4 B », 27/11/2026 (plan `_shared/docs/reco-v1/plans/pr-sorties-annoncees.md`,
-§ 2 et remarques 3, 4 et 11 de la relecture) : l'éditeur seul note `releaseDate` sur une
+Décision « R4 B », 27/11/2026 : l'éditeur seul note `releaseDate` sur une
 reco, avant sa publication. La validation est celle de `date_sortie` ; ce module n'y
 ajoute que les deux gardes propres à la saisie :
 - le fichier ne doit pas être suivi par git : après la publication, le clone de la chaîne

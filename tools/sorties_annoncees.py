@@ -2,10 +2,9 @@
 sorties_annoncees.py — relancer chaque jour la recherche de liens d'un album ou d'un livre
 dont la sortie était annoncée.
 
-R4 B, 27/11/2026 (PR « sorties annoncées » ; plan `_shared/docs/reco-v1/plans/pr-sorties-annoncees.md`,
-§ 3). L'éditeur note `releaseDate` sur une reco dont l'œuvre n'est pas encore sortie. Du jour
-de la sortie à J+30, cette étape relance les passes de liens, et propose ce qu'elle trouve par
-une PR de contenu : l'éditeur décide en fusionnant.
+R4 B, 27/11/2026 (PR « sorties annoncées »).
+L'éditeur note `releaseDate` sur une reco dont l'œuvre n'est pas encore sortie. Du jour de la sortie à J+30,
+cette étape relance les passes de liens, et propose ce qu'elle trouve par une PR de contenu : l'éditeur décide en fusionnant.
 
 Ce que cette étape ne fait JAMAIS : écrire dans le clone vivant, y commiter, le remettre en
 ordre. Elle lit les recos sur `origin/main` (`git show`), cherche sur une copie, et commite dans
