@@ -8,13 +8,15 @@
 # changer l'étiquette dans compose.yml).
 #
 # Différences avec le Dockerfile racine (le kit self-hostable) : pas de build
-# Astro, inutile ici, et trois outils que la chaîne exige :
+# Astro, inutile ici, et quatre outils que la chaîne exige :
 #   - ffmpeg          transcribe.py convertit l'audio YouTube en mp3 ;
 #   - deno            yt-dlp en a besoin pour YouTube, sinon des formats manquent
 #                     (avertissement constaté sur venus le 2026-09-17). Depuis
 #                     yt-dlp 2026.10, il faut AUSSI son solveur yt-dlp-ejs, que
 #                     `yt-dlp[default]` installe (tools/requirements.txt) ;
-#   - git, openssh    la publication pousse sur main.
+#   - git, openssh    la publication pousse sur main ;
+#   - tesseract       la lecture des bandeaux affichés à l'écran (tools/lire_bandeaux.py,
+#                     décision « BV1 B » du 2026-12-01), en français et en anglais.
 
 FROM python:3.14-slim
 
@@ -30,6 +32,9 @@ RUN apt-get update \
         ffmpeg \
         git \
         openssh-client \
+        tesseract-ocr \
+        tesseract-ocr-eng \
+        tesseract-ocr-fra \
         unzip \
  && rm -rf /var/lib/apt/lists/*
 

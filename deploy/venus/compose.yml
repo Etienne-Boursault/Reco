@@ -20,7 +20,11 @@ x-atelier: &atelier
   # fait monter fastembed en 0.9.1. L'image `2026-10-02-av18` reste le repli :
   # pour y revenir, remettre son étiquette puis `up -d` SANS `build` (un build
   # l'écraserait avec les dépendances du jour, voir README.md).
-  image: reco-atelier:2026-11-14-pillow13
+  #
+  # 2026-12-01 : reconstruite pour Tesseract (français et anglais), qui lit les
+  # bandeaux de l'écran (« BV1 B », README.md). L'image `2026-11-14-pillow13`
+  # est le repli.
+  image: reco-atelier:2026-12-01-bandeaux
   build:
     context: /home/etienne/docker/reco/depot
     dockerfile: deploy/venus/Dockerfile
