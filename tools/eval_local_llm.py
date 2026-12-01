@@ -30,9 +30,8 @@ from common import (
     transcript_path_for,
     write_json_if_changed,
 )
+from consigne_extraction import consigne
 from extract_recos import (
-    SYSTEM_PROMPT,
-    USER_TEMPLATE,
     VALID_TYPES,
     _chunk_transcript,
     _dedupe,
@@ -118,14 +117,10 @@ def _extract_chunk(
     timeout: int,
     max_tokens: int,
 ) -> list[dict[str, Any]]:
-    prompt = "/no_think\n" + USER_TEMPLATE.format(
-        podcast_title=podcast_title,
-        hosts=hosts,
-        types=", ".join(sorted(VALID_TYPES)),
-        chunk=chunk,
-    )
+    systeme, utilisateur = consigne(podcast_title, hosts, chunk, VALID_TYPES)
+    prompt = "/no_think\n" + utilisateur
     system = (
-        SYSTEM_PROMPT
+        systeme
         + "\nTu reponds sans raisonnement visible. Si le modele supporte Qwen3, "
         + "utilise le mode /no_think. La sortie doit rester un objet JSON valide."
     )

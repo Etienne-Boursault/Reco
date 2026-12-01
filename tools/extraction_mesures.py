@@ -24,12 +24,12 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
+import consigne_extraction
 import telemetry
 from common import read_json
 from telemetry import llm
 from transcription_mesures import ms_depuis, saison
 
-PROMPT_VERSION = "recos-extraction-v1"
 RECIPE_VERSION = "cultural-recommendations-v1"
 
 
@@ -42,19 +42,18 @@ def configuration(provider: str, model: str, transport: str) -> dict[str, Any]:
         "max_tokens": er.MAX_TOKENS_RAISONNEMENT if effort else er.MAX_TOKENS,
         "effort": effort, "temperature": None,  # défaut du fournisseur, non fixé
         "chunk_chars": er.CHUNK_CHARS, "chunk_overlap_chars": er.CHUNK_OVERLAP_CHARS,
-        "prompt_version": PROMPT_VERSION, "prompt_sha256": empreinte_prompt(),
+        "prompt_version": consigne_extraction.version(), "prompt_sha256": empreinte_prompt(),
         "recipe_version": RECIPE_VERSION,
     }
 
 
 def empreinte_prompt() -> str:
-    import extract_recos as er
-    return llm.prompt_sha256(er.SYSTEM_PROMPT, er.USER_TEMPLATE)
+    return llm.prompt_sha256(consigne_extraction.SYSTEM_PROMPT, consigne_extraction.USER_TEMPLATE)
 
 
 def champs_etape(provider: str, model: str, transport: str) -> dict[str, Any]:
     return {"config": configuration(provider, model, transport), "provider": provider,
-            "model": model, "prompt_version": PROMPT_VERSION,
+            "model": model, "prompt_version": consigne_extraction.version(),
             "prompt_sha256": empreinte_prompt(), "recipe_version": RECIPE_VERSION}
 
 
