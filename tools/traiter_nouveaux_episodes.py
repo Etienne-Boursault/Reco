@@ -33,6 +33,9 @@ Usage :
     python traiter_nouveaux_episodes.py --source un-bon-moment extraire
     python traiter_nouveaux_episodes.py --source un-bon-moment a-finaliser
     python traiter_nouveaux_episodes.py --source un-bon-moment finaliser
+
+Bandeaux de l'écran (1/12/2026, « BV1 B », tranche B3a) : `a-lire-bandeaux` et `lire-bandeaux` entre `transcrire` et
+`a-extraire` ; `a_extraire` attend les bandeaux 30 min au plus (`bandeaux_v1`). Sans `RECO_BANDEAUX=1`, rien ne change.
 """
 
 from __future__ import annotations
@@ -47,14 +50,15 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
+import bandeaux_v1
 import common
 import graphies
 import liens_avant_relecture as _liens_avant
 import modeles_llm
 import telemetry
 from caler_citations import resume as _resume_calage
+from combler_trous import signaler_trous as _signaler_trous
 from common import (
-    format_timestamp,
     list_episode_files,
     load_source,
     log,
@@ -189,28 +193,6 @@ def _remove_audio(source_id: str, guid: str) -> None:
             path.unlink()
 
 
-def _signaler_trous(episode: dict[str, Any], bilan: Any, notify: Notify) -> None:
-    """Dit à l'éditeur où la machine a renoncé à retrouver un passage.
-
-    Le comblement rattrape la plupart des trous, mais pas tous, et un trou non
-    rattrapé est invisible : le transcript enchaîne deux phrases sans marquer
-    qu'il manque quelque chose. C'est ainsi qu'une reco de Kyan a disparu de
-    S6-E03 (01:11:58) et qu'elle n'a été retrouvée que parce que l'éditeur
-    connaissait l'émission. Ces horodatages lui disent où tendre l'oreille.
-
-    Silencieux quand tout est comblé : un message qui arrive à chaque épisode
-    sans rien à dire finit par ne plus être lu.
-    """
-    if not getattr(bilan, "non_combles", None):
-        return
-    fenetres = ", ".join(f"{format_timestamp(debut)} (+{silence:.0f} s)"
-                         for debut, silence in bilan.non_combles)
-    notify(f"🕳️ {_title(episode)} : {len(bilan.non_combles)} passage(s) muet(s) que la "
-           f"réécoute n'a pas su retrouver — {fenetres}. "
-           f"La plupart sont de vrais silences ; à vérifier si l'un d'eux tombe dans "
-           f"les recommandations.")
-
-
 def transcrire(source_id: str, notify: Notify, state: dict[str, Any],
                transcriber: Callable[..., Any] | None = None,
                model: str = WHISPER_MODEL) -> int:
@@ -224,7 +206,7 @@ def transcrire(source_id: str, notify: Notify, state: dict[str, Any],
         try:
             transcriber(source_id, path, model, "fr", False,
                         amorce=amorce_pour(source, episode),
-                        signaler=lambda bilan, ep=episode: _signaler_trous(ep, bilan, notify))
+                        signaler=lambda bilan, ep=episode: _signaler_trous(_title(ep), bilan, notify))
         except Exception as exc:  # noqa: BLE001 — l'épisode suivant doit passer quand même.
             _report_once(state, key,
                          f"⚠️ Transcription impossible pour « {_title(episode)} » : {exc}",
@@ -235,13 +217,17 @@ def transcrire(source_id: str, notify: Notify, state: dict[str, Any],
     return 0
 
 
+def _transcrits(source_id: str) -> list[tuple[Path, dict[str, Any]]]:
+    """Les épisodes `yt-…` transcrits (état et fichier) : le point de départ de `lire-bandeaux` et de `a_extraire`."""
+    return [(path, episode) for path, episode in _youtube_episodes(source_id)
+            if episode.get("transcriptStatus") in {"auto", "validated"}
+            and transcript_path_for(source_id, episode["guid"]).exists()]
+
+
 def a_extraire(source_id: str, state: dict[str, Any]) -> list[tuple[Path, dict[str, Any]]]:
-    return [
-        (path, episode) for path, episode in _youtube_episodes(source_id)
-        if episode.get("transcriptStatus") in {"auto", "validated"}
-        and episode["guid"] not in state["extracted"]
-        and transcript_path_for(source_id, episode["guid"]).exists()
-    ]
+    """Transcrits, pas encore extraits, et qui n'attendent plus leurs bandeaux (`bandeaux_v1.attend`, interrupteur mis seulement)."""
+    return [(path, episode) for path, episode in _transcrits(source_id)
+            if episode["guid"] not in state["extracted"] and not bandeaux_v1.attend(source_id, episode["guid"])]
 
 
 def _pipeline_lock() -> contextlib.AbstractContextManager[None]:
@@ -557,11 +543,12 @@ def build_notify(channel: str) -> Notify:
 
 
 # ===== CLI ===================================================================
-STEPS = ("detecter", "transcrire", "a-extraire", "extraire", "a-chercher-liens",
+STEPS = ("detecter", "transcrire", "a-lire-bandeaux", "lire-bandeaux", "a-extraire", "extraire", "a-chercher-liens",
          "chercher-liens", "a-finaliser", "finaliser", "a-publier", "publier",
          "a-commenter", "commenter", "veiller-modeles")
 #: Étapes qui ne font que répondre « il y a du travail » (code 0) ou non (code 1).
-SONDES = {"a-extraire": ("à extraire", a_extraire),
+SONDES = {"a-lire-bandeaux": ("à lire (bandeaux)", lambda s, st: bandeaux_v1.a_lire(s, _transcrits(s), st)),
+          "a-extraire": ("à extraire", a_extraire),
           "a-chercher-liens": ("aux liens à chercher", lambda s, st: _liens_avant.a_chercher(s, st)),
           "a-finaliser": ("à finaliser", a_finaliser),
           "a-publier": ("à publier", a_publier),
@@ -592,11 +579,19 @@ def main(argv: list[str] | None = None) -> int:
                         default=os.environ.get("RECO_REVIEW_URL", DEFAULT_REVIEW_URL),
                         help="Adresse de la page de validation, pour les liens.")
     parser.add_argument("--modele-transcription", default=WHISPER_MODEL)
+    parser.add_argument("--une", action="store_true", help="lire-bandeaux : un seul épisode par appel.")
+    parser.add_argument("--guid", help="lire-bandeaux : cet épisode seul, même déjà extrait ou interrupteur coupé (effacer son fichier avant).")
     args = parser.parse_args(argv)
 
     if args.etape in SONDES:
         libelle, sonde = SONDES[args.etape]
-        pending = sonde(args.source, load_state(args.source))
+        try:
+            pending = sonde(args.source, load_state(args.source))
+        except Exception as exc:
+            if args.etape != "a-lire-bandeaux":
+                raise
+            log.error("Sonde %s en panne pour %s : %s: %s", args.etape, args.source, type(exc).__name__, exc)
+            return 2
         log.info("%d épisode(s) %s.", len(pending), libelle)
         return 0 if pending else 1
 
@@ -634,6 +629,8 @@ def _executer_etape(args: argparse.Namespace, notify: Notify) -> int:
     with _state(args.source) as state:
         if args.etape == "transcrire":
             return transcrire(args.source, notify, state, model=args.modele_transcription)
+        if args.etape == "lire-bandeaux":
+            return bandeaux_v1.lire(args.source, state, _transcrits(args.source), une=args.une, guid=args.guid)
         if args.etape == "chercher-liens":
             return _liens_avant.chercher(args.source, notify, state)
         if args.etape == "finaliser":
