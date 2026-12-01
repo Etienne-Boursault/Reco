@@ -158,3 +158,13 @@ def test_le_code_de_sortie_dit_les_lectures_ratees(clone):
         "{pas du json", encoding="utf-8")
     _poser(clone, _reco(creator="Pierre Hillairet"))
     assert graphies.main() == 1
+
+def test_un_champ_de_plus_pour_un_episode_deja_note_est_ecrit(clone):
+    """`enregistrer` réécrit le registre quand seul un champ s'ajoute (revue de la PR #260)."""
+    graphies.garder_brouillon(SOURCE, _reco(status="draft", creator="Pierre Hilleret",
+                                            quote="Hilleret parle."))
+    graphies.enregistrer(SOURCE, GUID, [_reco(creator="Pierre Hillairet",
+                                              quote="Hilleret parle.")])
+    assert graphies.enregistrer(SOURCE, GUID, [_reco(creator="Pierre Hillairet",
+                                                     quote="Hillairet parle.")]) == 0
+    assert graphies.charger()[0]["champs"] == ["creator", "quote"]
