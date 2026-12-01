@@ -10,6 +10,8 @@ Rend, sans rien écrire :
     du clone jusqu'à la fusion de la PR, on n'a alors que son guid) ;
   - ses étapes, chacune avec son état, son heure et la source qui le dit ;
   - les dernières erreurs signalées par la chaîne ;
+  - pour un épisode transcrit qui attend ses bandeaux de l'écran, la cause (« BV1 B », 1/12/2026 ;
+    la règle est celle de `bandeaux_v1.attente`, rien n'est écrit) ;
   - les derniers passages de `deploy/venus/tick.sh`, lus dans `passages.jsonl`, et le
     début du passage qui tourne, lu dans `en-cours` (tour 1, F8 repris, 28/11/2026 :
     `tick.sh` ne note un passage qu'à sa fin).
@@ -33,6 +35,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
+import bandeaux_v1
 import common
 from bord_reseaux import branche_de
 from bord_reseaux import dossier as bord_dir
@@ -213,13 +216,17 @@ def etat_chaine(source_id: str, *, db_path: Path | None = None, nb_passages: int
     if db_path is None:
         from telemetry.recorder import default_db_path
         db_path = default_db_path()
-    episode, liste = None, []
+    episode, liste, attente = None, [], None
     if choix is not None:
         guid, fiche = choix
         episode = {"guid": guid, "titre": (fiche or {}).get("title"),
                    "date": (fiche or {}).get("date")}
         liste = etapes(guid, fiche, etat, heures_etapes(db_path, source_id, guid),
                        fusions.get(branche_de(guid)))
+        # « BV1 B » : transcrit et pas extrait (selon `etapes`, qui juge aussi l'état absent) : la cause de son attente.
+        etats = {e["cle"]: e["etat"] for e in liste}
+        if (etats["transcrit"], etats["extrait"]) == ("fait", "a_venir"):
+            attente = bandeaux_v1.attente(source_id, guid)
     signalees = (etat or {}).get("lastErrors")
     # Toutes : l'état est écrit trié par clé, un plafond garderait les premières
     # par ordre alphabétique et cacherait la dernière (tour 1, M1).
@@ -228,6 +235,6 @@ def etat_chaine(source_id: str, *, db_path: Path | None = None, nb_passages: int
     # Revue globale, D9 : sans le compte des fiches illisibles, un épisode plus ancien passerait
     # pour « l'épisode de la semaine ».
     return {"episode": episode, "etapes": liste, "erreurs": erreurs, "etat_lu": etat is not None,
-            "fiches_illisibles": illisibles,
+            "fiches_illisibles": illisibles, "attente_bandeaux": attente,
             "passages": lire_passages(bord_dir() / "passages.jsonl", nb_passages),
             "en_cours": lire_en_cours(bord_dir() / "en-cours")}

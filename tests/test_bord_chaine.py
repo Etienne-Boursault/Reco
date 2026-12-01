@@ -4,7 +4,9 @@ relecture du plan R7 : « Détecté » sans heure, « Publié » par `published`
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -333,3 +335,91 @@ def test_la_base_se_choisit_a_l_appel(corpus):
     ailleurs = corpus / "vide.sqlite"
     etapes = _par_cle(bord_chaine.etat_chaine(SOURCE, db_path=ailleurs))
     assert etapes["transcrit"]["heure"] is None
+
+
+# ---- Les bandeaux de l'écran (« BV1 B », 1/12/2026, tranche B3b) -----------------------------
+# Un épisode transcrit qui attend ses bandeaux le dit, avec la cause. La règle est celle de
+# `bandeaux_v1` (interrupteur, fichier absent, à reprendre ou abîmé, 30 min au plus) ; le bloc
+# ne l'écrit pas une seconde fois et n'écrit rien (aucun fichier, aucun journal).
+
+T0 = datetime(2026, 12, 1, 12, 0, tzinfo=UTC)
+MIS = {"RECO_BANDEAUX": "1"}
+
+
+@pytest.fixture
+def bandeaux(corpus, monkeypatch):
+    """Un épisode transcrit à `T0`, pas extrait, jugé 5 min plus tard ; interrupteur mis."""
+    import bandeaux_v1
+    import common
+    monkeypatch.setattr(common, "TRANSCRIPTS_DIR", corpus / "transcripts")
+    monkeypatch.setenv("RECO_BANDEAUX", "1")
+    monkeypatch.setattr(bandeaux_v1, "_maintenant", lambda: T0 + timedelta(minutes=5))
+    _episode(corpus, "yt-a", "2026-11-29")
+    _etat(corpus)
+    transcription = common.transcript_path_for(SOURCE, "yt-a")
+    transcription.parent.mkdir(parents=True)
+    transcription.write_text("texte", encoding="utf-8")
+    os.utime(transcription, (T0.timestamp(), T0.timestamp()))
+    return corpus
+
+
+def _fichier(contenu):
+    import common
+    chemin = common.bandeaux_path_for(SOURCE, "yt-a")
+    chemin.parent.mkdir(parents=True, exist_ok=True)
+    chemin.write_text(contenu if isinstance(contenu, str) else json.dumps(contenu), encoding="utf-8")
+
+
+@pytest.mark.parametrize(("fichier", "cause"), [
+    (None, "fichier absent"),
+    ({"v": 1, "etat": "a-reprendre", "essais": 2, "raison": "429"}, "à reprendre après 2 essais"),
+    ("{pas du json", "illisible ("),
+    ({"v": 1, "etat": "lu"}, "hors forme"),
+], ids=["absent", "a-reprendre", "json-abime", "hors-forme"])
+def test_un_episode_transcrit_dit_pourquoi_il_attend_ses_bandeaux(bandeaux, fichier, cause):
+    if fichier is not None:
+        _fichier(fichier)
+    # `startswith` : un JSON abîmé garde, après « illisible (», le texte d'erreur de Python
+    assert bord_chaine.etat_chaine(SOURCE)["attente_bandeaux"].startswith(cause)
+
+
+@pytest.mark.parametrize("fichier", [{"v": 1, "etat": "lu", "bandeaux": []},
+                                     {"v": 1, "etat": "sans", "raison": "pas de vidéo"}], ids=["lu", "sans"])
+def test_un_fichier_lu_ou_sans_n_est_pas_une_attente(bandeaux, fichier):
+    _fichier(fichier)
+    assert bord_chaine.etat_chaine(SOURCE)["attente_bandeaux"] is None
+
+
+def test_interrupteur_coupe_rien_n_est_dit(bandeaux, monkeypatch):
+    monkeypatch.setenv("RECO_BANDEAUX", "0")
+    assert bord_chaine.etat_chaine(SOURCE)["attente_bandeaux"] is None
+
+
+def test_passe_30_minutes_l_extraction_n_attend_plus_et_le_bloc_ne_le_dit_plus(bandeaux, monkeypatch):
+    import bandeaux_v1
+    monkeypatch.setattr(bandeaux_v1, "_maintenant", lambda: T0 + timedelta(minutes=30))
+    assert bord_chaine.etat_chaine(SOURCE)["attente_bandeaux"] is None
+
+
+def test_un_episode_deja_extrait_ou_pas_transcrit_n_attend_pas(bandeaux):
+    _etat(bandeaux, extracted=["yt-a"])
+    assert bord_chaine.etat_chaine(SOURCE)["attente_bandeaux"] is None
+    _etat(bandeaux)
+    _episode(bandeaux, "yt-a", "2026-11-29", statut="pending")
+    assert bord_chaine.etat_chaine(SOURCE)["attente_bandeaux"] is None
+
+
+def test_sans_etat_de_la_chaine_on_ne_sait_pas_si_l_episode_est_extrait(bandeaux):
+    (bandeaux / "output" / "pipeline" / f"{SOURCE}.json").unlink()
+    assert bord_chaine.etat_chaine(SOURCE)["attente_bandeaux"] is None
+
+
+def test_le_bloc_n_ecrit_rien_et_ne_journalise_rien(bandeaux, caplog):
+    import common
+    _fichier("{pas du json")
+    avant = {p: p.read_bytes() for p in (bandeaux / "output").rglob("*") if p.is_file()}
+    with caplog.at_level("DEBUG"):
+        assert bord_chaine.etat_chaine(SOURCE)["attente_bandeaux"].startswith("illisible")
+    assert {p: p.read_bytes() for p in (bandeaux / "output").rglob("*") if p.is_file()} == avant
+    assert common.bandeaux_path_for(SOURCE, "yt-a").read_text(encoding="utf-8") == "{pas du json"
+    assert [r.getMessage() for r in caplog.records if "andeaux" in r.getMessage()] == []

@@ -54,16 +54,30 @@ def _cause(source_id: str, guid: str) -> str:
     return raison or (f"à reprendre après {donnees['essais']} essais" if donnees else "fichier absent")
 
 
+def _patiente(age: timedelta | None) -> bool:
+    """L'extraction attend encore : l'âge est connu et sous la borne (un âge inconnu n'attend pas)."""
+    return age is not None and age < ATTENTE_MAX
+
+
 def attend(source_id: str, guid: str, *, env: Mapping[str, str] = os.environ, maintenant: datetime | None = None) -> bool:
     """La règle de `a_extraire` (table d'états du plan) : `True` si l'épisode transcrit doit encore attendre ses bandeaux."""
     if not actif(env) or not lire_bandeaux.attend(source_id, guid):
         return False
     age = _age(source_id, guid, maintenant or _maintenant())
-    if age is not None and age < ATTENTE_MAX:
+    if _patiente(age):
         return True
     dit = f"attente des bandeaux dépassée ({_cause(source_id, guid)})" if age is not None else "âge de la transcription inconnu"
     log.warning("Bandeaux de %s : %s, extrait sans bandeaux", guid, dit)
     return False
+
+
+def attente(source_id: str, guid: str, *, env: Mapping[str, str] = os.environ, maintenant: datetime | None = None) -> str | None:
+    """La cause si l'épisode transcrit attend encore ses bandeaux (même règle que `attend`), sinon `None`.
+
+    Pour le tableau de bord, qui l'appelle à chaque affichage : rien n'est écrit ni journalisé (`attend` journalise)."""
+    if not actif(env) or lire_bandeaux._en_attente(*lire_bandeaux._etat(source_id, guid)) is None:
+        return None
+    return _cause(source_id, guid) if _patiente(_age(source_id, guid, maintenant or _maintenant())) else None
 
 
 def a_lire(source_id: str, episodes: list[tuple[Path, dict[str, Any]]], state: dict[str, Any],
