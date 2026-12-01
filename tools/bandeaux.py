@@ -3,8 +3,8 @@
 Demande d'Étienne du 30/11/2026 : « les bandeaux est un excellent détecteur des oeuvres qui complète très
 bien l'extraction audio et que moi, ensuite, peux valider comme reco ou citation ». La production affiche en
 bas de l'écran un bandeau rose : le titre d'une œuvre, puis une ligne d'accès (« DISPONIBLE SUR … », « AU
-CINÉMA … »). Plan : `_shared/docs/reco-v2/plans/pr-bandeaux.md` (tranche B1) ; mesures :
-`pr-extraction.journal.md`, sections « Bandeaux de S6-E11 lus à l'écran » et « Tri des images par la couleur ».
+CINÉMA … »). Copie de la V2 : code identique, gardé par `tests/test_copies_v2.py` (seuls les commentaires
+et les docstrings peuvent différer).
 
 Rien ici ne touche le disque, le réseau ni un sous-processus : l'appelant passe les octets et les textes
 (le téléchargement, ffmpeg et Tesseract sont dans `lire_bandeaux.py`, B2).

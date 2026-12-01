@@ -1,8 +1,8 @@
 """lire_bandeaux.py — l'étape `lire-bandeaux` : lire à l'écran les bandeaux d'un épisode (PR-BANDEAUX, tranche B2).
 
 Demande d'Étienne du 30/11/2026 : « les bandeaux est un excellent détecteur des oeuvres qui complète très bien
-l'extraction audio et que moi, ensuite, peux valider comme reco ou citation ». Plan :
-`_shared/docs/reco-v2/plans/pr-bandeaux.md` ; la partie pure (rose, regroupement, forme du fichier) est dans
+l'extraction audio et que moi, ensuite, peux valider comme reco ou citation ». Copie de la V2 (code
+identique, gardé par `tests/test_copies_v2.py`) ; la partie pure (rose, regroupement, forme du fichier) est dans
 `bandeaux.py` (B1). Ici : le téléchargement (yt-dlp), un seul passage ffmpeg, Tesseract, le fichier et la table d'états.
 
 Un épisode `yt-…` transcrit, pas encore extrait, dont le fichier `output/bandeaux/<source>/<guid>.json` manque ou est
