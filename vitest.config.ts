@@ -38,6 +38,7 @@ export default getViteConfig({
       'tests/js/**/*.test.ts',
       'tests/server/**/*.test.ts',
       'tests/audience/**/*.test.ts',
+      'tests/bord/**/*.test.ts',
       'tests/build/**/*.test.ts',
       'tests/listes/**/*.test.ts',
     ],
@@ -70,6 +71,7 @@ export default getViteConfig({
         'src/**/*.astro',
         'src/server/**/*.mjs',
         'src/lib/audience/**/*.mjs',
+        'src/lib/bord/**/*.mjs',
       ],
       // NB : v8 n'instrumente pas les `<script>` client des `.astro` — ils ne
       // comptent ni au numérateur ni au dénominateur. La logique client qui
@@ -98,6 +100,15 @@ export default getViteConfig({
         // répertoire, et les écouteurs d'erreur sans lesquels une lecture en
         // échec arrête le processus.
         'src/server/**/*.mjs': {
+          lines: 100,
+          functions: 100,
+          statements: 100,
+          branches: 100,
+        },
+        // Le tableau de bord sur le site (décision du 2026-12-01) : la lecture
+        // du corps, le contrôle de l'origine et la validation du résumé reçu
+        // sont, comme le serveur, la porte d'entrée d'une écriture privée.
+        'src/lib/bord/**/*.mjs': {
           lines: 100,
           functions: 100,
           statements: 100,
