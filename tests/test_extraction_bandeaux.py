@@ -1,4 +1,4 @@
-"""Tests de l'extraction avec des bandeaux de l'écran (PR-BANDEAUX-PARALLELE, tranche A, D1) : le modèle ne reçoit
+"""Tests de l'extraction avec des bandeaux de l'écran (décision du 1/12/2026, 14 h 38) : le modèle ne reçoit
 jamais les bandeaux. Chaque chemin réel (synchrone, lot, OpenAI) tourne avec `RECO_BANDEAUX=1` et un fichier `lu` :
 ce qu'il envoie est égal, à l'octet près, à ce qu'il envoie interrupteur coupé, et ne contient aucune ligne
 `[À L'ÉCRAN]`. Les `EMPREINTE_ENVOYE_*` de `test_consigne_extraction.py` ne prouvent que la consigne seule : elles

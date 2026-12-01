@@ -110,7 +110,7 @@ def test_request_params_garde_son_nom_et_le_banc_l_utilise_tel_quel():
 
 
 def test_une_ligne_de_bandeau_dans_l_extrait_ne_change_pas_la_consigne():
-    """PR-BANDEAUX-PARALLELE (1/12/2026) : la consigne n'a plus de paragraphe pour les bandeaux de l'écran."""
+    """Décision du 1/12/2026 (14 h 38) : la consigne n'a plus de paragraphe pour les bandeaux de l'écran."""
     chunk = "le chunk [00:00:15] [À L'ÉCRAN] Fiascorama — DISPONIBLE SUR TV"
     assert (ce.consigne("Démo", "A, B", chunk, extract_recos.VALID_TYPES)[1]
             == ce.consigne(*ARGS, extract_recos.VALID_TYPES)[1].replace("le chunk", chunk))

@@ -1,4 +1,4 @@
-"""Tests de `--guids` du banc de modèles (PR-BANDEAUX-V1, B5, réduits par PR-BANDEAUX-PARALLELE, tranche A : l'option
+"""Tests de `--guids` du banc de modèles (réduits le 1/12/2026, quand le modèle a cessé de recevoir les bandeaux : l'option
 `--bandeaux`, `lignes_jointes` et `bandeaux_sans_validee` sont retirés avec les bandeaux joints au modèle). Le client
 est un double : aucun appel réel.
 

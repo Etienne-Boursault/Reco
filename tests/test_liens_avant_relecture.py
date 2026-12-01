@@ -276,7 +276,7 @@ def test_an_unreadable_corpus_file_is_skipped(corpus):
     assert [d["id"] for d in lar._corpus_valide(SOURCE)] == ["r-0"]
 
 
-# ===== les cartes des bandeaux (PR-BANDEAUX-PARALLELE, tranche E) =============
+# ===== les cartes des bandeaux (décision du 1/12/2026, 15 h 48) =============
 def test_une_carte_de_bandeau_n_est_jamais_cherchee_et_reste_a_l_octet_pres(corpus, tmp_path):
     """Son titre lu à l'écran (« AHOUSE OF DYNAMITE ») chercherait de faux liens : Étienne les ajoute à la main, après
     avoir corrigé le titre. Un épisode qui n'a que des cartes de bandeau n'a rien à chercher."""

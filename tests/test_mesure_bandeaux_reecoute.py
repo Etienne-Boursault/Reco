@@ -1,4 +1,4 @@
-"""Tests de `mesure_bandeaux.py --reecouter` : la mesure payante de la réécoute des bandeaux (tranche F, décisions du
+"""Tests de `mesure_bandeaux.py --reecouter` : la mesure payante de la réécoute des bandeaux (décisions du
 1/12/2026 à 15 h 48 et 15 h 50). Le client du modèle est un double (`_reecoute_fakes`) : aucun appel réel. L'option ne
 doit écrire aucune carte, ni sous `--sortie`, hors son rendu : les attendus sont des lignes de texte écrites à la main.
 """

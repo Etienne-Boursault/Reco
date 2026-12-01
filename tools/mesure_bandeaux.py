@@ -16,7 +16,7 @@ Code de sortie : 0, ou 1 si un épisode n'a pas de fichier `lu` (dit sur la sort
 
     python tools/mesure_bandeaux.py --source un-bon-moment --guids yt-AAA --reecouter [--sortie DOSSIER]
 
-`--reecouter` (tranche F, décisions du 1/12/2026 à 15 h 48 et 15 h 50) fait de vrais appels : pour chaque groupe de
+`--reecouter` (décisions du 1/12/2026 à 15 h 48 et 15 h 50) fait de vrais appels : pour chaque groupe de
 bandeaux à créer, il appelle `reecoute_bandeaux.reecouter` (le client et le modèle sont ceux de la chaîne : modèle
 d'extraction, secours) et montre le bandeau, la carte que le modèle propose (titre, créateur, minutage, citation), les
 refus avec leur raison et l'état du groupe. Il n'écrit jamais de carte : `reecoute_bandeaux.creer` n'est pas appelé.
