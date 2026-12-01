@@ -13,7 +13,7 @@ Disparus avec l'accrochage à l'extraction : l'ordre « les cartes se créent ap
 
 Mutations vues rouges (F6), une à une : `rapprocher` qui reçoit une copie de l'état au lieu de l'état ; `--guid` non
 transmis à l'étape ; `a-rapprocher` retiré de `STEPS` ; la sonde qui lit les épisodes interrupteur coupé, qui rend 1 au lieu
-de 2 sur un état illisible, ou qui rend toujours 3 ; le guid laissé dans les liens cherchés ; la promo qui envoie un message ;
+de 2 sur un état illisible, ou qui rend toujours 3 ; l'état de la panne non sauvé ; la promo qui envoie un message ;
 le lien du message retiré ; le suffixe qui compte les groupes au lieu des cartes, qui tait la cause d'un échec, la dit deux
 fois, ou ne compte pas les bandeaux « refusés » ; le secours ou le modèle de la chaîne non transmis ; un épisode en panne qui
 rend 0 ; une carte d'un autre épisode, ou une carte écartée, prise en compte à tort ou ignorée. Interrupteur coupé : l'étape et
@@ -29,6 +29,7 @@ import pytest
 
 import bandeaux_v1
 import common
+import liens_avant_relecture
 import rapprochement_bandeaux as rap
 import reecoute_bandeaux
 import traiter_nouveaux_episodes as tne
@@ -64,6 +65,7 @@ def depot(tmp_path, monkeypatch):
     le fichier de bandeaux lu ; la chaîne y trouve le client, le verrou et les messages de `chaine`."""
     monkeypatch.setenv(bandeaux_v1.VARIABLE, "1")
     monkeypatch.setenv("RECO_MODELE_EXTRACTION", MODELE)
+    monkeypatch.setattr(liens_avant_relecture, "_passes_par_defaut", list)  # aucun réseau pour les liens des cartes
     for nom, sous in (("SOURCES_DIR", "sources"), ("EPISODES_DIR", "episodes"), ("RECOS_DIR", "recos"),
                       ("OUTPUT_DIR", "output"), ("TRANSCRIPTS_DIR", "output/transcripts"),
                       ("AUDIO_DIR", "output/audio")):
@@ -162,12 +164,19 @@ def test_les_cartes_retrouvees_a_l_audio_sont_creees_une_par_groupe_sans_toucher
     assert sonde() == 3
 
 
-def test_l_etat_de_la_chaine_est_sauve_les_liens_des_cartes_creees_se_cherchent_au_passage_suivant(chaine):
-    chaine.client = _deux_oeuvres()
+def test_l_etat_de_la_chaine_est_sauve_avec_la_panne_de_l_episode(chaine, monkeypatch):
+    def casse(*args, **options):
+        raise RuntimeError("fiche illisible")
 
-    rapprocher()
+    monkeypatch.setattr(reecoute_bandeaux, "reecouter_episode", casse)
 
-    assert tne.load_state(SOURCE)["liensCherches"] == []
+    assert rapprocher() == 1
+
+    etat = tne.load_state(SOURCE)
+    assert list(etat["rapprochementPannes"]) == [GUID]
+    assert etat["lastErrors"] == {
+        f"rapprochement:{GUID}": "⚠️ Rapprochement des bandeaux impossible pour « Titre yt-a » : fiche illisible"}
+    assert sonde() == 3  # l'épisode attend une heure
 
 
 def test_une_carte_ecartee_ou_de_bandeau_compte_pour_ne_pas_recreer(chaine):

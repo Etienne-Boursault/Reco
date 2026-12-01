@@ -5,7 +5,7 @@ Décision d'Étienne du 1/12/2026, « R1 A » (19 h 47) : l'audio et l'écran vo
 temporaire, le client du modèle un double (`_reecoute_fakes`), l'horloge est injectée ; les attendus sont écrits en dur.
 
 Mutations vues rouges : un bandeau fondu non écrit `couvert` ; un bandeau déjà vu laissé dans son groupe ; une carte
-créée non retenue dans la marque ; `en-cours` non écrit avant l'appel ; le guid laissé dans les liens cherchés ; la
+créée non retenue dans la marque ; `en-cours` non écrit avant l'appel ; les liens de la carte non cherchés ; la
 sonde qui compte un épisode relu ; `--guid` qui ne refuse pas un épisode relu.
 """
 from __future__ import annotations
@@ -96,20 +96,6 @@ def test_un_bandeau_sans_oeuvre_a_l_audio_est_note_vide_et_le_message_le_dit(dep
     attendu = (f"🖥️ {TITRE} : réécoute autour des bandeaux de l'écran (1 bandeau(x) de l'écran sans œuvre à "
                f"l'audio)\n{URL}/ep?guid={GUID}")
     assert messages == [attendu]
-
-
-def test_la_carte_creee_retire_l_episode_des_liens_cherches_et_pas_un_bandeau_vide(depot):
-    _bandeaux(FOLAMOUR)
-    rap.inscrire(SOURCE, GUID)
-    sans_carte, avec_carte = etat_chaine(), etat_chaine()
-
-    passer(Client([]), sans_carte)
-    marque = rap.chemin(SOURCE, GUID)
-    marque.unlink()
-    rap.inscrire(SOURCE, GUID)
-    passer(Client([_reco("Docteur Folamour", CITATION_FOLAMOUR)]), avec_carte)
-
-    assert (sans_carte["liensCherches"], avec_carte["liensCherches"]) == ([GUID], [])
 
 
 def test_un_bandeau_fondu_dans_une_carte_de_l_audio_s_ecrit_couvert_sans_appel_ni_message(depot):
@@ -258,20 +244,10 @@ def test_les_deux_bandeaux_d_un_groupe_sont_notes_et_aucun_ne_revient_apres_la_s
 
 
 # ===== les liens ===============================================================
-@pytest.mark.parametrize("rejete", [False, True])
-def test_la_carte_du_passage_suivant_recoit_ses_liens_et_un_lien_rejete_ne_revient_pas(depot, rejete):
+def test_la_carte_creee_recoit_ses_liens_de_l_etape_et_chercher_liens_n_y_repasse_pas(depot, monkeypatch):
     import liens_avant_relecture as lien
 
     url = "https://exemple.test/docteur-folamour"
-    _bandeaux(FOLAMOUR)
-    rap.inscrire(SOURCE, GUID)
-    state = etat_chaine()
-    assert lien.a_chercher(SOURCE, state) == []
-    passer(Client([_reco("Docteur Folamour", CITATION_FOLAMOUR)]), state)
-    if rejete:
-        chemin = depot / "recos" / SOURCE / "0001.json"
-        fiche = json.loads(chemin.read_text(encoding="utf-8"))
-        chemin.write_text(json.dumps({**fiche, "linksRejected": [url]}), encoding="utf-8")
 
     def fausse_passe(source_id, ids):
         for rid in ids:
@@ -279,12 +255,16 @@ def test_la_carte_du_passage_suivant_recoit_ses_liens_et_un_lien_rejete_ne_revie
             fiche = json.loads(chemin.read_text(encoding="utf-8"))
             chemin.write_text(json.dumps({**fiche, "links": [{"url": url, "label": "fiche"}]}), encoding="utf-8")
 
-    assert [e["guid"] for _, e in lien.a_chercher(SOURCE, state)] == [GUID]
-    notes: list[str] = []
-    lien.chercher(SOURCE, notes.append, state, passes=[("fausse", fausse_passe)])
+    monkeypatch.setattr(lien, "_passes_par_defaut", lambda: [("fausse", fausse_passe)])
+    _bandeaux(FOLAMOUR)
+    rap.inscrire(SOURCE, GUID)
+    state = etat_chaine()
+    assert lien.a_chercher(SOURCE, state) == []
 
-    assert [lien_["url"] for lien_ in _fiches()["0001.json"].get("links", [])] == ([] if rejete else [url])
-    assert state["liensCherches"] == [GUID] and len(notes) == 1
+    passer(Client([_reco("Docteur Folamour", CITATION_FOLAMOUR)]), state)
+
+    assert [lien_["url"] for lien_ in _fiches()["0001.json"].get("links", [])] == [url]
+    assert lien.a_chercher(SOURCE, state) == [] and state["liensCherches"] == [GUID]
 
 
 # ===== `--guid` ================================================================

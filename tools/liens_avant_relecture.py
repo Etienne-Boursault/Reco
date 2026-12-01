@@ -200,10 +200,10 @@ def fusionner(copie: dict[str, Any], instantane: dict[str, Any],
     return sortie
 
 
-def chercher_episode(source_id: str, guid: str,
-                     passes: Sequence[tuple[str, Passe]] | None = None) -> tuple[int, int]:
-    """Cherche les liens des brouillons d'un épisode : `(liens ajoutés, recos sans lien)`."""
-    lus = _brouillons(source_id, guid)
+def chercher_episode(source_id: str, guid: str, passes: Sequence[tuple[str, Passe]] | None = None,
+                     ids: set[str] | None = None) -> tuple[int, int]:
+    """Cherche les liens des brouillons d'un épisode (seulement ceux de `ids`, s'il est donné) : `(liens ajoutés, recos sans lien)`."""
+    lus = {rid: v for rid, v in _brouillons(source_id, guid).items() if ids is None or rid in ids}
     if not lus:
         return 0, 0
     instantanes = {rid: doc for rid, (_p, doc) in lus.items()}

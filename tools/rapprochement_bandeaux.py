@@ -25,8 +25,11 @@ Un essai se rouvre au bout d'une heure ; au troisième, le bandeau est abandonn�
 dans le futur compte comme échue : le compte des essais borne tout.
 
 `juger` est aussi la seule règle de la sonde `a-rapprocher` et de l'étape `rapprocher` (`executer`) : l'étape la rejoue sous
-le verrou de la chaîne, juste avant d'écrire et de payer. L'étape passe à `reecoute_bandeaux.reecouter_episode` son propre
-`choisir`, qui écrit la marque avant tout appel.
+le verrou de la chaîne, juste avant d'écrire et de payer. Ce qu'elle fait d'un épisode jugé « travail » est dans
+`rapprochement_traitement` : son propre `choisir` écrit la marque avant tout appel.
+
+Une panne d'épisode avant toute écriture de la marque (client, disque, fiche) ne compte aucun essai : l'heure en est retenue
+dans l'état de la chaîne (`PANNES`) et l'épisode attend une heure, pour que la page ne s'arrête pas à chaque passage.
 
 Ce module n'importe ni l'extraction ni la page : ils chargent ce que la page de relecture ne doit pas charger.
 """
@@ -36,7 +39,6 @@ import contextlib
 import hashlib
 import json
 import os
-import urllib.parse
 from collections import Counter
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
@@ -209,15 +211,18 @@ def dus(lus: list[dict[str, Any]], marque: Marque, maintenant: datetime) -> Dus:
 # ===== le jugement d'un épisode, commun à la sonde et à l'étape ================
 RIEN_A_RAPPROCHER = 3  # code de la sonde : ni 1 (le démon ne répond pas) ni 2 (la sonde est en panne)
 PANNE = 2
+PANNES = "rapprochementPannes"  # clé de l'état de la chaîne : guid -> heure de la dernière panne de l'épisode sans essai compté
 
 
 @dataclass
 class Jugement:
     """`statut` : `hors` (l'épisode n'est pas rapprochable), `rien` (rapprochable, rien de dû), `travail` (un appel ou
-    une écriture), `inconnu` (une panne propre à l'épisode : il ne compte pas, les autres passent)."""
+    une écriture), `inconnu` (une panne propre à l'épisode, dite par `cause` : il ne compte pas pour du travail, les autres
+    passent, mais ni la sonde ni l'étape ne le taisent)."""
     statut: str
     lus: list[dict[str, Any]] = field(default_factory=list)
     marque: Marque | None = None
+    cause: str = ""
 
 
 def juger(source_id: str, episode: dict[str, Any], state: dict[str, Any], maintenant: datetime) -> Jugement:
@@ -233,7 +238,7 @@ def juger(source_id: str, episode: dict[str, Any], state: dict[str, Any], mainte
     donnees, raison = lire_bandeaux._etat(source_id, guid)
     if raison.startswith(lire_bandeaux._INACCESSIBLE):
         log.warning("Rapprochement de %s sauté : fichier de bandeaux %s", guid, raison)
-        return Jugement("inconnu")
+        return Jugement("inconnu", cause=f"fichier de bandeaux {raison}")
     if not donnees or donnees["etat"] != "lu" or not donnees["bandeaux"] or relu(
             nouvelle_reco.cartes_episode(source_id, guid, strict=True)):
         return Jugement("hors")
@@ -241,9 +246,11 @@ def juger(source_id: str, episode: dict[str, Any], state: dict[str, Any], mainte
         marque = lire(source_id, guid)
     except (OSError, MarqueAbimee) as exc:
         log.warning("Rapprochement de %s sauté : %s", guid, exc)
-        return Jugement("inconnu")
+        return Jugement("inconnu", cause=str(exc))
     lus = donnees["bandeaux"]
     travail = marque.ecarter or dus(lus, marque, maintenant).travail()
+    if travail and not _echu((state.get(PANNES) or {}).get(guid), maintenant):
+        travail = False  # une panne il y a moins d'une heure, sans essai compté : attendre
     return Jugement("travail" if travail else "rien", lus, marque)
 
 
@@ -253,8 +260,9 @@ def _maintenant() -> datetime:
 
 def sonde(source_id: str, state: dict[str, Any], episodes: list[tuple[Path, dict[str, Any]]], *,
           env: Mapping[str, str] = os.environ, maintenant: datetime | None = None) -> int:
-    """La sonde `a-rapprocher` : 0 s'il y a un appel ou une écriture, 3 sinon (interrupteur coupé comprise, sans rien lire),
-    2 quand elle ne trouve que de l'inconnu ou qu'une fiche est illisible. Elle lit sans verrou et n'écrit rien."""
+    """La sonde `a-rapprocher` : 0 s'il y a un appel ou une écriture, sinon 2 dès qu'un épisode est inconnu (l'inconnu ne
+    compte jamais pour du travail, mais il ne se tait pas) ou qu'une fiche est illisible, sinon 3 (interrupteur coupé
+    comprise, sans rien lire). Elle lit sans verrou et n'écrit rien."""
     import bandeaux_v1
     if not bandeaux_v1.actif(env):
         return RIEN_A_RAPPROCHER
@@ -268,139 +276,7 @@ def sonde(source_id: str, state: dict[str, Any], episodes: list[tuple[Path, dict
             return PANNE
     if comptes["travail"]:
         return 0
-    return PANNE if comptes["inconnu"] and not comptes["rien"] else RIEN_A_RAPPROCHER
-
-
-# ===== ce que l'étape écrit ====================================================
-def _noter_retenue(marque: Marque, bandeau: dict[str, Any], res: Any, essais: int, maintenant: datetime) -> str:
-    """Retient le sort d'un bandeau d'un groupe ; rend l'état écrit."""
-    etat, carte, reco = res.etat, None, None
-    if res.carte:  # une carte écrite compte, même si une panne a suivi son écriture
-        etat, carte = "creee", res.carte[0]
-    elif res.etat == "echec" and res.reco:  # la création a échoué : la reco reste retenue, sans nouvel appel
-        etat = "a-creer"
-        reco = {"reco": res.reco, "minutage": res.minutage, "modele": res.modele}
-    if etat in ("echec", "a-creer") and essais >= ESSAIS_MAX:
-        etat = "abandon"
-    noter(marque, bandeau, etat, essais=essais, maintenant=maintenant, cause=res.cause, carte=carte, reco=reco)
-    return etat
-
-
-def _enregistrer(marque: Marque, lus: list[dict[str, Any]], resultats: list[Any], maintenant: datetime,
-                 *, avant: int) -> tuple[list[Any], list[str]]:
-    """Range le résultat de chaque groupe dans la marque de chacun de ses bandeaux (`avant` : l'essai que cette passe
-    ajoute, 0 quand `en-cours` l'a déjà compté). Rend les résultats dont la cause se dit, et la cause de chaque bandeau
-    abandonné : elle ne se dit qu'au premier essai et à l'abandon, sinon une panne de l'API ferait un message par heure."""
-    dits, abandons = [], []
-    for res in resultats:
-        muet = False
-        for rang in res.groupe:
-            essais = marque.entrees.get(cle(lus[rang]), {}).get("essais", 0) + avant
-            if _noter_retenue(marque, lus[rang], res, essais, maintenant) == "abandon":
-                abandons.append(res.cause)
-                muet = True
-            muet = muet or (res.etat == "echec" and essais != 1)
-        if not muet:
-            dits.append(res)
-    return dits, abandons
-
-
-def _creer_seul(source_id: str, episode: dict[str, Any], lus: list[dict[str, Any]], marque: Marque,
-                rangs: list[int], maintenant: datetime, provider: str) -> list[Any]:
-    """La création, sans appel, des cartes dont la reco est retenue depuis une panne (`a-creer`) : un groupe par titre."""
-    import reecoute_bandeaux as rb
-    par_titre: dict[str, list[int]] = {}
-    for rang in rangs:
-        entree = marque.entrees[cle(lus[rang])]
-        retenue = entree.get("reco")
-        if isinstance(retenue, dict) and isinstance(retenue.get("reco"), dict):
-            par_titre.setdefault(str(retenue["reco"].get("title")), []).append(rang)
-        else:  # une marque modifiée à la main : on redemande, les essais bornent
-            noter(marque, lus[rang], "echec", essais=entree["essais"], maintenant=maintenant,
-                  cause="reco retenue illisible")
-    resultats = []
-    for groupe in par_titre.values():
-        retenue = marque.entrees[cle(lus[groupe[0]])]["reco"]
-        resultats.append(rb.Resultat(groupe, lus[groupe[0]]["titre"], "retenue", reco=retenue["reco"],
-                                     minutage=retenue.get("minutage"), modele=retenue.get("modele")))
-    rb.creer(source_id, episode, resultats, common.transcript_path_for(source_id, episode["guid"]), provider)
-    return resultats
-
-
-def _choisir(source_id: str, guid: str, marque: Marque, maintenant: datetime, vue: dict[str, Any]):
-    """Le `choisir` de `reecouter_episode` : écrit `couvert` (fondu, rappel, ou bruit : sans appel) et `en-cours` (un essai
-    de plus) dans la marque, en une écriture, avant tout appel. Si elle échoue, il lève : aucun appel n'a lieu. Raccourci
-    accepté : tous les groupes de l'épisode passent `en-cours` ensemble, pas grappe par grappe."""
-    def essais(lus: list[dict[str, Any]], rang: int) -> int:
-        return marque.entrees.get(cle(lus[rang]), {}).get("essais", 0)
-
-    def choisir(lus: list[dict[str, Any]], classement: Any) -> list[list[int]]:
-        vue["lus"] = lus
-        a_voir = set(dus(lus, marque, maintenant).a_voir)
-        for rang in a_voir:
-            sort = classement.sorts[rang]
-            if sort.sort != "libre":
-                noter(marque, lus[rang], "couvert", essais=essais(lus, rang), maintenant=maintenant,
-                      cause=f"{sort.sort} ({sort.raison})" if sort.raison else sort.sort)
-        # un bandeau déjà vu est retiré de son groupe, et un groupe vidé n'est pas demandé
-        groupes = [g for groupe in classement.a_creer() if (g := [r for r in groupe if r in a_voir])]
-        for rang in (r for g in groupes for r in g):
-            noter(marque, lus[rang], "en-cours", essais=essais(lus, rang) + 1, maintenant=maintenant)
-        ecrire(source_id, guid, marque)
-        return groupes
-    return choisir
-
-
-def lien(review_url: str, guid: str) -> str:
-    return f"{review_url.rstrip('/')}/ep?guid={urllib.parse.quote(guid, safe='')}"
-
-
-def message(episode: dict[str, Any], resultats: list[Any], abandons: list[str], abimee: bool, review_url: str) -> str:
-    """« 🖥️ T : réécoute autour des bandeaux de l'écran », le suffixe de l'extraction (`nouvelle_reco._suffixe`), l'abandon
-    s'il y a lieu, la marque mise de côté s'il y a lieu, puis le lien."""
-    causes = sorted({c for c in abandons if c})
-    abandon = (f" (réécoute abandonnée après {ESSAIS_MAX} essais pour {len(abandons)} bandeau(x) de l'écran"
-               f"{' : ' + '; '.join(causes) if causes else ''})" if abandons else "")
-    mise_de_cote = " (marque du rapprochement illisible, mise de côté : l'épisode repart sans bandeau déjà vu)" if abimee else ""
-    return (f"🖥️ {episode.get('title') or episode['guid']} : réécoute autour des bandeaux de l'écran"
-            f"{nouvelle_reco._suffixe(resultats)}{abandon}{mise_de_cote}\n{lien(review_url, episode['guid'])}")
-
-
-# ===== l'étape =================================================================
-def _traiter(source_id: str, episode: dict[str, Any], j: Jugement, state: dict[str, Any], notify: Callable[[str], None],
-             client: Any, modele: str, secours: str | None, review_url: str, maintenant: datetime, provider: str) -> None:
-    """Un épisode jugé « travail », sous le verrou : la marque abîmée mise de côté, les abandons sans appel, les créations
-    reprises sans appel, puis la réécoute des bandeaux jamais vus. Chaque écriture de la marque précède l'appel suivant."""
-    import reecoute_bandeaux as rb
-    from liens_avant_relecture import ETAT
-    guid, lus, marque = episode["guid"], j.lus, j.marque
-    abimee = marque.ecarter
-    if abimee:
-        ecarter(source_id, guid)
-        marque = lire(source_id, guid)
-    rangs = dus(lus, marque, maintenant)
-    abandons = [marque.entrees[cle(lus[rang])].get("cause", "") for rang in rangs.a_abandonner]
-    for rang in rangs.a_abandonner:
-        entree = marque.entrees[cle(lus[rang])]
-        noter(marque, lus[rang], "abandon", essais=entree["essais"], maintenant=maintenant,
-              cause=entree.get("cause", ""), carte=entree.get("carte"))
-    resultats = _creer_seul(source_id, episode, lus, marque, rangs.a_creer, maintenant, provider) if rangs.a_creer else []
-    dits, abandons_creation = _enregistrer(marque, lus, resultats, maintenant, avant=1)
-    ecrire(source_id, guid, marque)
-    appel: list[Any] = []
-    if rangs.a_voir:
-        vue: dict[str, Any] = {}
-        appel = rb.reecouter_episode(source_id, guid, client, modele, secours, provider,
-                                     _choisir(source_id, guid, marque, maintenant, vue))
-        if appel:
-            dits_appel, abandons_appel = _enregistrer(marque, vue["lus"], appel, maintenant, avant=0)
-            ecrire(source_id, guid, marque)
-            dits, abandons = dits + dits_appel, abandons + abandons_appel
-    abandons += abandons_creation
-    if any(r.carte for r in resultats + appel):  # chercher-liens du passage suivant cherche les liens de ces cartes
-        state[ETAT] = [g for g in state.get(ETAT) or [] if g != guid]
-    if any(r.etat not in ("promo", "sans_transcription") for r in appel) or abandons or abimee:
-        notify(message(episode, dits, abandons, abimee, review_url))
+    return PANNE if comptes["inconnu"] else RIEN_A_RAPPROCHER
 
 
 def _refus_guid(source_id: str, guid: str, state: dict[str, Any]) -> str:
@@ -415,16 +291,26 @@ def _refus_guid(source_id: str, guid: str, state: dict[str, Any]) -> str:
     return ""
 
 
+def _oublier_la_panne(state: dict[str, Any], guid: str) -> None:
+    """L'épisode a réussi ou n'est plus rapproché : ni erreur ni panne retenue."""
+    from traiter_nouveaux_episodes import _clear_error
+    _clear_error(state, f"rapprochement:{guid}")
+    (state.get(PANNES) or {}).pop(guid, None)
+
+
 def executer(source_id: str, notify: Callable[[str], None], state: dict[str, Any],
              episodes: list[tuple[Path, dict[str, Any]]], *, review_url: str,
              lock: Callable[[], contextlib.AbstractContextManager[None]],
              client_factory: Callable[[], Any] | None = None, model: str | None = None, guid: str | None = None,
              env: Mapping[str, str] = os.environ, maintenant: datetime | None = None, provider: str = "anthropic") -> int:
     """L'étape `rapprocher` et `rapprocher --guid` : 0 si tout va (y compris interrupteur coupé, où elle ne fait rien), 1
-    sinon (verrou tenu, client en panne, épisode en panne, ou `--guid` refusé). Prend le verrou de la chaîne et refait
-    tout le jugement dessus, juste avant d'écrire et de payer. `state` est modifié en place (`liensCherches`) : l'appelant
-    le sauve. `--guid` exige l'interrupteur mis et un épisode extrait, ni relu ni finalisé ; il l'inscrit, page arrêtée."""
+    sinon (verrou tenu, client en panne, épisode en panne ou inconnu, ou `--guid` refusé). Prend le verrou de la chaîne et
+    refait tout le jugement dessus, juste avant d'écrire et de payer. `state` est modifié en place (`lastErrors`, `PANNES`) :
+    l'appelant le sauve. `--guid` exige l'interrupteur mis et un épisode extrait, ni relu ni finalisé ; il l'inscrit, page
+    arrêtée, et oublie une panne retenue (c'est une reprise voulue). Un épisode inconnu est dit (une fois), jamais sauté en
+    silence ; l'erreur d'un épisode s'efface quand il réussit ou qu'il n'est plus rapproché."""
     import bandeaux_v1
+    from rapprochement_traitement import ClientEnPanne, preparer_client, traiter
     from review_lock import LockBusy
     from traiter_nouveaux_episodes import _clear_error, _report_once
     if not bandeaux_v1.actif(env):
@@ -452,45 +338,37 @@ def executer(source_id: str, notify: Callable[[str], None], state: dict[str, Any
                             log.error("rapprocher --guid %s refusé : %s", g, refus)
                             return 1
                         inscrire(source_id, g)
+                        (state.get(PANNES) or {}).pop(g, None)
                     j = juger(source_id, episode, state, maintenant)
+                    if j.statut == "inconnu":
+                        _report_once(state, f"rapprochement:{g}",
+                                     f"⚠️ Rapprochement des bandeaux impossible pour « {titre} » : {j.cause}", notify)
+                        code = 1
+                    elif j.statut == "hors":
+                        _oublier_la_panne(state, g)
                     if j.statut != "travail":
+                        if guid and j.statut != "inconnu":
+                            log.info("rapprocher --guid %s : rien à faire (%s)", g, "le fichier de bandeaux n'est pas lu, "
+                                     "ou n'a aucun bandeau" if j.statut == "hors" else "tout est vu, ou attend son prochain essai")
                         continue
                     if client is None:
-                        client, modele, secours = _client(client_factory, model)
-                    _traiter(source_id, episode, j, state, notify, client, modele, secours, review_url, maintenant,
-                             provider)
-                except _ClientEnPanne as exc:  # rien n'est écrit, aucun essai n'est compté
+                        client, modele, secours = preparer_client(client_factory, model)
+                    traiter(source_id, episode, j, state, notify, client, modele, secours, review_url, maintenant,
+                            provider, env)
+                except ClientEnPanne as exc:  # le client manque : aucun essai n'est compté, l'épisode attend une heure
                     _report_once(state, "rapprochement:client", f"⚠️ Rapprochement des bandeaux impossible : {exc}", notify)
+                    state.setdefault(PANNES, {})[g] = maintenant.isoformat()
                     return 1
                 except Exception as exc:  # noqa: BLE001 — l'épisode suivant doit passer
                     _report_once(state, f"rapprochement:{g}",
                                  f"⚠️ Rapprochement des bandeaux impossible pour « {titre} » : {exc}", notify)
+                    state.setdefault(PANNES, {})[g] = maintenant.isoformat()
                     code = 1
                 else:
-                    _clear_error(state, f"rapprochement:{g}")
+                    _oublier_la_panne(state, g)
             _clear_error(state, "rapprochement:client")
             return code
     except LockBusy as exc:
         _report_once(state, "rapprochement:verrou",
                      f"⚠️ Rapprochement des bandeaux repoussé, la page de validation tient le verrou : {exc}", notify)
         return 1
-
-
-class _ClientEnPanne(Exception):
-    pass
-
-
-def _client(client_factory: Callable[[], Any] | None, model: str | None) -> tuple[Any, str, str | None]:
-    """Le client, le modèle et son secours, comme `extraire`."""
-    import modeles_llm
-    if client_factory is None:
-        from common import make_anthropic_client as client_factory
-    if model is None:
-        model = modeles_llm.modele_extraction()
-    secours = modeles_llm.modele_secours()
-    try:
-        client = client_factory()
-    except Exception as exc:
-        raise _ClientEnPanne(str(exc)) from exc
-    modeles_llm.noter_capacites(client, model)
-    return client, model, secours if secours != model else None

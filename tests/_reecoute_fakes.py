@@ -7,6 +7,7 @@ from types import SimpleNamespace
 
 import bandeaux_v1
 import common
+import liens_avant_relecture
 import reecoute_bandeaux as rb
 
 SOURCE = "demo-source"
@@ -80,6 +81,7 @@ def _reco(titre, citation, minutage="00:00:00", dit=None):
 def monter_depot(tmp_path, monkeypatch):
     """Un épisode `yt-a` transcrit, une source « Un Bon Moment », l'interrupteur mis, aucun bandeau ni carte."""
     monkeypatch.setenv(bandeaux_v1.VARIABLE, "1")
+    monkeypatch.setattr(liens_avant_relecture, "_passes_par_defaut", list)  # aucun réseau pour les liens des cartes
     for nom, sous in (("SOURCES_DIR", "sources"), ("EPISODES_DIR", "episodes"), ("RECOS_DIR", "recos"),
                       ("OUTPUT_DIR", "output"), ("TRANSCRIPTS_DIR", "output/transcripts"),
                       ("AUDIO_DIR", "output/audio")):

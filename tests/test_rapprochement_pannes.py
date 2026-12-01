@@ -157,7 +157,7 @@ def test_trois_echecs_a_une_heure_d_ecart_disent_la_cause_une_fois_puis_abandonn
     assert (octets(), sonde(state, plus(10))) == (avant, 3)
 
     assert (passer(Client(RuntimeError("boum")), state, plus(60)), vus()) == (
-        (0, [ENTETE + LIEN]), {"DOCTEUR FOLAMOUR 7": ("echec", 2)})  # le deuxième essai ne redit pas la cause
+        (0, []), {"DOCTEUR FOLAMOUR 7": ("echec", 2)})  # le deuxième essai ne redit pas la cause, et n'envoie rien
 
     code, messages = passer(Client(RuntimeError("boum")), state, plus(120))
     assert vus() == {"DOCTEUR FOLAMOUR 7": ("abandon", 3)}
@@ -200,9 +200,10 @@ def test_une_panne_de_creation_garde_la_reco_et_la_carte_est_creee_une_heure_plu
     assert (passer(client, state, plus(59))[1], sonde(state, plus(59)), sonde(state, plus(60))) == ([], 3, 0)
     code, messages = passer(client, state, plus(60))
 
-    assert (code, client.appels, messages) == (0, [], [])  # pas d'appel, donc pas de message
+    assert (code, client.appels) == (0, [])  # pas d'appel
+    assert messages == [ENTETE + " + 1 carte(s) retrouvée(s) à l'audio grâce à l'écran" + LIEN]  # la carte reprise est dite
     assert vus() == {"DOCTEUR FOLAMOUR 7": ("creee", 2)} and entree(FOLAMOUR)["carte"] == "ds-0001"
-    assert [f["title"] for f in _fiches().values()] == ["Docteur Folamour"] and state["liensCherches"] == []
+    assert [f["title"] for f in _fiches().values()] == ["Docteur Folamour"] and state["liensCherches"] == [GUID]
     assert sonde(state, plus(60)) == 3
 
 
@@ -253,7 +254,9 @@ def test_deux_mises_de_cote_successives_ne_font_qu_un_appel(depot):
     assert sonde(state, plus(500)) == 2  # un épisode inconnu, rien d'autre
     code, messages = passer(client, state, plus(500))
 
-    assert (code, len(client.appels), messages) == (0, 1, [])
+    assert (code, len(client.appels)) == (1, 1)  # l'épisode inconnu est dit, jamais sauté en silence
+    assert messages == [(f"⚠️ Rapprochement des bandeaux impossible pour « {TITRE} » : marque illisible ({GUID}.json), "
+                         f"déjà mise de côté une fois ({GUID}.json.abimee)")]
     assert marque.read_text(encoding="utf-8") == "{encore abîmée"
     assert marque.with_name(marque.name + ".abimee").read_text(encoding="utf-8") == "{pas du json"
 
@@ -296,7 +299,7 @@ def _jamais_vu(mp):
 
 def _transcription_changee(mp):
     un_bandeau()
-    marquer((GAULLE, "vide", 1, T0))
+    marquer((FOLAMOUR, "vide", 1, T0))  # le bandeau du fichier, vu : seule la transcription change ce qui est dû
     _transcription("[00:26:39] Il y a eu le succès énorme de De Gaulle, là, en salle.\n")
 
 
