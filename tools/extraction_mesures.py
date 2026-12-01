@@ -33,7 +33,7 @@ from transcription_mesures import ms_depuis, saison
 RECIPE_VERSION = "cultural-recommendations-v1"
 
 
-def configuration(provider: str, model: str, transport: str) -> dict[str, Any]:
+def configuration(provider: str, model: str, transport: str, avec_bandeaux: bool = False) -> dict[str, Any]:
     """Paramètres fonctionnels de l'extraction ; lus à l'appel dans `extract_recos`."""
     import extract_recos as er
     effort = er.EFFORT if provider == "anthropic" and er.accepte_effort(model) else None
@@ -42,25 +42,30 @@ def configuration(provider: str, model: str, transport: str) -> dict[str, Any]:
         "max_tokens": er.MAX_TOKENS_RAISONNEMENT if effort else er.MAX_TOKENS,
         "effort": effort, "temperature": None,  # défaut du fournisseur, non fixé
         "chunk_chars": er.CHUNK_CHARS, "chunk_overlap_chars": er.CHUNK_OVERLAP_CHARS,
-        "prompt_version": consigne_extraction.version(), "prompt_sha256": empreinte_prompt(),
+        "prompt_version": consigne_extraction.version(avec_bandeaux), "prompt_sha256": empreinte_prompt(avec_bandeaux),
         "recipe_version": RECIPE_VERSION,
     }
 
 
-def empreinte_prompt() -> str:
-    return llm.prompt_sha256(consigne_extraction.SYSTEM_PROMPT, consigne_extraction.USER_TEMPLATE)
+def empreinte_prompt(avec_bandeaux: bool = False) -> str:
+    return llm.prompt_sha256(consigne_extraction.SYSTEM_PROMPT, consigne_extraction.gabarit(avec_bandeaux))
 
 
-def champs_etape(provider: str, model: str, transport: str) -> dict[str, Any]:
-    return {"config": configuration(provider, model, transport), "provider": provider,
-            "model": model, "prompt_version": consigne_extraction.version(),
-            "prompt_sha256": empreinte_prompt(), "recipe_version": RECIPE_VERSION}
+def champs_etape(provider: str, model: str, transport: str, avec_bandeaux: bool = False) -> dict[str, Any]:
+    """`avec_bandeaux` : des lignes `[À L'ÉCRAN]` sont jointes à l'épisode (consigne v2, empreinte du gabarit v2)."""
+    return {"config": configuration(provider, model, transport, avec_bandeaux), "provider": provider,
+            "model": model, "prompt_version": consigne_extraction.version(avec_bandeaux),
+            "prompt_sha256": empreinte_prompt(avec_bandeaux), "recipe_version": RECIPE_VERSION}
 
 
-def mesurer_episode(texte: str, chunks: list[str]) -> None:
+def mesurer_episode(texte: str, chunks: list[str], bandeaux: int | None = None) -> None:
+    """`texte` : la transcription seule (longueur et empreinte) ; `bandeaux` : les lignes `[À L'ÉCRAN]` jointes aux
+    chunks, notées à part, et `None` interrupteur coupé (aucune mesure)."""
     etape = telemetry.current_stage()
     etape.measure("transcript_chars", len(texte), "chars")
     etape.measure("chunk_count", len(chunks), "count")
+    if bandeaux is not None:
+        etape.measure("screen_banner_lines", bandeaux, "count")
     etape.set(transcript_id_or_hash=_empreinte(texte))
 
 
@@ -96,11 +101,15 @@ class SuiviLot:
             except (OSError, ValueError):
                 continue
             episodes[ep.get("guid")] = ep
+        # Les lignes `[À L'ÉCRAN]` jointes à chaque épisode, notées par `_build_batch_requests` (`None` : interrupteur coupé).
+        lignes = {m["guid"]: m.get("bandeaux") for m in meta.values()}
         for guid in guids:
             if self.run is not None:
                 self.etapes[guid] = self.run.open_stage(
                     "extract", episode_guid=guid, season=saison(episodes.get(guid, {})),
-                    **champs_etape(provider, model, "batch"))
+                    **champs_etape(provider, model, "batch", bool(lignes.get(guid))))
+                if lignes.get(guid) is not None:
+                    self.etapes[guid].measure("screen_banner_lines", lignes[guid], "count")
 
     def etape(self, guid: str) -> telemetry.StageHandle:
         return self.etapes.get(guid) or telemetry.current_stage()

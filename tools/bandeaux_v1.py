@@ -93,3 +93,18 @@ def lire(source_id: str, state: dict[str, Any], episodes: list[tuple[Path, dict[
         log.info("étape inactive (%s absent)", VARIABLE)
         return 0
     return lire_bandeaux.lire(source_id, state, episodes, une=une, guid=guid)
+
+
+def texte_remis(source_id: str, guid: str, *, env: Mapping[str, str] = os.environ) -> tuple[str, str, int | None] | None:
+    """(la transcription, le texte que le modèle reçoit, les lignes `[À L'ÉCRAN]` jointes), ou `None` sans transcription.
+
+    Interrupteur coupé : le texte est la transcription, et le nombre de lignes `None` (rien à mesurer, rien au journal).
+    Mis : `lire_bandeaux.texte_a_extraire`, qui garde la ligne « extrait sans bandeaux (raison) » d'un fichier pas lu."""
+    chemin = common.transcript_path_for(source_id, guid)
+    if not chemin.exists():
+        return None
+    brut = chemin.read_text(encoding="utf-8")
+    if not actif(env):
+        return brut, brut, None
+    texte, lignes = lire_bandeaux.texte_a_extraire(source_id, guid, brut)
+    return brut, texte, lignes

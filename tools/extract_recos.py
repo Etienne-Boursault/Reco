@@ -41,6 +41,7 @@ Provider = Literal["anthropic", "openai"]
 
 from dotenv import load_dotenv
 
+import bandeaux_v1
 import extraction_mesures as _mesures
 import telemetry
 from common import (
@@ -105,14 +106,6 @@ MAX_TOKENS_RAISONNEMENT = 16000
 # Sonnet 5, il consomme 6,7 fois plus de raisonnement et coûte 40 % de plus
 # SANS retrouver une reco de plus. Les chiffres ci-dessus valent pour « medium ».
 EFFORT = "medium"
-# Seuls ces modèles acceptent `output_config.effort` ; Haiku 4.5 et Sonnet 4.5
-# renvoient une erreur 400 si on le leur envoie. Liste historique : la décision
-# passe désormais par `modeles_llm.accepte_effort`, qui interroge l'API des
-# modèles et couvre les modèles sortis depuis.
-MODELES_AVEC_EFFORT = frozenset({
-    "claude-opus-5", "claude-opus-4-8", "claude-opus-4-7", "claude-opus-4-6",
-    "claude-sonnet-5", "claude-sonnet-4-6", "claude-fable-5", "claude-fable-5-1",
-})
 # Nombre approximatif de caractères par chunk (~ contexte raisonnable + marge coût).
 CHUNK_CHARS = 24_000
 # Recouvrement entre chunks pour ne pas couper une reco en deux à la jonction.
@@ -708,38 +701,39 @@ def extract_for_episode(source_id: str, episode_path: Path, client: Any | None,
     """
     episode = read_json(episode_path)
     from transcription_mesures import saison
+    lu = bandeaux_v1.texte_remis(source_id, episode["guid"])  # avant l'étape : la version de la consigne en dépend
     with telemetry.stage("extract", source_id=source_id, command="extract_recos",
                          episode_guid=episode["guid"], season=saison(episode),
-                         **_mesures.champs_etape(provider, model, "sync")):
+                         **_mesures.champs_etape(provider, model, "sync", bool(lu and lu[2]))):
         return _extract_for_episode(source_id, episode, client, dry_run, model, provider,
-                                    source, worker, run_index)
+                                    source, worker, run_index, lu)
 
 
 def _extract_for_episode(source_id: str, episode: dict[str, Any], client: Any | None,
                          dry_run: bool, model: str, provider: str,
                          source: dict[str, Any] | None, worker: str | None,
-                         run_index: _RunIndex | None) -> int:
+                         run_index: _RunIndex | None, lu: tuple[str, str, int | None] | None) -> int:
     if source is None:
         source = load_source(source_id)
     guid = episode["guid"]
     transcript_path = transcript_path_for(source_id, guid)
     etape = telemetry.current_stage()
 
-    if not transcript_path.exists():
+    if lu is None:
         etape.skip("missing_input")
         log.warning("Pas de transcription pour %s (%s). Lance transcribe.py d'abord.",
                     guid, transcript_path.name)
         return 0
 
-    text = transcript_path.read_text(encoding="utf-8")
-    chunks = _chunk_transcript(text)
+    text, remis, lignes = lu
+    chunks = _chunk_transcript(remis)
     podcast_title = source.get("title", source_id)
     hosts = _intervenants(source, episode)
 
     log.info("Épisode %s : transcription de %d caractères -> %d chunk(s).",
              guid, len(text), len(chunks))
 
-    _mesures.mesurer_episode(text, chunks)
+    _mesures.mesurer_episode(text, chunks, lignes)
     if dry_run:
         # Aucun appel n'est fait : un plan, pas une exécution (hors cohortes).
         etape.skip("dry_run")
@@ -787,17 +781,18 @@ def _build_batch_requests(source_id: str, episode_paths: list[Path],
     n = 0
     for path in episode_paths:
         guid = read_json(path)["guid"]
-        transcript_path = transcript_path_for(source_id, guid)
-        if not transcript_path.exists():
+        lu = bandeaux_v1.texte_remis(source_id, guid)
+        if lu is None:
             log.warning("Pas de transcription pour %s — ignoré.", guid)
             continue
-        chunks = _chunk_transcript(transcript_path.read_text(encoding="utf-8"))
+        chunks = _chunk_transcript(lu[1])
         guids.append(guid)
         for index, chunk in enumerate(chunks):
             cid = f"req-{n}"
             if meta is not None:
                 meta[cid] = {"guid": guid, "chunk_index": index,
-                             "chunk_count": len(chunks), "chars_in_chunk": len(chunk)}
+                             "chunk_count": len(chunks), "chars_in_chunk": len(chunk),
+                             "bandeaux": lu[2]}
             requests.append({
                 "custom_id": cid,
                 "params": _request_params(model, podcast_title, hosts, chunk),
