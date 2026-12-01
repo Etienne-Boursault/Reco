@@ -55,7 +55,7 @@ def _age(source_id: str, guid: str, maintenant: datetime) -> timedelta | None:
 def _cause(source_id: str, guid: str) -> str:
     """Pourquoi l'épisode attendait : fichier absent, à reprendre (avec ses essais) ou abîmé (illisible, hors forme)."""
     donnees, raison = lire_bandeaux._etat(source_id, guid)
-    return raison or (f"à reprendre après {donnees['essais']} essais" if donnees else "fichier absent")
+    return raison or (f"à reprendre après {donnees['essais']} essai{'s' * (donnees['essais'] > 1)}" if donnees else "fichier absent")
 
 
 def _patiente(age: timedelta | None) -> bool:

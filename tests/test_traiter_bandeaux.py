@@ -67,6 +67,14 @@ ATTENTES = [
 ]
 
 
+@pytest.mark.parametrize(("essais", "attendu"), [(1, "à reprendre après 1 essai"), (2, "à reprendre après 2 essais")])
+def test_t1_11_la_cause_accorde_essai_au_nombre(contenu, essais, attendu):
+    _transcrit(contenu)
+    _poser("yt-a", {"v": 1, "etat": "a-reprendre", "essais": essais, "raison": "429"})
+
+    assert bv._cause(SOURCE, "yt-a") == attendu
+
+
 # ===== ligne 1 : interrupteur coupé =========================================
 @pytest.mark.parametrize("env", [{}, {"RECO_BANDEAUX": "0"}, {"RECO_BANDEAUX": ""}, {"RECO_BANDEAUX": "oui"}],
                          ids=["absent", "zero", "vide", "oui"])
