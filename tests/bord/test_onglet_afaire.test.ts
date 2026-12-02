@@ -163,6 +163,57 @@ describe('À faire : le compteur de l’onglet', () => {
     r.afaire = { liste: [], total: 0 };
     expect(pastille(await afaire(r))).toBeNull();
   });
+
+  it('une ligne « réseaux » est cachée seulement quand la ligne du commentaire YouTube la représente ; sinon elle est montrée', async () => {
+    const LIGNE = 'réseaux de S6·E12 : Commentaire YouTube';
+    expect(texte(await afaire(temoin()))).not.toContain(LIGNE); // représentée par « Commentaire YouTube de S6-E12 »
+    const r = temoin();
+    r.reseaux.episodes[0].youtube.etat = 'fait'; // plus de ligne YouTube : la ligne de la chaîne ne se cache plus
+    r.afaire.liste[2].texte = 'réseaux de S6·E12 : Instagram';
+    const html = await afaire(r);
+    expect(texte(html)).toContain('réseaux de S6·E12 : Instagram');
+    expect(pastille(html)).toBe('5'); // cinq lignes comptées, cinq montrées ou représentées
+    const sans = temoin();
+    sans.reseaux.episodes = []; // liste lue et vide : aucune ligne YouTube à poster
+    sans.afaire.liste[2].texte = 'réseaux de S6·E12 : Threads';
+    expect(texte(await afaire(sans))).toContain('réseaux de S6·E12 : Threads');
+  });
+
+  it('la ligne « N liens morts » est cachée seulement quand la liste des liens morts est montrée', async () => {
+    expect(texte(await afaire(temoin()))).not.toContain('3 liens morts');
+    const r = temoin();
+    Object.assign(r.liensMorts, { liste: [], morts: 3 });
+    expect(texte(await afaire(r))).toContain('3 liens morts');
+  });
+});
+
+describe('À faire : un bouton que le serveur refuserait n’est pas proposé', () => {
+  const lienMort = (url: string) => {
+    const r = temoin();
+    Object.assign(r.liensMorts.liste[0], { url });
+    return r;
+  };
+
+  it.each(['javascript:alert(1)', 'ftp://exemple.invalid/film', 'mailto:x@exemple.invalid', 'pas une adresse'])(
+    'une adresse %s n’est pas en http(s) : la ligne le dit, sans bouton',
+    async (url) => {
+      const html = await afaire(lienMort(url));
+      expect(html).not.toContain('Supprimer le lien</button>');
+      expect(texte(html)).toContain('pas de bouton : l’adresse n’est pas en http(s)');
+      expect(texte(html)).toContain(url);
+      expect(html.match(/name="type" value="retirer-lien"/g)).toBeNull();
+    },
+  );
+
+  it('un corps de formulaire de plus de 2 Kio (adresse très encodée) : la ligne le dit, sans bouton', async () => {
+    const longue = `https://exemple.invalid/${'é'.repeat(400)}`; // 424 caractères (permis : 500 au plus), 2 400 signes une fois encodés
+    const html = await afaire(lienMort(longue));
+    expect(texte(html)).toContain('pas de bouton : l’adresse est trop longue pour le formulaire');
+    expect(html).not.toContain('Supprimer le lien</button>');
+    // une adresse longue mais qui tient reste cliquable
+    const tient = await afaire(lienMort(`https://exemple.invalid/${'a'.repeat(300)}`));
+    expect(tient).toContain('Supprimer le lien</button>');
+  });
 });
 
 describe('À faire : ce que la chaîne ne dit pas se dit « inconnu »', () => {
@@ -213,8 +264,9 @@ describe('À faire : les listes coupées disent combien il en reste (F23)', () =
 
 describe('À faire : les gardes de lien', () => {
   it('le texte d’un lien mort ne va jamais dans un href : javascript:, guillemets, balises', async () => {
-    const hostile = 'javascript:alert("x")" onmouseover="alert(1)"><img src=x onerror=alert(2)>';
     for (const retirable of [false, true]) {
+      // en http(s) quand un bouton est proposé (sinon le serveur le refuserait et la page n'en offre pas)
+      const hostile = `${retirable ? 'https://exemple.invalid/' : 'javascript:'}alert("x")" onmouseover="alert(1)"><img src=x onerror=alert(2)>`;
       const r = temoin();
       Object.assign(r.liensMorts.liste[1], { url: hostile, retirable, raison: retirable ? null : 'a-la-main' });
       const html = await afaire(r);
@@ -222,9 +274,9 @@ describe('À faire : les gardes de lien', () => {
       expect(html).not.toContain('" onmouseover="');
       expect(html).toContain('&lt;img src=x'); // affiché comme texte
       // dans le champ caché du formulaire, les guillemets sont échappés : la valeur ne sort pas de son attribut
-      if (retirable) expect(html).toContain('name="cible" value="javascript:alert(&quot;x&quot;)&quot; onmouseover=&quot;alert(1)&quot;>');
+      if (retirable) expect(html).toContain('name="cible" value="https://exemple.invalid/alert(&quot;x&quot;)&quot; onmouseover=&quot;alert(1)&quot;>');
       else expect(html).not.toContain('<img src=x');
-      expect(texte(html)).toContain('javascript:alert(');
+      expect(texte(html)).toContain('alert("x")');
       // l'adresse vue par le serveur est celle du résumé, rien d'autre
       expect(hrefs(html).every((h) => h.startsWith('/') || h.startsWith('#') || h.startsWith('https://github.com/'))).toBe(true);
     }

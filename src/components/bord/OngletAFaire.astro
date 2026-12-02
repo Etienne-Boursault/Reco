@@ -28,7 +28,7 @@
  * reste.
  */
 import type { EtatActions, EtatResume, Signalements } from '../../lib/bord/lecture';
-import { PREFIXES, codeEpisode, etatDuClic, jourCourt, lienSur, pageDeReco } from '../../lib/bord/lecture';
+import { PREFIXES, codeEpisode, empechementDuClic, etatDuClic, jourCourt, lienSur, pageDeReco } from '../../lib/bord/lecture';
 
 interface Props {
   resume: EtatResume;
@@ -43,8 +43,14 @@ const r = resume.etat === 'recu' ? resume.resume : null;
 const episodes: any[] | null = r?.reseaux?.episodes ?? null;
 const youtube = episodes ? episodes.filter((e) => e.youtube.etat === 'a-faire') : [];
 const morts = r?.liensMorts ?? null;
-// Le commentaire YouTube et les « N liens morts » ont leur propre rangée : on ne les répète pas (sauf si ce bloc est inconnu).
-const autres: any[] = r?.afaire ? r.afaire.liste.filter((l: any) => l.inconnu || l.note || !((episodes !== null && l.bloc === 'reseaux') || (morts !== null && l.bloc === 'liens' && l.href === null))) : [];
+// Une ligne de la chaîne n'est cachée que si une rangée de la page la montre déjà : la rangée du commentaire
+// YouTube du même épisode, ou la liste des liens morts pour « N liens morts ». Sinon elle est montrée : le
+// compteur de la barre compte toutes les lignes, il ne doit donc compter que ce que l'onglet dit.
+const guidsYoutube = new Set(youtube.map((e: any) => e.guid));
+const autres: any[] = r?.afaire ? r.afaire.liste.filter((l: any) => l.inconnu || l.note || !(
+  (l.bloc === 'reseaux' && l.guid !== null && guidsYoutube.has(l.guid))
+  || (morts !== null && morts.liste.length > 0 && l.bloc === 'liens' && l.href === null)
+)) : [];
 const coupees = r?.afaire ? r.afaire.total - r.afaire.liste.length : 0;
 
 const RAISONS: Record<string, string> = { 'a-la-main': 'à corriger à la main', tmdb: 'lien de TMDB', 'sans-page': 'sans page' };
@@ -112,6 +118,8 @@ const RAISONS: Record<string, string> = { 'a-la-main': 'à corriger à la main',
       <ul class="taches">
         {morts.liste.map((l: any) => {
           const clic = l.retirable ? etatDuClic(actions, resume, 'retirer-lien', l.url) : null;
+          // Une adresse que le serveur refuserait (pas en http(s), formulaire trop gros) n'a pas de bouton : la ligne le dit.
+          const empeche = l.retirable ? empechementDuClic('retirer-lien', cle, l.url) : null;
           return (
             <li>
               <span>
@@ -129,9 +137,10 @@ const RAISONS: Record<string, string> = { 'a-la-main': 'à corriger à la main',
                 {clic?.pr && (lienSur(clic.pr, PREFIXES.pr)
                   ? <small><a href={lienSur(clic.pr, PREFIXES.pr)}>Fusionner la PR des liens retirés ↗</a></small>
                   : <small>PR : <span class="url">{clic.pr}</span></small>)}
+                {empeche && <small class="inconnu">{empeche}</small>}
                 {l.retirable && clic === null && <small class="inconnu">inconnu : le fichier des clics est illisible</small>}
               </span>
-              {clic?.bouton && (
+              {clic?.bouton && !empeche && (
                 <form method="post" action="/bord/action">
                   <input type="hidden" name="cle" value={cle} />
                   <input type="hidden" name="type" value="retirer-lien" />

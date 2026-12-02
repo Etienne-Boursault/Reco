@@ -14,12 +14,12 @@
  * PÉRIMÉ : au-delà de 2 h 30 sans nouvel envoi (la chaîne passe toutes les 2 h
  * au plus), les données restent affichées mais la page les dit périmées.
  */
-import { ONGLETS } from '../../server/bord-action.mjs';
+import { MAX_CORPS, ONGLETS } from '../../server/bord-action.mjs';
 import { sourcesDisponibles } from '../audience/agregat';
 import { agregerVisite } from '../audience/agregat-visite';
 import type { AgregatVisite, ClasseDemandee } from '../audience/agregat-visite';
 import { listReports, listSourcesWithReports } from '../reports/storage';
-import { lire as lireActions } from './actions.mjs';
+import { cibleValide, lire as lireActions } from './actions.mjs';
 import { lireResumeGarde } from './resume-garde.mjs';
 
 /** Âge au-delà duquel un résumé est dit périmé. */
@@ -240,6 +240,17 @@ export function etatDuClic(actions: EtatActions, resume: EtatResume, type: strin
   const rendue = resume.etat === 'recu' ? resume.resume.actions?.liste.find((x: any) => x.id === a.id) : undefined;
   const dit = rendue?.etat === 'pr-ouverte' ? `PR ouverte${rendue.raison ? ` (${rendue.raison})` : ''}` : 'appliqué';
   return { bouton: true, texte: `${dit}${a.acquittee ? ` · ${quand(a.acquittee)}` : ''}`, pr: rendue?.pr ?? null, refuse: false };
+}
+
+/**
+ * Pourquoi le formulaire d'un clic ne serait pas proposé, ou `null` s'il l'est : le serveur le refuserait
+ * (cible que `actions.mjs` ne valide pas, comme une adresse qui n'est pas en http(s) : 400 ; corps encodé
+ * du formulaire au-delà de `MAX_CORPS` : 404). La ligne dit alors pourquoi, au lieu d'offrir un bouton qui échoue.
+ */
+export function empechementDuClic(type: string, cle: string, cible: string): string | null {
+  if (!cibleValide(type, cible)) return 'pas de bouton : l’adresse n’est pas en http(s), ou dépasse 500 signes';
+  const corps = new URLSearchParams({ cle, type, cible, onglet: 'a-faire' }).toString(); // ASCII : 1 signe, 1 octet
+  return corps.length > MAX_CORPS ? 'pas de bouton : l’adresse est trop longue pour le formulaire' : null;
 }
 
 /** « S6-E12 » d'un titre, sinon le titre, sinon le guid : de quoi nommer un épisode (jamais un texte vide). */
