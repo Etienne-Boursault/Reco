@@ -49,6 +49,7 @@ Une famille vue une seule fois va dans « Constats isolés » en bas ; à la deu
 
 ## Constats isolés (vus une seule fois, pas de contrôle à créer)
 
+- Un signalement de visiteur arrivait dans le salon Matrix sans notification : il partait en `m.notice`, qu'Element ne notifie jamais (PR #276, constaté par l'éditeur le 2026-12-02) ; le script d'essai `deploy/pi-matrix/send-test.sh` envoyait lui aussi un avis et ne pouvait donc pas le voir. À la deuxième occurrence : un test qui refuse `m.notice` pour tout message censé alerter.
 - Après un clic « Supprimer le lien », la ligne passait dans « En cours » et y restait à vie si la PR de retrait était refermée sans fusion (PR #275 r.1) : une action faite ne reste « en cours » que tant que le résumé de la chaîne dit sa PR ouverte, sinon la ligne revient avec son bouton (gardé par `tests/bord`).
 - La procédure du README, lancée à la lettre, aurait écrasé l'image de repli (`cf43de0d`, PR #206 r.1) : déjà corrigée dans le README et `compose.yml` ; à la prochaine procédure de retour arrière, c'est une 2e occurrence.
 - Le rattrapage YouTube gardait son verrou jusqu'à deux heures avant tout contrôle (`9bd7d281`) : une attente placée avant la décision de travailler.
