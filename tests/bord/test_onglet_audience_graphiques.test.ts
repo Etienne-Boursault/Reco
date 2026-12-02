@@ -48,7 +48,7 @@ describe('les pages les plus vues, par leur titre', () => {
     expect(t).toContain('/un-bon-moment/films 6');
     expect(t).toContain('/un-bon-moment/oeuvre/disparue 5');
     expect(t).not.toContain('/sixieme'); // la sixième est coupée, et dite
-    expect(t).toContain('+ 1 autres pages');
+    expect(t).toContain('+ 1 autre page');
     expect(t).not.toContain('/un-bon-moment/episode/g11');
   });
 });

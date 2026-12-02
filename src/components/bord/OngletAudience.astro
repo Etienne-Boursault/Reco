@@ -37,7 +37,7 @@
  * n'entre dans un `href` ; Astro échappe tout texte rendu.
  */
 import type { AudienceCourte, Qui } from '../../lib/bord/lecture';
-import { ONGLETS_BORD, jourCourt, nomDuPays } from '../../lib/bord/lecture';
+import { ONGLETS_BORD, jourCourt, nomDuPays, plusDAutres } from '../../lib/bord/lecture';
 import { hauteursDesJours, lireLesTitres, nomDePlateforme, nomDeProvenance, parts, pileParRang, titreDePage } from '../../lib/bord/presentation-audience';
 import type { Part } from '../../lib/bord/presentation-audience';
 
@@ -210,7 +210,7 @@ const sondes = a?.sondes ?? 0;
         ) : (
           <ul class="liste">{pages.map((l) => <li><span>{l.nom}</span><small>{nombre(l.n)}</small></li>)}</ul>
         )}
-        {a.pagesDistinctes > pages.length && <p class="petit">+ {a.pagesDistinctes - pages.length} autres pages</p>}
+        {a.pagesDistinctes > pages.length && <p class="petit">{plusDAutres(a.pagesDistinctes - pages.length, 'page', 'pages')}</p>}
       </div>
       <div>
         <h2>Clics vers les plateformes</h2>
@@ -231,7 +231,7 @@ const sondes = a?.sondes ?? 0;
             {introuvables.map((l) => <li><span>{l.nom}</span><small>{nombre(l.n)}</small></li>)}
           </ul>
         )}
-        {a.erreurs404Distinctes > introuvables.length && <p class="petit">+ {a.erreurs404Distinctes - introuvables.length} autres pages</p>}
+        {a.erreurs404Distinctes > introuvables.length && <p class="petit">{plusDAutres(a.erreurs404Distinctes - introuvables.length, 'page', 'pages')}</p>}
         {sondes > 0 && <p class="petit">{sondes} sonde{sondes > 1 ? 's' : ''} de robots (adresses d’administration, fichiers secrets) écartée{sondes > 1 ? 's' : ''} de cette liste.</p>}
       </div>
     </>
