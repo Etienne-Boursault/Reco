@@ -1,0 +1,336 @@
+{
+  "version": 1,
+  "genere": "2026-12-04T10:30:00+00:00",
+  "passages": {
+    "liste": [
+      {
+        "debut": "2026-12-04T10:00:03+00:00",
+        "fin": "2026-12-04T10:04:41+00:00",
+        "lancees": [
+          "rapprocher",
+          "rappel-dimanche"
+        ],
+        "echecs": []
+      },
+      {
+        "debut": "2026-12-04T08:00:02+00:00",
+        "fin": "2026-12-04T08:02:10+00:00",
+        "lancees": [],
+        "echecs": [
+          "liens"
+        ]
+      }
+    ],
+    "dernierSansErreur": {
+      "debut": "2026-12-04T10:00:03+00:00",
+      "fin": "2026-12-04T10:04:41+00:00"
+    },
+    "enCours": null
+  },
+  "episode": {
+    "guid": "yt-exemple12345",
+    "titre": "S6-E12 : un épisode d'exemple avec une invitée fictive",
+    "date": "2026-12-04T05:00:00+00:00",
+    "etatLu": true,
+    "fichesIllisibles": 0,
+    "attenteBandeaux": null,
+    "etapes": [
+      {
+        "cle": "detecte",
+        "libelle": "Détecté",
+        "etat": "fait",
+        "heure": null
+      },
+      {
+        "cle": "transcrit",
+        "libelle": "Transcrit",
+        "etat": "fait",
+        "heure": "2026-12-04T06:12:00+00:00"
+      },
+      {
+        "cle": "extrait",
+        "libelle": "Extrait",
+        "etat": "fait",
+        "heure": "2026-12-04T06:40:00+00:00"
+      },
+      {
+        "cle": "finalise",
+        "libelle": "Finalisé",
+        "etat": "a_venir",
+        "heure": null
+      },
+      {
+        "cle": "publie",
+        "libelle": "Publié",
+        "etat": "inconnu",
+        "heure": null
+      }
+    ],
+    "enEchec": {
+      "liste": [
+        "finaliser"
+      ],
+      "total": 1
+    }
+  },
+  "reseaux": {
+    "episodes": [
+      {
+        "guid": "yt-exemple12345",
+        "titre": "S6-E12 : un épisode d'exemple avec une invitée fictive",
+        "commentaire": "Les recos de l'épisode, avec leurs minutages (texte d'exemple).",
+        "instagram": {
+          "etat": "fait",
+          "lien": "https://www.instagram.com/unebonnere.co/p/EXEMPLE123/",
+          "date": "2026-12-04T12:00:00+00:00"
+        },
+        "threads": {
+          "etat": "pas-enregistre",
+          "lien": null,
+          "date": null
+        },
+        "spotify": {
+          "etat": "fait",
+          "lien": null,
+          "date": "2026-12-04T12:05:00+00:00"
+        },
+        "deezer": {
+          "etat": "a-faire",
+          "lien": null,
+          "date": null
+        },
+        "senscritique": {
+          "etat": "a-faire",
+          "lien": null,
+          "date": null
+        },
+        "youtube": {
+          "etat": "a-faire",
+          "lien": null,
+          "date": null
+        }
+      },
+      {
+        "guid": "yt-exemple67890",
+        "titre": null,
+        "commentaire": null,
+        "instagram": {
+          "etat": "fait",
+          "lien": "https://www.instagram.com/unebonnere.co/p/EXEMPLE456/",
+          "date": "2026-11-27T12:00:00+00:00"
+        },
+        "threads": {
+          "etat": "fait",
+          "lien": "https://www.threads.com/@unebonnere.co/post/EXEMPLE456",
+          "date": "2026-11-27T12:01:00+00:00"
+        },
+        "spotify": {
+          "etat": "fait",
+          "lien": null,
+          "date": "2026-11-27T12:05:00+00:00"
+        },
+        "deezer": {
+          "etat": "fait",
+          "lien": null,
+          "date": "2026-11-27T12:06:00+00:00"
+        },
+        "senscritique": {
+          "etat": "fait",
+          "lien": null,
+          "date": "2026-11-27T12:07:00+00:00"
+        },
+        "youtube": {
+          "etat": "fait",
+          "lien": null,
+          "date": "2026-11-27T12:10:00+00:00"
+        }
+      }
+    ]
+  },
+  "afaire": {
+    "liste": [
+      {
+        "bloc": "relecture",
+        "texte": "Relire 3 recos de S6-E12",
+        "guid": "yt-exemple12345",
+        "inconnu": false,
+        "note": false,
+        "href": null
+      },
+      {
+        "bloc": "publication",
+        "texte": "Fusionner la PR de S6-E11",
+        "guid": "yt-exemple67890",
+        "inconnu": false,
+        "note": false,
+        "href": "https://github.com/exemple/depot/pull/123"
+      },
+      {
+        "bloc": "reseaux",
+        "texte": "Poster le commentaire YouTube de S6-E12",
+        "guid": "yt-exemple12345",
+        "inconnu": false,
+        "note": false,
+        "href": null
+      },
+      {
+        "bloc": "liens",
+        "texte": "Liens morts : 2 nouveaux",
+        "guid": null,
+        "inconnu": false,
+        "note": false,
+        "href": null
+      },
+      {
+        "bloc": "sorties",
+        "texte": "Sorties : état de GitHub inconnu",
+        "guid": null,
+        "inconnu": true,
+        "note": false,
+        "href": null
+      }
+    ],
+    "total": 5
+  },
+  "liensMorts": {
+    "date": "2026-11-30",
+    "age": 4,
+    "ancien": false,
+    "morts": 3,
+    "nouveaux": 2,
+    "inconnus": 1,
+    "vivants": 1890,
+    "liste": [
+      {
+        "url": "https://exemple.invalid/film/mort",
+        "reponse": "404",
+        "retirable": true,
+        "raison": null,
+        "recos": {
+          "liste": [
+            {
+              "id": "reco-exemple-1",
+              "titre": "Un film d'exemple"
+            }
+          ],
+          "total": 1
+        }
+      },
+      {
+        "url": "http://exemple.invalid/ancien-lien",
+        "reponse": "410",
+        "retirable": false,
+        "raison": "a-la-main",
+        "recos": {
+          "liste": [
+            {
+              "id": "reco-exemple-2",
+              "titre": "Une série d'exemple"
+            }
+          ],
+          "total": 1
+        }
+      }
+    ]
+  },
+  "sorties": {
+    "liste": [
+      {
+        "id": "reco-exemple-3",
+        "titre": "Un film qui sort bientôt",
+        "date": "2026-12-09",
+        "jours": 5,
+        "relancee": null
+      },
+      {
+        "id": "reco-exemple-4",
+        "titre": "Une série sortie hier",
+        "date": "2026-12-03",
+        "jours": -1,
+        "relancee": true
+      }
+    ],
+    "total": 2,
+    "interroges": 40,
+    "echecs": 1,
+    "illisibles": 0
+  },
+  "systeme": {
+    "github": {
+      "etat": "ok",
+      "lu": "2026-12-04T10:20:00+00:00",
+      "ci": {
+        "conclusion": "success",
+        "date": "2026-12-04T09:00:00+00:00",
+        "adresse": "https://github.com/exemple/depot/actions/runs/1"
+      },
+      "deploiement": {
+        "conclusion": "success",
+        "date": "2026-12-04T09:10:00+00:00",
+        "adresse": null
+      }
+    },
+    "couts": {
+      "semaine": {
+        "appels": 120,
+        "connu": [
+          {
+            "devise": "USD",
+            "montant": "3.141593"
+          }
+        ],
+        "inconnus": 2
+      },
+      "precedente": null
+    },
+    "modeles": {
+      "extraction": {
+        "nom": "modele-exemple",
+        "source": "mesure",
+        "date": "2026-12-03T06:40:00+00:00"
+      },
+      "secours": {
+        "nom": null
+      }
+    }
+  },
+  "graphies": {
+    "total": 42,
+    "ecartees": 1,
+    "plusVues": [
+      {
+        "fausse": "Exemple Faux",
+        "juste": "Exemple Juste",
+        "vu": 7
+      }
+    ]
+  },
+  "envoi": {
+    "etat": "ok",
+    "quand": "2026-12-04T08:00:30+00:00",
+    "raison": null
+  },
+  "actions": {
+    "liste": [
+      {
+        "id": "a1b2c3d4e5f60718",
+        "etat": "appliquee",
+        "raison": null,
+        "pr": null
+      },
+      {
+        "id": "0123456789abcdef",
+        "etat": "pr-ouverte",
+        "raison": null,
+        "pr": "https://github.com/exemple/depot/pull/124"
+      },
+      {
+        "id": "fedcba9876543210",
+        "etat": "refusee",
+        "raison": "introuvable",
+        "pr": null
+      }
+    ],
+    "total": 3
+  }
+}

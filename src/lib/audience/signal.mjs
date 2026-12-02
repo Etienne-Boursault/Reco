@@ -36,11 +36,9 @@
  *   « pages vues » de leur écriture.
  * - Sans sel (`RECO_AUDIENCE_SALT`), la ligne s'écrit avec `visiteur: null`,
  *   comme une visite : un sel absent ne fait pas taire la mesure.
- * - Origine : on compare le NOM D'HÔTE de `Origin` à celui de `Host`, sans le
- *   protocole et sans `SITE_URL`. Derrière le mandataire la requête arrive en
- *   http et `SITE_URL` est absente : l'origine attendue de `/api/click`, tirée
- *   de cette variable, y répondait 403 à tout le monde. `Sec-Fetch-Site` doit
- *   valoir `same-origin` quand il est présent.
+ * - Origine : `memeHote` et la lecture du corps en flux (`lireCorps`) sont
+ *   partagés avec les adresses du tableau de bord (`lib/bord/requete.mjs`),
+ *   qui dit pourquoi on compare le nom d'hôte seul.
  * - shortcut : le plafond de lignes du jour et la table de limitation sont en
  *   mémoire, ils repartent de zéro au redémarrage ; à revoir si le serveur
  *   tourne en plusieurs processus.
@@ -52,6 +50,7 @@
  * (corps trop lent), 413 (corps > 1 Kio), 429 (30 signaux par minute).
  */
 import { cheminSeul, estUnePage, evenementDeFin, evenementDeSignal } from './derive.mjs';
+import { lireCorps, memeHote, repondre } from '../bord/requete.mjs';
 import { adresseCliente, sourceDuChemin } from './mesure.mjs';
 import { enregistrer } from './storage.mjs';
 
@@ -59,55 +58,6 @@ const MINUTE_MS = 60_000;
 
 /** Les pages d'administration du réseau de sites ne sont pas des visites. */
 const estMeta = (chemin) => /^\/meta(\/|\?|$)/.test(chemin);
-
-/** Le nom d'hôte de `Origin` est-il celui de `Host` ? Voir « origine » plus haut. */
-function memeHote(entetes) {
-  const site = entetes['sec-fetch-site'];
-  if (site !== undefined && site !== 'same-origin') return false;
-  const { origin, host } = entetes;
-  if (typeof origin !== 'string' || typeof host !== 'string') return false;
-  try {
-    return new URL(origin).hostname === new URL(`http://${host}`).hostname;
-  } catch {
-    return false;
-  }
-}
-
-function repondre(res, statut, entetes = {}) {
-  res.writeHead(statut, entetes);
-  res.end();
-}
-
-/**
- * Lit le corps en flux, coupé à `max` octets. Rend `{ corps }` ou `{ erreur }`
- * (`trop-gros`, `coupe`, `delai`). Au-delà de `max`, on cesse d'écouter : le
- * reste n'est jamais lu en entier.
- */
-function lireCorps(req, max, delaiMs) {
-  return new Promise((fin) => {
-    const morceaux = [];
-    let taille = 0;
-    let fini = false;
-    const terminer = (resultat) => {
-      if (fini) return;
-      fini = true;
-      clearTimeout(minuteur);
-      req.off('data', surDonnee);
-      fin(resultat);
-    };
-    const surDonnee = (morceau) => {
-      taille += morceau.length;
-      if (taille > max) return terminer({ erreur: 'trop-gros' });
-      morceaux.push(morceau);
-    };
-    const minuteur = setTimeout(() => terminer({ erreur: 'delai' }), delaiMs);
-    req.on('data', surDonnee);
-    req.once('end', () => terminer({ corps: Buffer.concat(morceaux).toString('utf8') }));
-    // Gardé après la fin : sans écouteur, un `error` tardif ferait tomber le serveur.
-    req.on('error', () => terminer({ erreur: 'coupe' }));
-    req.once('aborted', () => terminer({ erreur: 'coupe' }));
-  });
-}
 
 const CHAMPS_OUI_NON = ['revenant', 'aVuEpisode', 'aVuFiche'];
 
