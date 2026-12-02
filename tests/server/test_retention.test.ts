@@ -177,6 +177,34 @@ describe('planifierRetention', () => {
     expect(journal.error).toHaveBeenCalledWith('[retention] échec :', expect.anything());
   });
 
+  it('une erreur de mesure ne saute pas la purge des actions ce jour-là', () => {
+    // Même panne que ci-dessus : `rmSync` sur un dossier sans `recursive` lève.
+    writeFileSync(fichier('audience', 'un-bon-moment', '2020-01-01.jsonl', 'x'), '');
+    const vieille = ajouter(racine, { type: 'youtube-fait', cible: 'vieille' }, new Date('2020-01-01T00:00:00Z')).action;
+    acquitter(racine, [{ id: vieille.id, etat: 'appliquee', raison: null }], new Date('2020-01-02T00:00:00Z'));
+    const journal = { log: vi.fn(), error: vi.fn() };
+
+    clearInterval(planifierRetention(racine, { journal }));
+
+    expect(journal.error).toHaveBeenCalledWith('[retention] échec :', expect.anything());
+    expect(journal.log).toHaveBeenCalledWith(expect.stringContaining('1 action(s) du tableau de bord purgée(s)'));
+    expect(JSON.parse(readFileSync(cheminActions(racine), 'utf8')).actions).toEqual([]);
+  });
+
+  it('une erreur imprévue de la purge des actions est journalisée, sans arrêter les purges asynchrones', async () => {
+    const vieille = ajouter(racine, { type: 'youtube-fait', cible: 'vieille' }, new Date('2020-01-01T00:00:00Z')).action;
+    acquitter(racine, [{ id: vieille.id, etat: 'appliquee', raison: null }], new Date('2020-01-02T00:00:00Z'));
+    // Un dossier à la place du fichier temporaire : l'écriture de la purge lève.
+    mkdirSync(`${cheminActions(racine)}.tmp`);
+    const journal = { log: vi.fn(), error: vi.fn() };
+
+    clearInterval(planifierRetention(racine, { journal, purges: [async () => 1] }));
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(journal.error).toHaveBeenCalledWith('[retention] échec de la purge des actions :', expect.anything());
+    expect(journal.log).toHaveBeenCalledWith('[retention] 1 notification(s) de signalement effacée(s)');
+  });
+
   it('lance les purges asynchrones et en journalise le résultat ou l’échec', async () => {
     const journal = { log: vi.fn(), error: vi.fn() };
     const purges = [async () => 2, async () => 0, async () => { throw new Error('Matrix muet'); }];

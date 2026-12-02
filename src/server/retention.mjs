@@ -127,11 +127,16 @@ export function planifierRetention(racine, { journal = console, intervalleMs = J
       if (mesures || signalements) {
         journal.log(`[retention] ${mesures} fichier(s) de mesure supprimé(s), ${signalements} signalement(s) anonymisé(s)`);
       }
+    } catch (err) {
+      journal.error('[retention] échec :', err);
+    }
+    // Son propre `try` : une erreur de mesure ne saute pas la purge des actions ce jour-là.
+    try {
       const actions = purgerActions(racine);
       if (actions === null) journal.error('[retention] actions.json illisible : purge des actions passée, fichier non réécrit');
       else if (actions) journal.log(`[retention] ${actions} action(s) du tableau de bord purgée(s)`);
     } catch (err) {
-      journal.error('[retention] échec :', err);
+      journal.error('[retention] échec de la purge des actions :', err);
     }
     for (const purge of purges) {
       Promise.resolve()
