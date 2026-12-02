@@ -231,6 +231,18 @@ répond 404 et la mesure ne distingue pas les visiteurs.
 Les fichiers de mesure sont supprimés au bout de 13 mois par le serveur
 (`src/server/retention.mjs`, ADR 0052).
 
+### Tableau de bord de l'éditeur (ADR 0056)
+
+Le serveur reçoit deux adresses pour le tableau de bord : `POST /api/bord/resume`
+(la chaîne de traitement y envoie son résumé, clé dans l'en-tête `X-Reco-Cle`) et
+`POST /bord/action` (les clics de l'éditeur, formulaires HTML sans script, clé dans un
+champ caché). **Un fork n'a rien de plus à configurer que `RECO_AUDIENCE_KEY`**, la
+variable de la clé de `/audience` : sans elle, les deux adresses répondent 404, comme
+`/audience`. Elles écrivent deux fichiers sous `tools/output/bord-site/` : `resume.json`
+(le dernier résumé reçu) et `actions.json` (les clics, 200 au plus, purgés 90 jours après
+leur acquittement). Les clics ne retirent jamais un lien
+eux-mêmes : la chaîne le fait dans une branche de contenu.
+
 ### Modèle d'extraction (chaîne venus)
 
 - `RECO_MODELE_EXTRACTION` — modèle utilisé par la chaîne (défaut :

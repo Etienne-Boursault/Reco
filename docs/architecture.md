@@ -97,6 +97,17 @@ testée à 100 % des branches :
 - **Conservation** (`retention.mjs`) — purge des mesures à 13 mois, nom et
   e-mail des signalements effacés à 12 mois
   ([ADR 0052](adr/0052-donnees-visiteurs-durees-et-tiers.md)).
+- **Tableau de bord de l'éditeur** (`bord-envoi.mjs`, `bord-action.mjs`,
+  `src/lib/bord/`) — deux adresses reçues par Node, actives seulement si
+  `RECO_AUDIENCE_KEY` est configurée (sinon la page 404, comme `/audience`).
+  `POST /api/bord/resume` : la chaîne de traitement y envoie son résumé
+  (en-tête `X-Reco-Cle`), validé en liste blanche puis gardé dans
+  `tools/output/bord-site/resume.json` ; la réponse porte les clics en
+  attente. `POST /bord/action` : les formulaires de l'éditeur (clé dans un
+  champ caché, même hôte exigé), enregistrés dans
+  `tools/output/bord-site/actions.json` pour que la chaîne les applique. Les
+  deux répondent avec `Cache-Control: no-store` et `Referrer-Policy:
+  same-origin` ([ADR 0056](adr/0056-tableau-de-bord-sur-le-site.md)).
 - **Maintenance** (`maintenance.mjs`) — page 503 si la construction a échoué.
 
 ## Multi-source

@@ -61,3 +61,21 @@ export function lireCorps(req, max, delaiMs) {
     req.once('aborted', () => terminer({ erreur: 'coupe' }));
   });
 }
+
+/** Répond avec un statut, des en-têtes et un corps éventuel (sorti de `signal.mjs`, 2026-12-02). */
+export function repondre(res, statut, entetes = {}, corps) {
+  res.writeHead(statut, entetes);
+  if (corps === undefined) res.end();
+  else res.end(corps);
+}
+
+/**
+ * Les en-têtes des réponses du tableau de bord reçues par Node : rien ne se
+ * garde en cache. `Referrer-Policy: same-origin` y est posé pour une raison
+ * précise : sous `no-referrer`, le navigateur envoie `Origin: null` pour un
+ * POST de formulaire, et `memeHote` refuserait chaque clic. `same-origin`
+ * n'envoie un référent qu'au site lui-même, jamais à un autre. Les pages
+ * `/bord` (qui portent la clé dans leur adresse) doivent être servies avec
+ * la même valeur.
+ */
+export const ENTETES_PRIVES = { 'Cache-Control': 'no-store', 'Referrer-Policy': 'same-origin' };

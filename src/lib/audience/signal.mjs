@@ -50,7 +50,7 @@
  * (corps trop lent), 413 (corps > 1 Kio), 429 (30 signaux par minute).
  */
 import { cheminSeul, estUnePage, evenementDeFin, evenementDeSignal } from './derive.mjs';
-import { lireCorps, memeHote } from '../bord/requete.mjs';
+import { lireCorps, memeHote, repondre } from '../bord/requete.mjs';
 import { adresseCliente, sourceDuChemin } from './mesure.mjs';
 import { enregistrer } from './storage.mjs';
 
@@ -58,11 +58,6 @@ const MINUTE_MS = 60_000;
 
 /** Les pages d'administration du réseau de sites ne sont pas des visites. */
 const estMeta = (chemin) => /^\/meta(\/|\?|$)/.test(chemin);
-
-function repondre(res, statut, entetes = {}) {
-  res.writeHead(statut, entetes);
-  res.end();
-}
 
 const CHAMPS_OUI_NON = ['revenant', 'aVuEpisode', 'aVuFiche'];
 

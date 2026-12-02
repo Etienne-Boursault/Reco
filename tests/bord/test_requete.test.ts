@@ -8,7 +8,7 @@ import { EventEmitter } from 'node:events';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 // @ts-expect-error — module `.mjs` sans déclaration de types
-import { lireCorps, memeHote } from '../../src/lib/bord/requete.mjs';
+import { ENTETES_PRIVES, lireCorps, memeHote, repondre } from '../../src/lib/bord/requete.mjs';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -103,5 +103,25 @@ describe('lireCorps', () => {
     req.emit('end');
     await attente;
     expect(() => req.emit('error', new Error('tardif'))).not.toThrow();
+  });
+});
+
+describe('repondre et ENTETES_PRIVES', () => {
+  it('répond sans corps avec les en-têtes donnés', () => {
+    const res = { writeHead: vi.fn(), end: vi.fn() };
+    repondre(res, 405, { Allow: 'POST' });
+    expect(res.writeHead).toHaveBeenCalledWith(405, { Allow: 'POST' });
+    expect(res.end).toHaveBeenCalledWith();
+  });
+
+  it('répond avec un corps quand on en donne un', () => {
+    const res = { writeHead: vi.fn(), end: vi.fn() };
+    repondre(res, 400, {}, 'format refusé');
+    expect(res.end).toHaveBeenCalledWith('format refusé');
+  });
+
+  it('les adresses du tableau de bord ne se gardent pas en cache et ne livrent un référent qu’au site', () => {
+    expect(ENTETES_PRIVES['Cache-Control']).toBe('no-store');
+    expect(ENTETES_PRIVES['Referrer-Policy']).toBe('same-origin');
   });
 });
