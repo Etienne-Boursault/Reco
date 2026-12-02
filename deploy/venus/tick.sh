@@ -140,6 +140,19 @@ fi
 docker compose run --rm -T pipeline \
   python sorties_annoncees.py --notifier matrix \
   || echec sorties-annoncees "relance des sorties annoncées en échec"
+# Les sorties TMDB du tableau de bord (décision du 2026-12-01) : une fois par jour, après 6 h à Paris (l'étape se
+# l'impose et rend 0 aussitôt le reste du temps), les films et séries recommandés, écrits dans sorties.json. Sans
+# verrou ni arrêt de la page de validation : l'étape n'écrit que sous output/bord/. Une borne de temps (comme les
+# bandeaux) : une panne de TMDB ne doit jamais retenir le verrou du passage. Codes : 1 (toutes les fiches en échec
+# ou fichier illisible), 124 ou 137 (borne) : notés, la chaîne continue ; 3 (clé TMDB absente) n'est pas un échec :
+# l'étape est inerte sans clé, comme l'envoi du résumé.
+NOM="reco-sorties-tmdb-$$"
+timeout --kill-after=60s "${RECO_SORTIES_BORNE:-300}" \
+  docker compose run --rm -T --name "${NOM}" pipeline \
+  python sorties_tmdb.py --source un-bon-moment
+CODE=$?
+case "${CODE}" in 124 | 137) docker stop "${NOM}" || horodater "arrêt du conteneur ${NOM} impossible" ;; esac
+case "${CODE}" in 0 | 3) ;; *) echec sorties-tmdb "sorties TMDB en échec (code ${CODE})" ;; esac
 # Le commentaire YouTube attend que la page de l'épisode soit en ligne : la
 # sonde répond « oui » dès la PR fusionnée, l'étape repasse tant que le
 # déploiement n'a pas fini. Inerte sans RECO_YT_COMMENTAIRES=1 dans le .env.
@@ -177,6 +190,35 @@ if [ "$(date +%u)" = 7 ] && [ "$(date +%H)" -ge 20 ]; then
 fi
 
 noter_passage || horodater "suivi des passages impossible dans ${BORD}" || true
+
+# L'envoi du résumé au tableau de bord du site (décision du 2026-12-01) : après `noter_passage`, pour que le résumé
+# compte ce passage. Sans verrou ni arrêt de la page de validation : l'étape n'écrit que sous output/bord/. Une borne
+# de temps comme les bandeaux (la machine du site peut répondre au compte-gouttes). Codes : 0 (envoyé, ou « déjà
+# reçu »), 3 (RECO_AUDIENCE_KEY absente : rien à faire), tout autre code est un échec, que l'étape a déjà noté
+# dans envoi.json (sur 124 ou 137 elle reçoit TERM par `docker stop` et le note aussi). `passages.jsonl` est déjà
+# écrit : l'échec ne se dit donc que dans ce journal du mois, jamais par `echec`. Le site refuse (404) tout appel sans
+# la bonne clé : la clé reste dans le conteneur, jamais dans une commande d'ici.
+NOM="reco-bord-envoi-$$"
+timeout --kill-after=60s "${RECO_BORD_ENVOI_BORNE:-300}" \
+  docker compose run --rm -T --name "${NOM}" pipeline \
+  python bord_envoi.py --source un-bon-moment
+CODE=$?
+case "${CODE}" in 124 | 137) docker stop "${NOM}" || horodater "arrêt du conteneur ${NOM} impossible" ;; esac
+case "${CODE}" in 0 | 3) ;; *) horodater "envoi du résumé au tableau de bord en échec (code ${CODE})" ;; esac
+
+# L'application des clics que le site vient de rendre, juste après l'envoi (même passage, décision du 2026-12-01) :
+# la case YouTube se coche, un lien mort se retire sur une branche `contenu/liens-retires-…` poussée d'une copie
+# d'origin/main, jamais du clone. L'issue de chaque clic part au résumé du passage SUIVANT. Même forme que l'envoi :
+# sans verrou ni arrêt de la page de validation, une borne de temps (git et GitHub peuvent traîner), le conteneur
+# arrêté sur 124 ou 137. Codes : 0 (clics décidés ou remis), 3 (aucun clic à faire), tout autre code est une panne
+# qui laisse des clics à faire : dite au journal du mois seulement, jamais par `echec` (`passages.jsonl` est écrit).
+NOM="reco-bord-actions-$$"
+timeout --kill-after=60s "${RECO_BORD_ACTIONS_BORNE:-300}" \
+  docker compose run --rm -T --name "${NOM}" pipeline \
+  python bord_actions.py --source un-bon-moment
+CODE=$?
+case "${CODE}" in 124 | 137) docker stop "${NOM}" || horodater "arrêt du conteneur ${NOM} impossible" ;; esac
+case "${CODE}" in 0 | 3) ;; *) horodater "clics du tableau de bord non appliqués (code ${CODE})" ;; esac
 
 # Moniteur « push » Uptime Kuma : sans lui, une chaîne qui s'arrête ne se
 # remarque qu'au prochain épisode manqué. La page de validation répond au réseau

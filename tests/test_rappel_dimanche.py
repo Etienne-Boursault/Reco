@@ -33,7 +33,17 @@ PR_SORTIES = {"numero": 7, "titre": "Sorties", "branche": "contenu/sorties-x",
 GITHUB = {"etat": "ok", "lu": "2026-11-29T19:00:00+00:00",
           "donnees": {"depot": "a/b", "fusionnees": [],
                       "ouvertes": {"episodes": [], "sorties": [PR_SORTIES], "coupee": False}}}
+COMPLET = {"instagram": "https://www.instagram.com/unebonnere.co/p/AAA/",
+           "threads": "https://www.threads.com/@unebonnere.co/post/BBB",
+           "titres": 4, "oeuvres": 2, "date": "2026-11-27"}
 CONTENU = {"liens": {"date": "2026-11-23", "age": 6, "ancien": False, "morts": 3}}
+
+
+def _publies(monkeypatch, tmp_path, donnees) -> None:
+    """`reseaux_publies.json` d'essai : jamais celui du dépôt."""
+    chemin = tmp_path / "reseaux_publies.json"
+    chemin.write_text(json.dumps(donnees), encoding="utf-8")
+    monkeypatch.setattr(bord_reseaux, "_chemin_publies", lambda: chemin)
 
 
 class FauxSender:
@@ -100,9 +110,16 @@ def test_le_texte_reprend_les_lignes_de_la_colonne_a_faire(monde):
 
 
 def test_le_message_dit_les_reseaux_a_cocher_et_la_publication_au_dela_des_trois_derniers(
-        monde, monkeypatch):
+        monde, monkeypatch, tmp_path):
     """4 épisodes publiés sans PR, le plus ancien reste dit ; les cases
-    ne portent que sur les 3 derniers ; les publiés hors fenêtre sont comptés."""
+    ne portent que sur les 3 derniers ; les publiés hors fenêtre sont comptés.
+
+    Décision du 2026-12-01 : seul le commentaire YouTube reste à faire ; un réseau enregistré dans
+    `reseaux_publies.json`, ou pas enregistré du tout, n'est pas réclamé."""
+    _publies(monkeypatch, tmp_path, {"yt-12": COMPLET, "yt-13": COMPLET})
+    (tmp_path / "bord").mkdir(exist_ok=True)
+    (tmp_path / "bord" / "reseaux.json").write_text(
+        json.dumps({"yt-12": {"youtube": "2026-11-29T10:00:00+00:00"}}), encoding="utf-8")
     entrees = [{"guid": f"yt-{n}", "fusionne": False, "episode": {"season": 6, "number": n}}
                for n in (14, 13, 12, 11)]
     monkeypatch.setattr(bord_reseaux, "episodes_recents",
@@ -114,8 +131,10 @@ def test_le_message_dit_les_reseaux_a_cocher_et_la_publication_au_dela_des_trois
     assert _lancer() == 0
     corps = _corps(monde)
     assert "ouvrir puis fusionner la PR de S6·E11" in corps            # au-delà des 3 derniers
-    assert "réseaux de S6·E14 : Instagram, Threads" in corps
-    assert "réseaux de S6·E12 :" in corps and "réseaux de S6·E11 :" not in corps
+    assert "réseaux de S6·E14 : Commentaire YouTube" in corps   # rien d'enregistré : seul YouTube se réclame
+    assert "réseaux de S6·E13 : Commentaire YouTube" in corps   # enregistré, mais pas coché
+    assert "réseaux de S6·E12 :" not in corps                   # tout est fait
+    assert "Instagram" not in corps and "réseaux de S6·E11 :" not in corps
     assert "1 épisode plus ancien non vérifié" in corps               # old-1, hors des 10 derniers
 
 
@@ -239,6 +258,14 @@ def test_la_date_des_donnees_se_lit_a_paris(monde):
 def test_un_cache_des_cases_illisible_dit_reseaux_inconnu(monde, tmp_path):
     (tmp_path / "bord").mkdir()
     (tmp_path / "bord" / "reseaux.json").write_text("{abîmé", encoding="utf-8")
+    assert _lancer() == 0
+    assert "réseaux : inconnu" in _corps(monde)
+
+
+def test_des_posts_enregistres_illisibles_disent_reseaux_inconnu(monde, monkeypatch, tmp_path):
+    chemin = tmp_path / "reseaux_publies.json"
+    chemin.write_text("{abîmé", encoding="utf-8")
+    monkeypatch.setattr(bord_reseaux, "_chemin_publies", lambda: chemin)
     assert _lancer() == 0
     assert "réseaux : inconnu" in _corps(monde)
 

@@ -106,6 +106,22 @@ def test_une_page_pleine_de_pr_ouvertes_dit_qu_elle_est_coupee(monkeypatch, bord
     assert ouvertes["coupee"] is True and len(ouvertes["episodes"]) == 100
 
 
+def test_les_pr_des_liens_retires_ont_leur_groupe_et_ne_sont_pas_des_episodes(monkeypatch, bord):
+    # Décision du 2026-12-01 : la chaîne ouvre `contenu/liens-retires-<instant>` ; sans groupe à part,
+    # elle passerait pour une PR d'épisode « faite à la main ».
+    _serveur(monkeypatch, *_tout(
+        ouvertes=[_pr(1, "contenu/liens-retires-20261202-090000"), _pr(2, "contenu/guid-2"),
+                  _pr(3, "contenu/liens-retires-20261202-100000", repo="fork/Reco"),
+                  _pr(4, "contenu/liens-rebelle")],
+        fermees=[_pr(5, "contenu/liens-retires-20261201-090000", fusion="2026-12-01T10:00:00Z")]))
+    bg.rafraichir(maintenant=MAINTENANT)
+    donnees = _cache(bord)["github"]["donnees"]
+    ouvertes = donnees["ouvertes"]
+    assert [p["numero"] for p in ouvertes["liens"]] == [1]
+    assert sorted(p["numero"] for p in ouvertes["episodes"]) == [2, 4]    # le fork n'est nulle part
+    assert [(p["numero"], p["groupe"]) for p in donnees["fusionnees"]] == [(5, "liens")]
+
+
 def test_un_titre_trop_long_est_coupe(monkeypatch, bord):
     _serveur(monkeypatch, *_tout(ouvertes=[_pr(1, "contenu/g", titre="é" * 500)]))
     bg.rafraichir(maintenant=MAINTENANT)

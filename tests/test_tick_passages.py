@@ -371,3 +371,128 @@ def test_le_rattrapage_des_graphies_part_a_chaque_passage_et_son_echec_est_note(
     [ligne] = _lignes(bord / "passages.jsonl")
     assert ligne["echecs"] == ["graphies"]
     assert "python graphies.py" in (tmp_path / "appels.txt").read_text(encoding="utf-8")
+
+
+# ---- Les sorties TMDB du tableau de bord (décision du 2026-12-01) -----------
+def _passage_sorties(tmp_path, **env_en_plus):
+    script, env = _preparer(tmp_path)
+    bord = tmp_path / "bord"
+    env.update(RECO_BORD_DIR=str(bord))
+    env.update(env_en_plus)
+    res = _lancer(script, env)
+    assert res.returncode == 0, res.stderr
+    appels = (tmp_path / "appels.txt").read_text(encoding="utf-8").splitlines()
+    [ligne] = _lignes(bord / "passages.jsonl")
+    return appels, ligne
+
+
+@pytest.mark.skipif(_SANS_ESSAI, reason="sh ou flock absent, ou Windows")
+def test_les_sorties_tmdb_partent_a_chaque_passage_sans_rien_noter_quand_elles_reussissent(tmp_path):
+    appels, ligne = _passage_sorties(tmp_path)
+    assert any("python sorties_tmdb.py" in a and "--name reco-sorties-tmdb-" in a for a in appels)
+    assert ligne["echecs"] == []
+
+
+@pytest.mark.skipif(_SANS_ESSAI, reason="sh ou flock absent, ou Windows")
+def test_une_cle_tmdb_absente_n_est_pas_un_echec_et_la_chaine_continue(tmp_path):
+    appels, ligne = _passage_sorties(tmp_path, FAUX_CODES="sorties_tmdb.py=3")
+    assert ligne["echecs"] == []  # inerte sans clé, comme l'envoi du résumé : rien n'est noté en échec
+    assert not any(a.startswith("stop ") for a in appels)
+    journal = next((tmp_path / "reco" / "logs").glob("tick-*.log")).read_text(encoding="utf-8")
+    assert "sorties TMDB en échec" not in journal
+
+
+@pytest.mark.skipif(_SANS_ESSAI, reason="sh ou flock absent, ou Windows")
+def test_un_echec_des_sorties_tmdb_reste_note(tmp_path):
+    _appels, ligne = _passage_sorties(tmp_path, FAUX_CODES="sorties_tmdb.py=1")
+    assert ligne["echecs"] == ["sorties-tmdb"]
+
+
+@pytest.mark.skipif(_SANS_ESSAI, reason="sh ou flock absent, ou Windows")
+def test_des_sorties_tmdb_trop_longues_sont_coupees_et_leur_conteneur_arrete(tmp_path):
+    appels, ligne = _passage_sorties(tmp_path, RECO_SORTIES_BORNE="1", FAUX_LENT="sorties_tmdb.py")
+    nom = re.search(r"--name (reco-sorties-tmdb-\d+) ", next(a for a in appels if "sorties_tmdb.py" in a)).group(1)
+    assert f"stop {nom}" in appels
+    assert ligne["echecs"] == ["sorties-tmdb"]
+
+
+# ---- L'envoi du résumé au tableau de bord (décision du 2026-12-01) ----------
+def _passage_envoi(tmp_path, **env_en_plus):
+    appels, ligne = _passage_sorties(tmp_path, **env_en_plus)
+    journal = next((tmp_path / "reco" / "logs").glob("tick-*.log")).read_text(encoding="utf-8")
+    return appels, ligne, journal
+
+
+@pytest.mark.skipif(_SANS_ESSAI, reason="sh ou flock absent, ou Windows")
+def test_l_envoi_part_juste_avant_les_clics_et_le_ping_sans_rien_noter_quand_il_reussit(tmp_path):
+    appels, ligne, journal = _passage_envoi(tmp_path)
+    envoi = next(i for i, a in enumerate(appels) if "python bord_envoi.py" in a and "--name reco-bord-envoi-" in a)
+    suite = [a for a in appels[envoi + 1:] if "compose run" in a]
+    assert len(suite) == 1 and "python bord_actions.py" in suite[0]  # rien d'autre entre l'envoi et le ping
+    assert appels[-1].startswith("curl ") and envoi < len(appels) - 1  # le ping Kuma vient après
+    assert ligne["echecs"] == [] and "bord-envoi" not in ligne["lancees"]
+    assert "envoi du résumé" not in journal
+
+
+@pytest.mark.skipif(_SANS_ESSAI, reason="sh ou flock absent, ou Windows")
+def test_une_cle_absente_n_est_pas_un_echec(tmp_path):
+    _, ligne, journal = _passage_envoi(tmp_path, FAUX_CODES="bord_envoi.py=3")
+    assert ligne["echecs"] == [] and "envoi du résumé" not in journal
+
+
+@pytest.mark.skipif(_SANS_ESSAI, reason="sh ou flock absent, ou Windows")
+def test_un_envoi_en_echec_est_dit_au_journal_et_le_ping_part_quand_meme(tmp_path):
+    appels, ligne, journal = _passage_envoi(tmp_path, FAUX_CODES="bord_envoi.py=1")
+    assert "envoi du résumé au tableau de bord en échec (code 1)" in journal
+    assert ligne["echecs"] == []  # passages.jsonl était déjà écrit
+    assert not any(a.startswith("stop ") for a in appels)
+    assert appels[-1].startswith("curl ")
+
+
+@pytest.mark.skipif(_SANS_ESSAI, reason="sh ou flock absent, ou Windows")
+def test_un_envoi_trop_long_est_coupe_et_son_conteneur_arrete(tmp_path):
+    appels, _, journal = _passage_envoi(tmp_path, RECO_BORD_ENVOI_BORNE="1", FAUX_LENT="bord_envoi.py")
+    nom = re.search(r"--name (reco-bord-envoi-\d+) ", next(a for a in appels if "bord_envoi.py" in a)).group(1)
+    assert f"stop {nom}" in appels
+    assert "envoi du résumé au tableau de bord en échec" in journal
+    assert appels[-1].startswith("curl ")
+
+
+# ---- L'application des clics du tableau de bord, juste après l'envoi (décision du 2026-12-01) ----------
+@pytest.mark.skipif(_SANS_ESSAI, reason="sh ou flock absent, ou Windows")
+def test_les_clics_sont_appliques_apres_l_envoi_et_avant_le_ping_sans_rien_noter_quand_ils_reussissent(tmp_path):
+    appels, ligne, journal = _passage_envoi(tmp_path)
+    place = [i for i, a in enumerate(appels) if "python bord_envoi.py" in a or "python bord_actions.py" in a]
+    assert [("bord_envoi" in appels[i]) for i in place] == [True, False]
+    assert "--name reco-bord-actions-" in appels[place[1]] and "--source un-bon-moment" in appels[place[1]]
+    assert appels[-1].startswith("curl ") and place[1] < len(appels) - 1
+    assert ligne["echecs"] == [] and "clics du tableau de bord" not in journal
+
+
+@pytest.mark.skipif(_SANS_ESSAI, reason="sh ou flock absent, ou Windows")
+def test_aucun_clic_a_faire_n_est_pas_un_echec(tmp_path):
+    _, ligne, journal = _passage_envoi(tmp_path, FAUX_CODES="bord_actions.py=3")
+    assert ligne["echecs"] == [] and "clics du tableau de bord" not in journal
+
+
+@pytest.mark.skipif(_SANS_ESSAI, reason="sh ou flock absent, ou Windows")
+def test_des_clics_non_appliques_sont_dits_au_journal_et_le_ping_part_quand_meme(tmp_path):
+    appels, ligne, journal = _passage_envoi(tmp_path, FAUX_CODES="bord_actions.py=1")
+    assert "clics du tableau de bord non appliqués (code 1)" in journal
+    assert ligne["echecs"] == [] and not any(a.startswith("stop ") for a in appels)
+    assert appels[-1].startswith("curl ")
+
+
+@pytest.mark.skipif(_SANS_ESSAI, reason="sh ou flock absent, ou Windows")
+def test_un_envoi_en_echec_n_empeche_pas_d_appliquer_les_clics(tmp_path):
+    appels, _, _ = _passage_envoi(tmp_path, FAUX_CODES="bord_envoi.py=1")
+    assert any("python bord_actions.py" in a for a in appels)
+
+
+@pytest.mark.skipif(_SANS_ESSAI, reason="sh ou flock absent, ou Windows")
+def test_des_clics_trop_longs_sont_coupes_et_leur_conteneur_arrete(tmp_path):
+    appels, _, journal = _passage_envoi(tmp_path, RECO_BORD_ACTIONS_BORNE="1", FAUX_LENT="bord_actions.py")
+    nom = re.search(r"--name (reco-bord-actions-\d+) ", next(a for a in appels if "bord_actions.py" in a)).group(1)
+    assert f"stop {nom}" in appels
+    assert "clics du tableau de bord non appliqués" in journal
+    assert appels[-1].startswith("curl ")

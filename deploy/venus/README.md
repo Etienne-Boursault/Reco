@@ -344,7 +344,7 @@ page se recharge toute seule toutes les 5 minutes.
 - **À faire d'abord** : les épisodes à relire, les PR de publication à fusionner (lues sur
   GitHub ; sans lecture de GitHub, l'état de la chaîne), les réseaux pas encore faits des 3
   derniers épisodes publiés, le nombre de signalements en attente, le nombre de liens morts
-  du dernier rapport, les PR de sorties à fusionner. Une PR porte un bouton « Ouvrir la PR »
+  du dernier rapport, les PR de liens retirés à fusionner (une ligne par PR), les PR de sorties à fusionner. Une PR porte un bouton « Ouvrir la PR »
   vers `github.com` seulement.
   Les signalements disent « inconnu » tant que l'audience n'est pas « à jour » (une lecture
   ratée garde les anciens chiffres, pas la ligne) ; les sorties disent « inconnu » tant que
@@ -404,6 +404,38 @@ page se recharge toute seule toutes les 5 minutes.
   premier lundi suivant la mise en service, le bloc dit « inconnu ». Mise en service :
   `docker compose restart review` sous le verrou du tick, une fois le `git pull` passé.
 
+### Le tableau de bord du site : ce que la chaîne envoie et ce qu'elle reçoit
+
+Décision du 2026-12-01 (« tableau de bord sur le site »). Le site ne peut pas joindre la machine de la chaîne :
+c'est elle qui lui poste, à chaque passage, un résumé de ce qu'elle seule sait, et qui prend, dans la
+réponse, les clics de l'éditeur. Trois étapes de `tick.sh` y travaillent. Chacune tourne dans un conteneur
+`pipeline` jetable, est bornée en temps (`timeout`, puis arrêt du conteneur sur 124 ou 137), n'écrit que sous
+`tools/output/bord/` (ou `RECO_BORD_DIR`) et ne prend ni le verrou du corpus ni l'arrêt de la page de relecture.
+Le détail des modules : `tools/README.md`.
+
+| Étape (ordre dans `tick.sh`) | Quand | Codes | Fichiers d'état | Sans `RECO_AUDIENCE_KEY` |
+|---|---|---|---|---|
+| Sorties TMDB : `sorties_tmdb.py`, après la relance des sorties annoncées ; borne `RECO_SORTIES_BORNE` (300 s) | à chaque passage, mais ne travaille qu'une fois par jour, au premier passage après 6 h (Paris) ; 300 appels TMDB au plus | 0 fait ou rien à faire ; 1 toutes les fiches en échec ou fichier illisible (jamais écrasé) ; 3 `TMDB_API_KEY` absente (pas un échec : rien n'est noté). Tout autre code non nul est noté `sorties-tmdb` sur le passage ; une échéance interne de 240 s écrit ce qui est fait et laisse le reste au passage suivant | `sorties.json` : sorties de 7 jours avant à 60 jours après, nombre de fiches non vérifiées, mémoire du passage d'avant | inchangé : elle ne se sert que de `TMDB_API_KEY` ; le résumé relit le fichier |
+| Envoi du résumé : `bord_envoi.py`, après `noter_passage` pour que le résumé compte le passage ; borne `RECO_BORD_ENVOI_BORNE` (300 s) | à chaque passage | 0 envoyé (ou « déjà reçu ») ; 3 clé absente ; 1 le reste, dit dans `envoi.json` | `envoi.json` (issue du dernier envoi, redite au résumé suivant) ; `actions-recues.json` (clics reçus : 200 au plus, purgés à 90 jours) | code 3 aussitôt : aucun appel, rien lu, rien écrit |
+| Application des clics : `bord_actions.py`, juste après l'envoi, même si l'envoi a échoué ; borne `RECO_BORD_ACTIONS_BORNE` (300 s) | à chaque passage | 0 clics décidés ou remis ; 3 aucun clic à faire ; 1 panne qui en laisse à faire (fichier ou état de la chaîne illisible, case YouTube non écrite, git, poussée) | `actions-recues.json` : chaque clic reçoit son issue (`appliquee`, `pr-ouverte`, `refusee`, avec sa raison), dite au site par le résumé du passage suivant | aucun clic ne se reçoit : code 3 tant que le fichier n'existe pas |
+
+- **Les échecs** de l'envoi et des clics ne se disent qu'au journal du mois : `passages.jsonl` est déjà écrit.
+  Celui des sorties TMDB est noté sur le passage.
+- **Les clics** : la case du commentaire YouTube se coche (`reseaux.json`). Un lien mort se retire des `links` de
+  chaque reco que la liste des liens morts de la chaîne (`liens.json`) cite, sur une branche
+  `contenu/liens-retires-<instant>` poussée depuis une copie d'`origin/main`, jamais depuis le clone vivant ; une
+  seule branche par passage. La clé de `/audience` suffit à forger un résumé : un lien que cette liste ne cite pas
+  est refusé. Un lien posé à la main (`customLinks`) ou venu de TMDB (`watchProviders`) n'est pas proposé au
+  retrait. Une reco que l'éditeur a modifiée dans le clone attend le passage suivant.
+- **La PR des liens retirés** s'ouvre par l'API GitHub avec `RECO_GITHUB_TOKEN` ; sans lui, la branche est poussée
+  et le clic dit « branche poussée, PR à ouvrir ». Une fois ouverte, elle donne la ligne « fusionner la PR des
+  liens retirés » dans « À faire d'abord » et dans le message du dimanche, une ligne par PR. Le lien n'est
+  retiré du site qu'à la fusion.
+- **Ce que le résumé ne porte pas** : aucune adresse, aucun nom de machine, aucun chemin ; le site refuse ces
+  formes. Les phrases d'issue sont fixes, jamais un texte reçu du site.
+- **À la main** : `docker compose run --rm -T pipeline python bord_envoi.py --source un-bon-moment` (de même
+  `bord_actions.py` et `sorties_tmdb.py`). La clé n'est jamais écrite dans une commande : elle vient du `.env`.
+
 Les polices de la page (Bebas Neue, Inter, licence OFL) sont servies par le serveur lui-même
 (`/polices/…`, `tools/review_polices/`), sans appel extérieur. `RECO_BORD_DIR` déplace
 le dossier du tableau de bord pour les essais : ne pas la poser dans le `.env`. `tick.sh` ne l'y
@@ -460,7 +492,7 @@ RECO_MATRIX_HOMESERVER=…       # les trois mêmes valeurs que les secrets GitH
 RECO_MATRIX_TOKEN=…
 RECO_MATRIX_ROOM=…
 RECO_REVIEW_URL=http://<adresse-locale>:8000   # adresse mise dans les liens Matrix ; celle du VPN marche aussi
-TMDB_API_KEY=…                 # « où regarder » des films et séries ; absente, l'épisode est finalisé quand même
+TMDB_API_KEY=…                 # « où regarder » des films et séries, et sorties à venir du tableau de bord ; absente, l'épisode est finalisé quand même
 SPOTIFY_CLIENT_ID=…            # liens Spotify ; absents, le rapport dit « no-credentials » et non « aucun lien »
 SPOTIFY_CLIENT_SECRET=…
 RECO_SPOTIFY=0                 # sans Premium, l'API répond 403 : liens posés à la publication (docs/reseaux-episode.md)
@@ -469,7 +501,7 @@ RECO_SORTIES_ANNONCEES=1       # relance quotidienne des liens à la sortie anno
 RECO_BANDEAUX=1                # bandeaux de l'écran (lecture, rapprochement, cartes, liste, rappels, signal) ; absent, rien ne change
 RECO_RAPPEL_DIMANCHE=1        # message Matrix du dimanche soir à partir de 20 h ; absent, l'étape ne fait rien
 RECO_KUMA_PUSH_URL=…           # moniteur « push » Uptime Kuma ; absent, aucun ping n'est envoyé
-RECO_AUDIENCE_KEY=…            # la même clé que chez l'hébergeur : /bord lit l'audience par GET /api/bord ; absente, la page dit « clé absente »
+RECO_AUDIENCE_KEY=…            # la même clé que /audience chez l'hébergeur : la page lit l'audience (GET /api/bord), la chaîne envoie son résumé (POST /api/bord/resume) et en reçoit les clics ; absente, la page dit « clé absente » et l'envoi ne part pas
 RECO_REVIEW_HOTES=…            # facultatif : autres noms admis par la garde des hôtes (virgules ou espaces) ; lu seulement en mode réseau local (ALLOW_LAN)
 ```
 

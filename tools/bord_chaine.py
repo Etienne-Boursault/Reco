@@ -228,10 +228,13 @@ def etat_chaine(source_id: str, *, db_path: Path | None = None, nb_passages: int
     # Toutes : l'état est écrit trié par clé, un plafond garderait les premières
     # par ordre alphabétique et cacherait la dernière.
     erreurs = [str(m) for m in signalees.values()] if isinstance(signalees, dict) else []
+    # Le nom de l'étape (« extraction » de « extraction:yt-A »), jamais le message : c'est tout ce que
+    # le résumé envoyé au site en garde (décision du 2026-12-01, tableau de bord sur le site).
+    en_echec = sorted({str(cle).split(":", 1)[0] for cle in signalees}) if isinstance(signalees, dict) else []
     # `etat_lu` : l'état a été lu, même sans épisode à montrer.
     # Sans le compte des fiches illisibles, un épisode plus ancien passerait
     # pour « l'épisode de la semaine ».
     return {"episode": episode, "etapes": liste, "erreurs": erreurs, "etat_lu": etat is not None,
-            "fiches_illisibles": illisibles, "attente_bandeaux": attente,
+            "fiches_illisibles": illisibles, "attente_bandeaux": attente, "etapes_en_echec": en_echec,
             "passages": lire_passages(bord_dir() / "passages.jsonl", nb_passages),
             "en_cours": lire_en_cours(bord_dir() / "en-cours")}
