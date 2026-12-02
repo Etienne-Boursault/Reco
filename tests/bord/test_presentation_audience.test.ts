@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const getCollection = vi.fn();
 vi.mock('astro:content', () => ({ getCollection: (nom: string) => getCollection(nom) }));
 
-const { hauteursDesJours, lireLesTitres, nomDePlateforme, parts, pileParRang, titreDePage } = await import('../../src/lib/bord/presentation-audience');
+const { hauteursDesJours, lireLesTitres, nomDePlateforme, nomDeProvenance, parts, pileParRang, titreDePage } = await import('../../src/lib/bord/presentation-audience');
 type Titres = Parameters<typeof titreDePage>[1];
 
 const TITRES: Titres = {
@@ -21,22 +21,37 @@ const TITRES: Titres = {
     { source: 'un-bon-moment', guid: 'g14', titre: 'Un titre libre, sans code' },
     { source: 'un-bon-moment', guid: 'g15', titre: '' },
   ],
+  emissions: { 'un-bon-moment': 'Un Bon Moment' },
   oeuvres: [{ id: 'abc123', titre: 'Karma' }],
 };
 
 describe('titreDePage', () => {
-  it('nomme un épisode « S6-E11 · titre », sans répéter le code du titre', () => {
-    expect(titreDePage('/un-bon-moment/episode/g11', TITRES)).toBe('S6-E11 · Kateb et Ménochet les pieds sur Terre (Un Bon Moment)');
-    expect(titreDePage('/un-bon-moment/episode/g12', TITRES)).toBe('S6-E12 · Un titre sans saison (Un Bon Moment)');
+  it('nomme un épisode « Épisode S6-E11 · titre », sans répéter le code du titre ni le nom de l’émission', () => {
+    expect(titreDePage('/un-bon-moment/episode/g11', TITRES)).toBe('Épisode S6-E11 · Kateb et Ménochet les pieds sur Terre');
+    expect(titreDePage('/un-bon-moment/episode/g12', TITRES)).toBe('Épisode S6-E12 · Un titre sans saison');
+  });
+
+  it('garde la parenthèse d’un titre qui n’est pas le nom de l’émission, et le titre entier sans nom d’émission connu', () => {
+    const titres = { ...TITRES, episodes: [{ source: 'un-bon-moment', guid: 'g16', titre: 'Un duo (au cinéma) (UN BON MOMENT, S6-E16)', saison: 6, numero: 16 }] };
+
+    expect(titreDePage('/un-bon-moment/episode/g16', titres)).toBe('Épisode S6-E16 · Un duo (au cinéma)');
+    expect(titreDePage('/un-bon-moment/episode/g16', { ...titres, emissions: undefined })).toBe('Épisode S6-E16 · Un duo (au cinéma) (UN BON MOMENT)');
   });
 
   it('prend le code de la saison et du numéro, ou garde le titre seul quand il n’y a aucun code', () => {
-    expect(titreDePage('/un-bon-moment/episode/g13', TITRES)).toBe('S6-E13 · Hors-série');
-    expect(titreDePage('/un-bon-moment/episode/g14', TITRES)).toBe('Un titre libre, sans code');
+    expect(titreDePage('/un-bon-moment/episode/g13', TITRES)).toBe('Épisode S6-E13 · Hors-série');
+    expect(titreDePage('/un-bon-moment/episode/g14', TITRES)).toBe('Épisode Un titre libre, sans code');
   });
 
-  it('nomme une fiche d’œuvre par son titre', () => {
-    expect(titreDePage('/un-bon-moment/oeuvre/abc123', TITRES)).toBe('Karma');
+  it('nomme une fiche d’œuvre « Fiche « titre » »', () => {
+    expect(titreDePage('/un-bon-moment/oeuvre/abc123', TITRES)).toBe('Fiche « Karma »');
+  });
+
+  it('cherche la fiche dans la bonne source : sans mention visible dans celle de la page, le chemin reste', () => {
+    const titres = { ...TITRES, sources: ['un-bon-moment', 'autre'], oeuvres: [{ id: 'abc123', titre: 'Karma', sources: ['un-bon-moment'] }] };
+
+    expect(titreDePage('/un-bon-moment/oeuvre/abc123', titres)).toBe('Fiche « Karma »');
+    expect(titreDePage('/autre/oeuvre/abc123', titres)).toBe('/autre/oeuvre/abc123');
   });
 
   it('nomme l’accueil du site et celui d’un podcast', () => {
@@ -63,7 +78,7 @@ describe('titreDePage', () => {
   it('lit un identifiant encodé dans l’adresse', () => {
     const titres = { ...TITRES, oeuvres: [{ id: 'é', titre: 'Accent' }] };
 
-    expect(titreDePage('/un-bon-moment/oeuvre/%C3%A9', titres)).toBe('Accent');
+    expect(titreDePage('/un-bon-moment/oeuvre/%C3%A9', titres)).toBe('Fiche « Accent »');
   });
 });
 
@@ -72,26 +87,46 @@ describe('lireLesTitres', () => {
     getCollection.mockReset();
   });
 
-  it('lit les trois collections du site', async () => {
+  it('lit les collections du site ; la fiche d’une œuvre n’existe que dans les sources où une mention visible la porte', async () => {
     getCollection.mockImplementation(async (nom: string) => ({
-      sources: [{ id: 'un-bon-moment' }],
+      sources: [{ id: 'un-bon-moment', data: { title: 'Un Bon Moment' } }],
       episodes: [{ data: { sourceId: { id: 'un-bon-moment' }, guid: 'g1', title: 'T', season: 6, number: 1 } }],
-      items: [{ data: { id: 'i1', title: 'Film' } }],
+      items: [{ data: { id: 'i1', title: 'Film' } }, { data: { id: 'i2', title: 'Écartée' } }, { data: { id: 'i3', title: 'Sans mention' } }],
+      mentions: [
+        { data: { itemId: 'i1', status: 'validated', sourceRef: { sourceId: 'un-bon-moment' } } },
+        { data: { itemId: 'i2', status: 'discarded', sourceRef: { sourceId: 'un-bon-moment' } } },
+      ],
     })[nom]);
 
     expect(await lireLesTitres()).toEqual({
       sources: ['un-bon-moment'],
+      emissions: { 'un-bon-moment': 'Un Bon Moment' },
       episodes: [{ source: 'un-bon-moment', guid: 'g1', titre: 'T', saison: 6, numero: 1 }],
-      oeuvres: [{ id: 'i1', titre: 'Film' }],
+      oeuvres: [{ id: 'i1', titre: 'Film', sources: ['un-bon-moment'] }, { id: 'i2', titre: 'Écartée', sources: [] }, { id: 'i3', titre: 'Sans mention', sources: [] }],
     });
   });
 
-  it('rend des listes vides quand une collection ne se lit pas : les pages gardent leur chemin', async () => {
+  it('rend des listes vides quand une collection ne se lit pas, et le dit dans le journal : les pages gardent leur chemin', async () => {
+    const journal = vi.spyOn(console, 'error').mockImplementation(() => {});
     getCollection.mockImplementation(() => {
       throw new Error('illisible');
     });
 
-    expect(await lireLesTitres()).toEqual({ sources: [], episodes: [], oeuvres: [] });
+    expect(await lireLesTitres()).toEqual({ sources: [], emissions: {}, episodes: [], oeuvres: [] });
+    expect(journal).toHaveBeenCalledTimes(4);
+    expect(String(journal.mock.calls[0][0])).toContain('sources');
+    journal.mockRestore();
+  });
+
+  it('sans les mentions, une fiche d’œuvre reste nommée : on ne sait pas dans quelle source elle existe', async () => {
+    const journal = vi.spyOn(console, 'error').mockImplementation(() => {});
+    getCollection.mockImplementation(async (nom: string) => {
+      if (nom === 'mentions') throw new Error('illisible');
+      return ({ sources: [], episodes: [], items: [{ data: { id: 'i1', title: 'Film' } }] })[nom];
+    });
+
+    expect((await lireLesTitres()).oeuvres).toEqual([{ id: 'i1', titre: 'Film' }]);
+    journal.mockRestore();
   });
 });
 
@@ -103,6 +138,19 @@ describe('nomDePlateforme', () => {
 
   it('garde telle quelle une catégorie inconnue, y compris un nom de l’objet', () => {
     expect(['deezer', 'toString', '__proto__'].map(nomDePlateforme)).toEqual(['deezer', 'toString', '__proto__']);
+  });
+});
+
+describe('nomDeProvenance', () => {
+  it.each([
+    ['www.google.com', 'Google'], ['www.instagram.com', 'Instagram'], ['l.instagram.com', 'Instagram'], ['www.youtube.com', 'YouTube'],
+    ['l.facebook.com', 'Facebook'], ['www.bing.com', 'Bing'], ['duckduckgo.com', 'DuckDuckGo'], ['www.qwant.com', 'Qwant'],
+  ])('%s se dit « %s »', (hote, nom) => {
+    expect(nomDeProvenance(hote)).toBe(nom);
+  });
+
+  it('un hôte inconnu s’affiche sans « www. », et un nom de l’objet reste tel quel', () => {
+    expect(['www.exemple.test', 'exemple.fr', 'toString', '__proto__'].map(nomDeProvenance)).toEqual(['exemple.test', 'exemple.fr', 'toString', '__proto__']);
   });
 });
 

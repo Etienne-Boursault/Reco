@@ -18,36 +18,56 @@ import { suiteDuTitre } from './lecture';
 
 export interface TitresDesPages {
   sources: string[];
+  /** Le nom de l'émission de chaque source (`id` → titre), pour le retirer de la fin des titres d'épisode. */
+  emissions?: Record<string, string>;
   episodes: { source: string; guid: string; titre: string; saison?: number; numero?: number }[];
-  oeuvres: { id: string; titre: string }[];
+  /** `sources` : celles où la fiche existe (une mention visible) ; absent si les mentions n'ont pas pu être lues. */
+  oeuvres: { id: string; titre: string; sources?: string[] }[];
 }
 
-/** Les titres connus du site, lus dans les collections ; une collection illisible donne une liste vide, les pages gardent alors leur chemin. */
+/**
+ * Les titres connus du site, lus dans les collections ; une collection illisible donne une liste vide
+ * (dite dans le journal du serveur), les pages gardent alors leur chemin.
+ */
 export async function lireLesTitres(): Promise<TitresDesPages> {
-  const lire = async (nom: 'sources' | 'episodes' | 'items'): Promise<any[]> => {
+  const lire = async (nom: 'sources' | 'episodes' | 'items' | 'mentions'): Promise<any[] | null> => {
     try {
       return await getCollection(nom);
-    } catch {
-      return [];
+    } catch (e) {
+      console.error(`[bord] collection « ${nom} » illisible :`, e);
+      return null;
     }
   };
-  const [sources, episodes, items] = await Promise.all([lire('sources'), lire('episodes'), lire('items')]);
+  const [sources, episodes, items, mentions] = await Promise.all([lire('sources'), lire('episodes'), lire('items'), lire('mentions')]);
+  // La fiche d'une œuvre n'existe que dans les sources où elle a une mention visible (comme `utils/oeuvreDesRecos.ts`).
+  const parOeuvre = new Map<string, Set<string>>();
+  for (const m of mentions ?? []) {
+    if (m.data.status !== 'discarded') parOeuvre.set(m.data.itemId, (parOeuvre.get(m.data.itemId) ?? new Set()).add(m.data.sourceRef.sourceId));
+  }
   return {
-    sources: sources.map((s) => s.id),
-    episodes: episodes.map((e) => ({ source: e.data.sourceId.id, guid: e.data.guid, titre: e.data.title, saison: e.data.season, numero: e.data.number })),
-    oeuvres: items.map((i) => ({ id: i.data.id, titre: i.data.title })),
+    sources: (sources ?? []).map((s) => s.id),
+    emissions: Object.fromEntries((sources ?? []).filter((s) => s.data?.title).map((s) => [s.id, s.data.title])),
+    episodes: (episodes ?? []).map((e) => ({ source: e.data.sourceId.id, guid: e.data.guid, titre: e.data.title, saison: e.data.season, numero: e.data.number })),
+    oeuvres: (items ?? []).map((i) => ({ id: i.data.id, titre: i.data.title, ...(mentions ? { sources: [...(parOeuvre.get(i.data.id) ?? [])] } : {}) })),
   };
 }
 
-function titreDEpisode(e: TitresDesPages['episodes'][number]): string {
+/** Le titre sans « (nom de l'émission) » à la fin : le nom de l'émission est celui de toutes les pages. */
+function sansEmission(titre: string, emission: string | undefined): string {
+  const fin = emission ? `(${emission})` : null;
+  const net = titre.trimEnd();
+  return fin && net.toLowerCase().endsWith(fin.toLowerCase()) ? net.slice(0, -fin.length).trimEnd() : titre;
+}
+
+function titreDEpisode(e: TitresDesPages['episodes'][number], emission?: string): string {
   const dansLeTitre = /S\d+-E\d+/i.exec(e.titre)?.[0] ?? null;
   const code = e.saison && e.numero ? `S${e.saison}-E${e.numero}` : dansLeTitre;
   // `suiteDuTitre` retire le code ; sans code dans le titre, elle viderait tout le titre.
-  const suite = dansLeTitre ? suiteDuTitre({ titre: e.titre, guid: e.guid }) : e.titre;
+  const suite = sansEmission(dansLeTitre ? suiteDuTitre({ titre: e.titre, guid: e.guid }) : e.titre, emission);
   return [code, suite].filter(Boolean).join(' · ');
 }
 
-/** « S6-E11 · titre » pour un épisode, le titre d'une fiche d'œuvre, « Accueil » ; sinon le chemin tel quel. */
+/** « Épisode S6-E11 · titre », « Fiche « Karma » », « Accueil » ; sinon le chemin tel quel. */
 export function titreDePage(chemin: string, titres: TitresDesPages): string {
   if (chemin === '/') return 'Accueil';
   const morceaux = chemin.split('/').slice(1).map((m) => {
@@ -63,11 +83,30 @@ export function titreDePage(chemin: string, titres: TitresDesPages): string {
   if (suite.length > 0 || id === undefined) return chemin;
   if (rubrique === 'episode') {
     const e = titres.episodes.find((x) => x.source === source && x.guid === id);
-    return (e && titreDEpisode(e)) || chemin;
+    const titre = e && titreDEpisode(e, titres.emissions?.[source]);
+    return titre ? `Épisode ${titre}` : chemin;
   }
-  if (rubrique === 'oeuvre') return titres.oeuvres.find((x) => x.id === id)?.titre ?? chemin;
+  if (rubrique === 'oeuvre') {
+    // Sans mention visible dans cette source, la fiche n'y existe pas : la page se dit par son chemin.
+    const o = titres.oeuvres.find((x) => x.id === id && (x.sources === undefined || x.sources.includes(source)));
+    return o ? `Fiche « ${o.titre} »` : chemin;
+  }
   return chemin;
 }
+
+// --- Provenances -----------------------------------------------------------------------------
+
+const PROVENANCES: Record<string, string> = {
+  'www.google.com': 'Google', 'google.com': 'Google', 'www.google.fr': 'Google', 'google.fr': 'Google',
+  'www.instagram.com': 'Instagram', 'l.instagram.com': 'Instagram', 'instagram.com': 'Instagram',
+  'www.youtube.com': 'YouTube', 'm.youtube.com': 'YouTube', 'youtube.com': 'YouTube',
+  'l.facebook.com': 'Facebook', 'www.facebook.com': 'Facebook', 'm.facebook.com': 'Facebook', 'facebook.com': 'Facebook',
+  'www.bing.com': 'Bing', 'bing.com': 'Bing',
+  'duckduckgo.com': 'DuckDuckGo', 'www.qwant.com': 'Qwant', 'qwant.com': 'Qwant',
+};
+
+/** « www.google.com » → « Google » ; un hôte qu'on ne connaît pas s'affiche tel quel, sans « www. ». */
+export const nomDeProvenance = (hote: string): string => (Object.hasOwn(PROVENANCES, hote) ? PROVENANCES[hote] : hote.replace(/^www\./, ''));
 
 // --- Plateformes -----------------------------------------------------------------------------
 

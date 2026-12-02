@@ -6,12 +6,16 @@
  * AUD-2 A pays, AUD-3 B appareil et système ; ADR 0056).
  *
  * Mise à l'écran refaite le 2026-12-02 (« les graphiques de l'audience ne sont pas
- * clairs et ne correspondent pas à la maquette ») : quatre grands chiffres, des
- * barres de visiteurs par jour, des barres empilées en couleur avec leur légende
- * (provenance, pays, durée, appareil, système), et à droite les pages par leur
- * titre, les clics par plateforme au nom lisible et les 404. Écartés faute de
- * donnée : l'évolution en %, les fiches fusionnées, les visites écartées, l'appareil
- * croisé avec le système ; pas de badge « nouveau » non plus, rien ne le justifie.
+ * clairs et ne correspondent pas à la maquette ») : quatre grands chiffres sur une
+ * ligne avec une légende courte, des barres de visiteurs par jour, des barres
+ * empilées en couleur avec leur légende (provenance, pays, durée, appareil ; le
+ * système reste sur `/audience`), et à droite les pages par leur titre, les clics
+ * par plateforme au nom lisible et les 404. Les explications longues sont dans des
+ * infobulles (`title`) ; en bas, une seule note, celle qui change ce qu'on lit.
+ * Écartés faute de donnée : l'évolution en %, les fiches fusionnées, les visites
+ * écartées, l'appareil croisé avec le système ; pas de badge « nouveau » non plus.
+ * La provenance compte des arrivées (la première page du jour de chaque visiteur),
+ * nommées comme les gens les connaissent (« Google », pas `www.google.com`).
  *
  * Tous les chiffres viennent d'`agregerVisite`, la seule porte vers les mesures :
  * rien n'est recompté ici, et le chiffre de l'onglet Général (confirmés, 7 jours)
@@ -34,7 +38,7 @@
  */
 import type { AudienceCourte, Qui } from '../../lib/bord/lecture';
 import { ONGLETS_BORD, jourCourt, nomDuPays } from '../../lib/bord/lecture';
-import { hauteursDesJours, lireLesTitres, nomDePlateforme, parts, pileParRang, titreDePage } from '../../lib/bord/presentation-audience';
+import { hauteursDesJours, lireLesTitres, nomDePlateforme, nomDeProvenance, parts, pileParRang, titreDePage } from '../../lib/bord/presentation-audience';
 import type { Part } from '../../lib/bord/presentation-audience';
 
 interface Props {
@@ -47,10 +51,10 @@ const { audience, qui, cle } = Astro.props;
 const a = audience.etat === 'lu' ? audience.agregat : null;
 const chemin = ONGLETS_BORD.find((o) => o.cle === 'audience')?.chemin;
 const adresse = (valeur: Qui) => `${chemin}?cle=${encodeURIComponent(cle)}${valeur === 'confirmes' ? '' : `&qui=${valeur}`}`;
-const FILTRES: { qui: Qui; libelle: string }[] = [
-  { qui: 'confirmes', libelle: 'Humains confirmés' },
-  { qui: 'incertains', libelle: 'Incertains compris' },
-  { qui: 'tout', libelle: 'Tout, robots compris' },
+const FILTRES: { qui: Qui; libelle: string; aide: string }[] = [
+  { qui: 'confirmes', libelle: 'Humains confirmés', aide: 'Confirmés : un signal du navigateur prouve qu’une personne a ouvert la page.' },
+  { qui: 'incertains', libelle: 'Incertains compris', aide: 'Incertains : pas de preuve, mais rien d’un robot.' },
+  { qui: 'tout', libelle: 'Tout, robots compris', aide: 'Tout : les robots aussi.' },
 ];
 
 const nombre = (n: number) => n.toLocaleString('fr-FR');
@@ -58,13 +62,12 @@ const somme = (liste: { n: number }[]) => liste.reduce((s, c) => s + c.n, 0);
 const nommer = (noms: Map<string, string>) => (c: { cle: string; n: number }) => ({ nom: noms.get(c.cle) ?? c.cle, n: c.n });
 
 const APPAREILS = new Map([['telephone', 'Téléphone'], ['tablette', 'Tablette'], ['ordinateur', 'Ordinateur']]);
-const SYSTEMES = new Map([['ios', 'iPhone'], ['android', 'Android'], ['windows', 'Windows'], ['mac', 'Mac'], ['linux', 'Linux']]);
 // Une couleur par tranche, du gris (le plus court) au jaune (le plus long), comme la charte.
 const TRANCHES = new Map([['moins-10s', ['moins de 10 s', 'k5']], ['10s-1min', ['10 s à 1 min', 'k4']], ['1-5min', ['1 à 5 min', 'k2']], ['plus-5min', ['plus de 5 min', 'k1']]]);
 
-type Rangee = { titre: string; parts: Part[]; dit: string; fin?: string; reste?: string };
+type Rangee = { titre: string; parts: Part[]; dit: string; aide: string; fin?: string; reste?: string };
 const rangees: Rangee[] = [];
-const notes: string[] = [];
+let note: string | null = null; // une seule note en bas
 let sansSignal = false;
 let parJour: { nom: string; n: number | null }[] = [];
 let hauteurs: (number | null)[] = [];
@@ -86,36 +89,43 @@ if (a) {
   const d = a.durees;
   /** Ce que la barre regroupe dans « autres » : les valeurs distinctes de la période moins celles que la légende nomme (F23). */
   const resteDe = (p: Part[], liste: { cle: string }[], nomDe: (cle: string) => string, distincts: number, mot: string) => {
-    const nommees = p.filter((x) => liste.some((c) => nomDe(c.cle) === x.nom)).length;
-    return distincts > nommees ? `+ ${distincts - nommees} autres ${mot} : leur total est la part « autres »` : undefined;
+    const nommees = liste.filter((c) => p.some((x) => x.nom === nomDe(c.cle))).length; // des valeurs, pas des noms : deux hôtes d'Instagram n'en font qu'un dans la barre
+    return distincts > nommees ? `+ ${distincts - nommees} autres ${mot}, dans « autres »` : undefined;
   };
 
+  // Les arrivées : un hôte lisible (« Google »), les deux hôtes d'un même nom additionnés.
+  const nomsProvenance = new Map<string, number>();
+  for (const c of a.provenances) nomsProvenance.set(nomDeProvenance(c.cle), (nomsProvenance.get(nomDeProvenance(c.cle)) ?? 0) + c.n);
   const provenance = pileParRang(
-    [...a.provenances.map((c) => ({ nom: c.cle, n: c.n })), { nom: 'adresse tapée ou lien direct', n: a.sansProvenance }],
+    [...[...nomsProvenance].map(([nom, n]) => ({ nom, n })), { nom: 'adresse tapée ou favori', n: a.sansProvenance }],
     a.provenancesAutres,
   );
-  rangees.push({ titre: 'Provenance', parts: provenance, dit: 'aucune provenance connue : adresse tapée, favori ou référent masqué.', reste: resteDe(provenance, a.provenances, (cle) => cle, a.provenancesDistinctes, 'provenances') });
+  rangees.push({
+    titre: 'Provenance', parts: provenance, dit: 'aucune provenance connue : adresse tapée, favori ou référent masqué.',
+    aide: 'Les arrivées : la provenance de la première page du jour de chaque visiteur. Adresse tapée, favori ou référent masqué : « adresse tapée ou favori ».',
+    reste: resteDe(provenance, a.provenances, nomDeProvenance, a.provenancesDistinctes, 'provenances'),
+  });
 
   const pays = pileParRang(a.paysConnus.map((c) => ({ nom: nomDuPays(c.cle), n: c.n })), a.paysAutres);
-  rangees.push({ titre: 'Pays', parts: pays, dit: 'inconnu : aucune visite ne porte de pays.', reste: resteDe(pays, a.paysConnus, nomDuPays, a.paysDistincts, 'pays') });
+  rangees.push({ titre: 'Pays', parts: pays, dit: 'inconnu : aucune visite ne porte de pays.', aide: 'Compté en pages vues.', reste: resteDe(pays, a.paysConnus, nomDuPays, a.paysDistincts, 'pays') });
   const sansPays = a.pagesVues - somme(a.paysConnus) - a.paysAutres;
-  if (pays.length > 0 && sansPays > 0) notes.push(`${nombre(sansPays)} pages vues sans pays connu : elles ne sont pas comptées dans la barre des pays.`);
+  if (pays.length > 0 && sansPays > 0) note = `${nombre(sansPays)} pages vues sans pays connu, non comptées dans la barre des pays.`;
 
   const tranches = parts(d.tranches.map((t) => ({ nom: TRANCHES.get(t.cle)?.[0] ?? t.cle, n: t.n, k: TRANCHES.get(t.cle)?.[1] ?? 'k5' })));
   rangees.push({
     titre: 'Durée de visite',
     parts: d.etat === 'mesure' ? tranches : [],
     dit: d.etat === 'non-rattachable' ? 'inconnu : des fins de visite sont arrivées, aucune ne se rattache à une visite de ce filtre.' : 'pas encore mesuré : aucune fin de visite reçue sur ces jours.',
+    aide: 'Compté en visites. A interagi : la personne a défilé, touché l’écran ou tapé au clavier.',
     fin: d.interagi ? `a interagi ${d.interagi.pct} % (${d.interagi.oui} sur ${d.interagi.total})` : undefined,
   });
-  if (d.interagi) notes.push('A interagi : la personne a défilé, touché l’écran ou tapé au clavier. La durée compte des visites, les autres barres des pages vues.');
 
-  rangees.push({ titre: 'Appareil', parts: pileParRang(a.appareils.map(nommer(APPAREILS))), dit: 'inconnu : aucune visite ne dit son appareil.' });
-  notes.push('Tablette : presque seulement des tablettes Android, car un iPad se présente comme un Mac par défaut.');
-  if (a.appareils.some((x) => x.cle === 'mobile (avant)')) notes.push('« mobile (avant) » : lignes d’avant la mesure nouvelle, téléphone ou tablette sans distinction.');
-  if (!mesureNouvelle) notes.push('Pas encore mesuré en téléphone, tablette et ordinateur : ces lignes datent d’avant.');
-
-  rangees.push({ titre: 'Système', parts: mesureNouvelle ? pileParRang(a.systemes.map(nommer(SYSTEMES))) : [], dit: 'pas encore mesuré : aucune visite ne dit son système.' });
+  const aideAppareil = [
+    'Tablette : presque seulement des tablettes Android, car un iPad se présente comme un Mac par défaut.',
+    a.appareils.some((x) => x.cle === 'mobile (avant)') ? '« mobile (avant) » : lignes d’avant la mesure nouvelle, téléphone ou tablette sans distinction.' : '',
+    mesureNouvelle ? '' : 'Pas encore mesuré en téléphone, tablette et ordinateur : ces lignes datent d’avant.',
+  ].filter(Boolean).join(' ');
+  rangees.push({ titre: 'Appareil', parts: pileParRang(a.appareils.map(nommer(APPAREILS))), dit: 'inconnu : aucune visite ne dit son appareil.', aide: aideAppareil });
 
   const titres = await lireLesTitres();
   pages = a.topPages.slice(0, 5).map((c) => ({ nom: titreDePage(c.cle, titres), n: c.n }));
@@ -131,12 +141,8 @@ const sondes = a?.sondes ?? 0;
     {a?.du && a.au && <span class="petit">du {jourCourt(a.du)} au {jourCourt(a.au)}</span>}
   </h2>
   <nav class="filtre" aria-label="Qui est compté">
-    {FILTRES.map((f) => <a href={adresse(f.qui)} aria-current={f.qui === qui ? 'true' : undefined}>{f.libelle}</a>)}
+    {FILTRES.map((f) => <a href={adresse(f.qui)} title={f.aide} aria-current={f.qui === qui ? 'true' : undefined}>{f.libelle}</a>)}
   </nav>
-  <p class="petit">
-    Confirmés : un signal du navigateur prouve qu’une personne a ouvert la page. Incertains : pas de preuve, mais rien d’un robot.
-    Tout : les robots aussi.
-  </p>
 
   {a === null ? (
     <p class="inconnu">inconnu : les mesures de visites n’ont pas pu être lues.</p>
@@ -147,13 +153,13 @@ const sondes = a?.sondes ?? 0;
   ) : (
     <>
       <div class="cles">
-        <div class="cle"><b>{nombre(a.visiteurs)}</b><span>visiteurs, comptés jour par jour</span></div>
+        <div class="cle" title="Comptés jour par jour : une personne qui revient un autre jour compte deux fois."><b>{nombre(a.visiteurs)}</b><span>visiteurs</span></div>
         <div class="cle"><b>{nombre(a.pagesVues)}</b><span>pages vues</span></div>
-        <div class="cle"><b>{nombre(clics)}</b><span>clics vers une plateforme (tous les clics de la période)</span></div>
+        <div class="cle" title="Tous les clics de la période, quel que soit le filtre : un clic ne porte aucun identifiant de visiteur."><b>{nombre(clics)}</b><span>clics vers une plateforme</span></div>
         {a.revenants ? (
-          <div class="cle"><b>{nombre(a.revenants.pct)} %</b><span>des visiteurs confirmés étaient déjà venus ({a.revenants.oui} sur {a.revenants.total})</span></div>
+          <div class="cle" title={`${a.revenants.oui} des ${a.revenants.total} visiteurs confirmés étaient déjà venus.`}><b>{nombre(a.revenants.pct)} %</b><span>revenants</span></div>
         ) : (
-          <div class="cle"><b>—</b><span>revenants : pas assez de visites pour une part (moins de 10 par case)</span></div>
+          <div class="cle"><b>—</b><span>revenants : pas assez de visites</span></div>
         )}
       </div>
       <div>
@@ -164,12 +170,12 @@ const sondes = a?.sondes ?? 0;
         <div class="jours-l">
           {parJour.map((j) => <span>{j.nom}<b>{j.n === null ? 'inconnu' : nombre(j.n)}</b></span>)}
         </div>
-        <p class="petit">Un jour « inconnu » n’a aucune mesure lue, ou, pour les confirmés, date d’avant le tri des visiteurs.</p>
+        {parJour.some((j) => j.n === null) && <p class="petit">inconnu : jour sans mesure, ou d’avant le tri des visiteurs.</p>}
       </div>
       <dl class="repart">
         {rangees.map((r) => (
           <>
-            <dt>{r.titre}</dt>
+            <dt title={r.aide}>{r.titre}</dt>
             <dd>
               {r.parts.length === 0 ? (
                 <p class="inconnu">{r.dit}</p>
@@ -189,7 +195,7 @@ const sondes = a?.sondes ?? 0;
           </>
         ))}
       </dl>
-      {notes.map((n) => <p class="petit">{n}</p>)}
+      {note && <p class="petit">{note}</p>}
     </>
   )}
 </div>
@@ -214,7 +220,6 @@ const sondes = a?.sondes ?? 0;
           <ul class="liste">{plateformes.map((l) => <li><span>{l.nom}</span><small>{nombre(l.n)}</small></li>)}</ul>
         )}
         {a.plateformesDistinctes > plateformes.length && <p class="petit">+ {a.plateformesDistinctes - plateformes.length} autres plateformes</p>}
-        <p class="petit">Tous les clics sont comptés, quel que soit le filtre : un clic ne porte aucun identifiant de visiteur.</p>
       </div>
       <div>
         <h2>Pages introuvables (404)</h2>
@@ -222,7 +227,7 @@ const sondes = a?.sondes ?? 0;
           <p class="inconnu">{sansSignal ? 'pas encore mesuré : tant qu’aucun signal n’est reçu, personne n’est confirmable.' : 'aucune page introuvable.'}</p>
         ) : (
           <ul class="liste">
-            <li><span>Cette semaine</span><small>{nombre(a.erreurs404Total)}</small></li>
+            <li><span>7 derniers jours</span><small>{nombre(a.erreurs404Total)}</small></li>
             {introuvables.map((l) => <li><span>{l.nom}</span><small>{nombre(l.n)}</small></li>)}
           </ul>
         )}
