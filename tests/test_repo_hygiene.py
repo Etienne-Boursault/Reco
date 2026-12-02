@@ -179,8 +179,12 @@ def test_la_garde_des_marques_voit_chaque_forme_et_laisse_passer_les_renvois_lis
 # écrites dans la documentation de déploiement, puis l'une d'elles est revenue dans un test. On les garde par leur
 # empreinte (SHA-256, 16 premiers signes), pour que ce test ne les écrive pas lui-même. Tout le dépôt est contrôlé,
 # tests compris. Pour un exemple, prendre une adresse réservée à la documentation (`203.0.113.7`, `198.51.100.0/24`).
-EMPREINTES_INTERDITES = frozenset({"2b20540ab0f12677", "6630f1d0895e1a29", "d01a825c13311b46", "6e6de366f1f6bea1"})
-ADRESSE_IPV4 = re.compile(r"(?<![\d.])\d{1,3}(?:\.\d{1,3}){3}(?:/\d{1,2})?(?![\d.])")
+EMPREINTES_INTERDITES = frozenset({
+    "2b20540ab0f12677", "6630f1d0895e1a29", "d01a825c13311b46", "6e6de366f1f6bea1",  # machine, VPN, deux plages
+    "805ebf201c523f69", "67e0142bdc18c8dd", "d6fc3593ff8d09ff",  # un autre poste, et les deux réseaux sans masque
+})
+# Une adresse en fin de phrase est suivie d'un point : seul un point suivi d'un chiffre la prolonge.
+ADRESSE_IPV4 = re.compile(r"(?<!\d)(?<!\d\.)\d{1,3}(?:\.\d{1,3}){3}(?:/\d{1,2})?(?!\.?\d)")
 
 
 def _adresses_interdites(fichiers: dict[str, str], interdites: frozenset[str] = EMPREINTES_INTERDITES) -> list[str]:
@@ -207,7 +211,9 @@ def test_la_garde_des_adresses_voit_une_adresse_interdite_avec_ou_sans_plage():
     import hashlib
     interdites = frozenset(hashlib.sha256(a.encode()).hexdigest()[:16] for a in ("203.0.113.7", "198.51.100.0/24"))
     fichiers = {
-        "deploy/a.md": "sur <http://203.0.113.7:8000>\nplage `198.51.100.0/24`\n",
-        "tests/b.py": "ip = '203.0.113.70'  # autre adresse\nv = '1.203.0.113.7'\n",
+        "deploy/a.md": "sur <http://203.0.113.7:8000>\nplage `198.51.100.0/24`\nelle écoute sur 203.0.113.7.\n"
+                       "depuis 198.51.100.0/24.\n",
+        "tests/b.py": "ip = '203.0.113.70'  # autre adresse\nv = '1.203.0.113.7'\nw = '203.0.113.7.5'\n",
     }
-    assert _adresses_interdites(fichiers, interdites) == ["deploy/a.md:1", "deploy/a.md:2"]
+    assert _adresses_interdites(fichiers, interdites) == ["deploy/a.md:1", "deploy/a.md:2", "deploy/a.md:3",
+                                                          "deploy/a.md:4"]

@@ -208,7 +208,7 @@ def test_base_handler_requires_source_id():
 
 # ===== _is_private_ip =======================================================
 @pytest.mark.parametrize("ip, expected", [
-    ("192.168.1.10", True),
+    ("192.168.0.10", True),
     ("10.0.0.1", True),
     ("172.16.5.4", True),
     ("127.0.0.1", True),

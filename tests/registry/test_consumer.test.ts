@@ -48,7 +48,7 @@ describe('slugFromSiteUrl', () => {
   });
 
   it('F-L-3 : rejette IPv4 (DNS rebinding / privacy)', () => {
-    expect(slugFromSiteUrl('https://192.168.1.10/')).toBe('unknown');
+    expect(slugFromSiteUrl('https://192.168.0.10/')).toBe('unknown');
     expect(slugFromSiteUrl('https://10.0.0.1:8080/')).toBe('unknown');
   });
 
