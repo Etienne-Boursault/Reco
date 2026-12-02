@@ -137,11 +137,18 @@ def _retirer(racine: Path, source: str, clics: list[dict[str, Any]], decisions: 
     except ErreurGit as exc:
         log.warning("bord : git indisponible, les clics de retrait restent à faire : %s", exc)
         return 1
-    table = bord_contenu.recos_par_id(racine / RECOS_REL / source)  # une fois par passage : le nom n'est pas l'id
+    dossier_recos = racine / RECOS_REL / source
+    table = bord_contenu.recos_par_id(dossier_recos)  # une fois par passage : le nom n'est pas l'id
+    incomplete = not dossier_recos.is_dir() or len(table) < sum(1 for _ in dossier_recos.rglob("*.json"))
     a_faire = []
     for clic in valables:
         # Un clic dont une reco est en cours de modification dans le clone attend le passage suivant, en entier.
         if any(table[r].relative_to(racine).as_posix() in changees for r in morts[clic["cible"]] if r in table):
+            continue
+        # Une reco citée absente de la table alors qu'un fichier du dossier n'a pas pu y entrer (abîmé, en cours
+        # d'écriture) : elle est peut-être celle-là, le clic attend le passage suivant au lieu d'être refusé pour de
+        # bon (F22). Avec une table complète, un id inconnu reste refusé.
+        if incomplete and not all(r in table for r in morts[clic["cible"]]):
             continue
         # Le même jugement que le résumé : un lien hors des `links` n'a pas de bouton, un clic forgé n'en a pas plus.
         retirable, raison = bord_contenu.jugement_du_lien(table, clic["cible"], morts[clic["cible"]])

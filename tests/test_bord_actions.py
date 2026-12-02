@@ -166,6 +166,17 @@ def test_une_url_absente_des_links_sur_origin_main_est_introuvable(depot, bord, 
     assert _branches(depot) == []
 
 
+def test_une_reco_citee_illisible_dans_le_clone_laisse_le_clic_a_faire(depot, bord, pr_ouverte):
+    # A est citée par 0001 et 0002 ; 0002 est abîmée dans le clone : le jugement serait faux, le clic attend.
+    (depot / _chemin("0002")).write_text("{pas du json", encoding="utf-8")
+    _recues(bord, _clic("aaaaaaaa", "retirer-lien", URL_A))
+
+    assert _appliquer(depot) == 0
+
+    assert _lues(bord)["aaaaaaaa"]["etat"] is None
+    assert _branches(depot) == []
+
+
 def test_dans_un_meme_passage_l_introuvable_reste_introuvable_a_cote_d_un_retrait(depot, bord, pr_ouverte):
     _ecrire_reco(depot, "0001", URL_B)
     _ecrire_reco(depot, "0002")
