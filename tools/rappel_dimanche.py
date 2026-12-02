@@ -4,8 +4,8 @@ Décision : tableau de bord, R2 B du 27/11/2026 ; TB-1 C et TB-2 B du 28/11/2026
 (`python rappel_dimanche.py --notifier matrix`) le dimanche à partir de 20 h ; le script
 revérifie lui-même le jour et l'heure (Paris), et reste inerte sans `RECO_RAPPEL_DIMANCHE=1`.
 
-- Le texte vient de `bord_afaire.a_faire_depuis`, que la colonne « À faire d'abord » de
-  `/bord` appelle aussi : les deux disent la même chose.
+- Le texte vient de `bord_afaire.a_faire_depuis`, qu'appelle aussi le résumé envoyé au tableau de
+  bord du site (`bord_resume.py`) : les deux disent la même chose.
 - Il relit lui-même l'audience et GitHub, de façon synchrone et sous le même verrou que la
   page (rien ne presse dans ce conteneur). Une source qui ne répond pas donne « inconnu »,
   avec la date des dernières données gardées, jamais un silence (F22).
@@ -110,14 +110,13 @@ def _lignes(source_id: str, fuseau) -> tuple[list[str], int]:
 
 
 def _message(lignes: list[str], taches: int) -> str:
-    """Le texte, avec le lien de `/bord` si `RECO_REVIEW_URL` est posée.
+    """Le texte, sans lien : le tableau de bord est sur le site et demande sa clé, qu'un message ne porte pas
+    (décision du 2026-12-02, au retrait de l'ancien `/bord` de la relecture, qui répond désormais 404).
 
     Sans aucune vraie tâche, le message dit qu'on ne sait rien de sûr (M1), jamais « rien à faire ».
     """
     debut = "🗒️ Il te reste : " if taches else "🗒️ Rien de sûr cette semaine : "
-    texte = debut + " · ".join(lignes)
-    url = os.environ.get("RECO_REVIEW_URL", "").rstrip("/")
-    return f"{texte}\n{url}/bord" if url else texte
+    return debut + " · ".join(lignes)
 
 
 def main(argv: list[str] | None = None, *, maintenant: datetime | None = None) -> int:

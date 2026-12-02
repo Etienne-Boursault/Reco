@@ -478,7 +478,7 @@ rassemble pour le site (le résumé de `bord_resume.py`) et pour le message du d
 - `bord_afaire.py` : la liste « À faire d'abord » (pure), que reprend le résumé et le rappel du dimanche (`a_faire_depuis`) ;
   `_fuseau` donne l'heure de Paris (repli sur UTC sans `tzdata`).
 - `rappel_dimanche.py` : le message Matrix du dimanche soir (une fois par semaine, `bord/rappel.json`),
-  appelé par `deploy/venus/tick.sh` ; `--apercu` lit le cache : sans appel réseau, sans envoi ni écriture. Variable et exploitation : `../deploy/venus/README.md`.
+  appelé par `deploy/venus/tick.sh`, sans lien (le tableau de bord du site demande sa clé) ; `--apercu` lit le cache : sans appel réseau, sans envoi ni écriture. Variable et exploitation : `../deploy/venus/README.md`.
 - `bord_chaine.py` : l'épisode en cours, ses étapes et les passages de `tick.sh`
   (`passages.jsonl`, que `lance` de `tick.sh` remplit : un passage sans étape suivie dit « aucune
   étape suivie », car la détection et la transcription n'en sont pas) ; une fiche d'épisode illisible, ou lisible mais qui n'est pas une fiche YouTube (fichier `yt-*` dont
