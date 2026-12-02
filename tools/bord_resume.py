@@ -30,6 +30,11 @@ CE QUI RESTE À D'AUTRES
 `envoi` (l'issue du dernier envoi) et `actions` (ce que la chaîne a fait des clics reçus) viennent de l'envoi :
 `construire` les prend en argument, tels que le contrat les veut, et vaut `null` sans eux.
 
+LES LIENS DES PLAYLISTS
+-----------------------
+Décision du 2026-12-02 : `reseaux.playlists` porte les liens Spotify, Deezer et SensCritique (`_playlists`),
+lus dans `tools/data/` à chaque appel ; un lien absent, hors de sa plateforme ou d'un fichier illisible vaut `null`.
+
 LE BOUTON D'UN LIEN MORT
 ------------------------
 Dans `liensMorts`, `retirable` et `raison` viennent de `bord_contenu.jugement_du_lien`, la fonction que
@@ -66,6 +71,11 @@ VERSION = 1
 #: Bornes du contrat (`resume-recu.mjs`) : au-delà, le site refuse le résumé en entier.
 _PASSAGES, _ETAPES_EN_ECHEC, _AFAIRE, _LIENS, _RECOS, _SORTIES, _COMMENTAIRE = 5, 20, 30, 20, 5, 10, 4000
 _GRAPHIES, _FENETRES_COUTS = 5, 5
+#: Les données des playlists ; les tests le déplacent. Lu à chaque appel, jamais copié à l'import.
+_DATA = Path(__file__).resolve().parent / "data"
+# Les préfixes que le site accepte pour les liens de playlists (`OngletEpisode`) : un autre lien serait filtré.
+_SPOTIFY, _DEEZER = "https://open.spotify.com/playlist/", "https://www.deezer.com/playlist/"
+_SENSCRITIQUE = "https://www.senscritique.com/liste/"
 
 # Les formes d'infrastructure que le site refuse dans un texte écrit par la chaîne (`INFRA` du validateur).
 _INFRA = [re.compile(motif, re.ASCII | re.IGNORECASE) for motif in (
@@ -198,6 +208,51 @@ def _commentaire(source_id: str, guid: str) -> str | None:
     return texte[:_COMMENTAIRE] if texte else None
 
 
+def _table(fichier: str, cle: str) -> dict[str, Any] | None:
+    """La table `cle` d'un fichier de `tools/data/` ; `None` s'il est illisible, avec sa raison dans le journal."""
+    try:
+        table = json.loads((_DATA / fichier).read_text(encoding="utf-8"))[cle]
+        if isinstance(table, dict):
+            return table
+        raise TypeError
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        log.warning("résumé : %s illisible (%s)", fichier, type(exc).__name__)
+        return None
+
+
+def _lien_playlist(table: dict[str, Any] | None, nom: str, cle: str, prefixe: str, *, fabriquer: bool) -> str | None:
+    """Le lien de l'entrée `nom` d'une table : son identifiant derrière `prefixe`, ou son adresse déjà entière.
+
+    `None` si l'entrée manque, ou si l'adresse n'est pas `https:` sous `prefixe` (le site la refuserait ou la filtrerait).
+    """
+    entree = (table or {}).get(nom)
+    valeur = entree.get(cle) if isinstance(entree, dict) else None
+    if fabriquer:
+        valeur = f"{prefixe}{valeur}" if isinstance(valeur, (str, int)) else None
+    adresse = _https(valeur)
+    return adresse if adresse and adresse.startswith(prefixe) else None
+
+
+def _playlists(titre: str | None) -> dict[str, Any]:
+    """Les liens de playlists de la saison du titre (`S6-E12 …` : « Saison 6 ») et les listes SensCritique.
+
+    Décision du 2026-12-02 (« les liens des playlists ne sont pas là ») : un lien absent ou un fichier illisible
+    vaut `None`, jamais un lien inventé. Sans code de saison dans le titre, seuls les liens qui n'en dépendent pas
+    (« Toutes les recos musicales », SensCritique) sont remplis.
+    """
+    code = re.search(r"\bS(\d+)\b", titre or "")
+    saison = f"Saison {int(code.group(1))}" if code else None
+    spotify, deezer = _table("playlists_spotify.json", "playlists"), _table("playlists_deezer.json", "playlists")
+    listes = _table("senscritique.json", "listes")
+    return {
+        "saison": saison,
+        "spotify": _lien_playlist(spotify, saison or "", "id", _SPOTIFY, fabriquer=True),
+        "deezer": _lien_playlist(deezer, saison or "", "id", _DEEZER, fabriquer=True),
+        "deezerTout": _lien_playlist(deezer, "Toutes les recos musicales", "id", _DEEZER, fabriquer=True),
+        "senscritique": {type_: _lien_playlist(listes, type_, "url", _SENSCRITIQUE, fabriquer=False)
+                         for type_ in ("film", "serie", "livre", "bd")}}
+
+
 def _reseaux(source_id: str, recents: list[dict[str, Any]] | None,
              publies: dict[str, Any] | None, coches: dict[str, Any] | None) -> dict[str, Any] | None:
     """Les 3 derniers épisodes publiés et l'état de leurs six réseaux ; le commentaire n'est lu que s'il reste à poster."""
@@ -212,7 +267,8 @@ def _reseaux(source_id: str, recents: list[dict[str, Any]] | None,
                             else None),
             **{reseau: {"etat": p["etat"], "lien": _https(p["lien"]), "date": _instant(p["date"])}
                for reseau, p in etats.items()}})
-    return {"episodes": episodes}
+    return {"episodes": episodes,
+            "playlists": _playlists(episodes[0]["titre"] if episodes else None)}
 
 
 def _afaire(lignes: list[dict[str, Any]] | None) -> dict[str, Any] | None:
