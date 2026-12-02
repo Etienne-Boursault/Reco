@@ -109,7 +109,9 @@ export async function notifyReportMatrix(report: Report, opts: NotifyOptions = {
   ].filter(Boolean);
 
   const content = {
-    msgtype: 'm.notice',
+    // `m.text`, pas `m.notice` : Element ne notifie jamais un « avis » (règle `.m.rule.suppress_notices`) ; signalement
+    // reçu dans le salon mais sans notification, constaté par l'éditeur le 2026-12-02.
+    msgtype: 'm.text',
     body: bodyLines.join('\n'),
     format: 'org.matrix.custom.html',
     formatted_body: htmlLines.join('<br>'),

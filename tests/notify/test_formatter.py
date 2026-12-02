@@ -124,7 +124,7 @@ def test_build_matrix_message_has_both_plain_and_html_bodies():
     `formatted_body` pour les autres."""
     out = build_matrix_message(_msg())
 
-    assert out["msgtype"] == "m.notice"
+    assert out["msgtype"] == "m.text"
     assert out["format"] == "org.matrix.custom.html"
     assert "Episode 42" in out["body"]
     assert "<strong>" in out["formatted_body"]

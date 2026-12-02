@@ -19,5 +19,5 @@ txn=$(date +%s%N)
 code=$(curl -sS -o /dev/null -w '%{http_code}' -X PUT \
   "$HS/_matrix/client/v3/rooms/$room_enc/send/m.room.message/$txn" \
   -H "Authorization: Bearer $tok" -H 'Content-Type: application/json' \
-  -d '{"msgtype":"m.notice","body":"✅ Test Reco : la chaîne de notifications fonctionne."}')
+  -d '{"msgtype":"m.text","body":"✅ Test Reco : la chaîne de notifications fonctionne."}')
 echo "PUT message -> HTTP $code (200 = OK, regarde Element)."
