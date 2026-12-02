@@ -408,3 +408,44 @@ def test_des_sorties_tmdb_trop_longues_sont_coupees_et_leur_conteneur_arrete(tmp
     nom = re.search(r"--name (reco-sorties-tmdb-\d+) ", next(a for a in appels if "sorties_tmdb.py" in a)).group(1)
     assert f"stop {nom}" in appels
     assert ligne["echecs"] == ["sorties-tmdb"]
+
+
+# ---- L'envoi du résumé au tableau de bord (décision du 2026-12-01) ----------
+def _passage_envoi(tmp_path, **env_en_plus):
+    appels, ligne = _passage_sorties(tmp_path, **env_en_plus)
+    journal = next((tmp_path / "reco" / "logs").glob("tick-*.log")).read_text(encoding="utf-8")
+    return appels, ligne, journal
+
+
+@pytest.mark.skipif(_SANS_ESSAI, reason="sh ou flock absent, ou Windows")
+def test_l_envoi_part_en_dernier_avant_le_ping_sans_rien_noter_quand_il_reussit(tmp_path):
+    appels, ligne, journal = _passage_envoi(tmp_path)
+    envoi = next(i for i, a in enumerate(appels) if "python bord_envoi.py" in a and "--name reco-bord-envoi-" in a)
+    assert all("compose run" not in a for a in appels[envoi + 1:])
+    assert appels[-1].startswith("curl ") and envoi < len(appels) - 1  # le ping Kuma vient après
+    assert ligne["echecs"] == [] and "bord-envoi" not in ligne["lancees"]
+    assert "envoi du résumé" not in journal
+
+
+@pytest.mark.skipif(_SANS_ESSAI, reason="sh ou flock absent, ou Windows")
+def test_une_cle_absente_n_est_pas_un_echec(tmp_path):
+    _, ligne, journal = _passage_envoi(tmp_path, FAUX_CODES="bord_envoi.py=3")
+    assert ligne["echecs"] == [] and "envoi du résumé" not in journal
+
+
+@pytest.mark.skipif(_SANS_ESSAI, reason="sh ou flock absent, ou Windows")
+def test_un_envoi_en_echec_est_dit_au_journal_et_le_ping_part_quand_meme(tmp_path):
+    appels, ligne, journal = _passage_envoi(tmp_path, FAUX_CODES="bord_envoi.py=1")
+    assert "envoi du résumé au tableau de bord en échec (code 1)" in journal
+    assert ligne["echecs"] == []  # passages.jsonl était déjà écrit
+    assert not any(a.startswith("stop ") for a in appels)
+    assert appels[-1].startswith("curl ")
+
+
+@pytest.mark.skipif(_SANS_ESSAI, reason="sh ou flock absent, ou Windows")
+def test_un_envoi_trop_long_est_coupe_et_son_conteneur_arrete(tmp_path):
+    appels, _, journal = _passage_envoi(tmp_path, RECO_BORD_ENVOI_BORNE="1", FAUX_LENT="bord_envoi.py")
+    nom = re.search(r"--name (reco-bord-envoi-\d+) ", next(a for a in appels if "bord_envoi.py" in a)).group(1)
+    assert f"stop {nom}" in appels
+    assert "envoi du résumé au tableau de bord en échec" in journal
+    assert appels[-1].startswith("curl ")

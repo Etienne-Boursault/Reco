@@ -125,19 +125,20 @@ def _forme_attendue(donnees: Any) -> bool:
             and isinstance(donnees.get("signalements"), dict))
 
 
-def _lire_borne(reponse: Any) -> bytes:
-    """Le corps, par morceaux : au plus `_TAILLE_MAX` + 1 octets, en `_ECHEANCE` s.
+def _lire_borne(reponse: Any, taille: int | None = None) -> bytes:
+    """Le corps, par morceaux : au plus `taille` (par défaut `_TAILLE_MAX`) + 1 octets, en `_ECHEANCE` s.
 
     `TimeoutError` (une `OSError`) à l'échéance. Ne couvre pas la résolution DNS,
     qui précède l'ouverture : seul le délai de chaque lecture borne la suite.
     """
+    taille = _TAILLE_MAX if taille is None else taille
     fin = time.monotonic() + _ECHEANCE
     morceaux: list[bytes] = []
     total = 0
-    while total <= _TAILLE_MAX:
+    while total <= taille:
         if time.monotonic() > fin:
             raise TimeoutError("échéance de lecture dépassée")
-        morceau = reponse.read(min(8192, _TAILLE_MAX + 1 - total))
+        morceau = reponse.read(min(8192, taille + 1 - total))
         if not morceau:
             break
         morceaux.append(morceau)

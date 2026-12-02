@@ -190,6 +190,21 @@ fi
 
 noter_passage || horodater "suivi des passages impossible dans ${BORD}" || true
 
+# L'envoi du résumé au tableau de bord du site (décision du 2026-12-01) : après `noter_passage`, pour que le résumé
+# compte ce passage. Sans verrou ni arrêt de la page de validation : l'étape n'écrit que sous output/bord/. Une borne
+# de temps comme les bandeaux (la machine du site peut répondre au compte-gouttes). Codes : 0 (envoyé, ou « déjà
+# reçu »), 3 (RECO_AUDIENCE_KEY absente : rien à faire), tout autre code est un échec, que l'étape a déjà noté
+# dans envoi.json (sur 124 ou 137 elle reçoit TERM par `docker stop` et le note aussi). `passages.jsonl` est déjà
+# écrit : l'échec ne se dit donc que dans ce journal du mois, jamais par `echec`. Le site refuse (404) tout appel sans
+# la bonne clé : la clé reste dans le conteneur, jamais dans une commande d'ici.
+NOM="reco-bord-envoi-$$"
+timeout --kill-after=60s "${RECO_BORD_ENVOI_BORNE:-300}" \
+  docker compose run --rm -T --name "${NOM}" pipeline \
+  python bord_envoi.py --source un-bon-moment
+CODE=$?
+case "${CODE}" in 124 | 137) docker stop "${NOM}" || horodater "arrêt du conteneur ${NOM} impossible" ;; esac
+case "${CODE}" in 0 | 3) ;; *) horodater "envoi du résumé au tableau de bord en échec (code ${CODE})" ;; esac
+
 # Moniteur « push » Uptime Kuma : sans lui, une chaîne qui s'arrête ne se
 # remarque qu'au prochain épisode manqué. La page de validation répond au réseau
 # local et au VPN depuis le 2026-10-02, jamais à Internet ; mais qu'elle réponde

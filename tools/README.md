@@ -485,6 +485,10 @@ exploitation : `../deploy/venus/README.md`. Modules :
 - `bord_resume.py` : le résumé que la chaîne envoie au site pour son tableau de bord (`construire`), sans
   réseau ni écriture ; un bloc illisible vaut `null`. Le témoin `tests/fixtures/bord/resume-exemple.json` fait
   le contrat avec `src/lib/bord/resume-recu.mjs`.
+- `bord_envoi.py` : l'envoi de ce résumé (`POST /api/bord/resume`, clé `RECO_AUDIENCE_KEY` dans l'en-tête, site de
+  `SITE_URL`), à la fin de chaque passage de `tick.sh` ; GitHub est rafraîchi d'abord. Sans clé : code 3. Il garde
+  l'issue dans `envoi.json` et les clics reçus (200 au plus, 90 jours) dans `actions-recues.json`, sous le dossier
+  du tableau de bord.
 - `bord_distant.py` : l'audience du site, lue par `GET /api/bord` avec `RECO_AUDIENCE_KEY` ;
   la page ne lit que le cache `distant.json`, `python tools/bord_distant.py rafraichir` le
   relit (lancé détaché par la page quand il a 10 min, sa sortie ajoutée à `distant.log`,
