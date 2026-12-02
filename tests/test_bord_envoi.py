@@ -130,6 +130,11 @@ def _recue(id_, **en_plus):
             "etat": None, "raison": None, "pr": None, "envoyee": None, **en_plus}
 
 
+def _bloc_envoye(appels):
+    """Le bloc `actions` que le dernier résumé construit a reçu."""
+    return [n for n in appels if n[0] == "construire"][-1][3]
+
+
 def _reponse(actions, total=None):
     return (200, json.dumps({"ok": True, "actions": actions, "total": len(actions) if total is None else total}).encode(), {})
 
@@ -250,6 +255,27 @@ def test_actions_null_ne_touche_pas_au_fichier_et_ne_dit_pas_aucun_clic(site, bo
     assert _envoyer(site) == 0
     assert _lire(bord, "actions-recues.json") == avant
     assert _lire(bord, "envoi.json")["etat"] == "ok"
+
+
+def test_actions_null_ne_marque_aucune_decision_envoyee(site, bord, appels):
+    """Le site n'a rien acquitté : un clic décidé reste à dire, sinon le site réparé le renverrait en attente."""
+    avant = {"actions": [_recue(ID_A, etat="pr-ouverte", pr="https://github.com/essai/depot/pull/7")]}
+    _ecrire(bord, "actions-recues.json", avant)
+    site.reponse = (200, json.dumps({"ok": True, "actions": None, "total": None}).encode(), {})
+    assert _envoyer(site) == 0
+    assert _lire(bord, "actions-recues.json") == avant
+    assert _bloc_envoye(appels)["total"] == 1  # et le résumé suivant le dira encore
+
+    site.reponse = _reponse([])  # le site, réparé, acquitte : la décision est enfin marquée envoyée
+    _envoyer(site, maintenant=MAINTENANT + timedelta(minutes=5))
+    assert _lire(bord, "actions-recues.json")["actions"][0]["envoyee"] == "2026-12-02T09:35:00+00:00"
+
+
+def test_un_clic_recu_sans_fuseau_se_lit_comme_utc(site, bord, appels):
+    _ecrire(bord, "actions-recues.json", {"actions": [_recue(ID_A, recu="2026-12-01T10:00:00")]})
+    site.reponse = _reponse([])
+    assert _envoyer(site) == 0  # avant : « can't compare offset-naive and offset-aware datetimes »
+    assert [a["id"] for a in _lire(bord, "actions-recues.json")["actions"]] == [ID_A]
 
 
 def test_actions_null_sans_fichier_n_en_cree_pas(site, bord, appels):

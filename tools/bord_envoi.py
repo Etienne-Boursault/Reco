@@ -23,7 +23,8 @@ LES CLICS REÇUS
 ---------------
 La réponse porte les clics de l'éditeur que la chaîne n'a pas encore pris en compte : `actions` est une liste, ou
 `null` quand le site ne sait pas les lire. `null` veut dire « inconnu », jamais « aucun clic » (F22) : le fichier
-n'est alors pas touché. Une liste s'écrit dans `actions-recues.json`, `{"actions": [...]}`, 200 entrées au plus,
+n'est alors pas touché, et aucune décision n'y est marquée `envoyee` (le site n'a rien acquitté : il renverrait
+le clic en attente une fois réparé). Une liste s'écrit dans `actions-recues.json`, `{"actions": [...]}`, 200 entrées au plus,
 purgées à 90 jours (le site, qui renvoie tout clic encore en attente, rend ceux qu'une coupe aurait perdus) :
 `{id, type, cible, recu, etat, raison, pr, envoyee}`. `etat` vaut `null` (en attente) tant que l'application des
 clics ne l'a pas décidé, puis `appliquee`, `refusee` ou `pr-ouverte` ; `envoyee` est l'instant où un envoi accepté
@@ -103,9 +104,10 @@ def _lire_json(nom: str) -> Any:
 
 def _date(texte: Any) -> datetime:
     try:
-        return datetime.fromisoformat(texte)
+        instant = datetime.fromisoformat(texte)
     except (TypeError, ValueError):
         return datetime.min.replace(tzinfo=UTC)
+    return instant if instant.tzinfo else instant.replace(tzinfo=UTC)  # sans fuseau : UTC, jamais de `TypeError`
 
 
 # --- L'issue du dernier envoi ---------------------------------------------------------------------
@@ -254,7 +256,10 @@ def _tenter(cle: str, maintenant: datetime, url: str | None, source: str) -> Iss
         return issue
     if recues is None:
         return issue._replace(raison="clics reçus non gardés")
-    nouveau = _fusionner(recues, issue.actions or [], {a["id"] for a in (bloc or {}).get("liste", [])}, maintenant)
+    if issue.actions is None:
+        # « Inconnu » : le site n'a rien acquitté, aucune décision n'est marquée envoyée et le fichier n'est pas touché.
+        return issue
+    nouveau = _fusionner(recues, issue.actions, {a["id"] for a in (bloc or {}).get("liste", [])}, maintenant)
     if nouveau != recues:
         try:
             _ecrire("actions-recues.json", {"actions": nouveau})
