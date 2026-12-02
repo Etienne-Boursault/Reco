@@ -98,7 +98,8 @@ traitement des épisodes (passages, étapes, réseaux, liens morts, sorties,
 ## Les pages `/bord`
 
 Cinq adresses, une par onglet : `/bord` (Général), `/bord/audience`,
-`/bord/a-faire`, `/bord/episode` (Épisode et réseaux), `/bord/marche`. Une
+`/bord/a-faire`, `/bord/episode` (Épisode et réseaux), `/bord/coulisses` (nommée
+« Marche » jusqu'au 2/12/2026 ; l'ancienne adresse renvoie en 302). Une
 seule route, `src/routes/bord/[...onglet].astro`, injectée par
 `astro.config.mjs` avec `RECO_SSR=1`, comme `/audience`. Même clé, dans
 `?cle=` ; sans clé valide, ou pour un onglet inconnu, la même 404 en texte.

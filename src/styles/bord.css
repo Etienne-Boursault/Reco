@@ -32,7 +32,6 @@
   --ok: #4ade80;
   --ko: #f87171;
   --alerte-fond: #26220f;
-  --nouveau-fond: #3a3214;
   --c1: #ffd23f;
   --c2: #2dd4bf;
   --c3: #60a5fa;
@@ -146,7 +145,6 @@ a { color: var(--lien); }
 .col { display: grid; gap: 0.9rem; align-content: start; min-width: 0; }
 .ok-l b { color: var(--ok); }
 .ko-note { border-left: 3px solid var(--ko); padding-left: 0.6rem; font-size: 0.8rem; color: var(--doux); margin: 0; }
-.hausse, .vert { color: var(--ok); font-weight: 600; }
 
 /* ===== Audience : filtre, chiffres clés, barres en CSS seul ===== */
 .p-audience { grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem 2.2rem; }
@@ -158,12 +156,6 @@ a { color: var(--lien); }
 .cles { display: flex; flex-wrap: wrap; gap: 0.4rem 1.8rem; align-items: flex-end; }
 .cle b { display: block; font: 400 2.6rem/0.95 var(--display); letter-spacing: 0.01em; }
 .cle span { font-size: 0.78rem; color: var(--doux); }
-.barres { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; font-size: 0.86rem; }
-.barres li { display: grid; grid-template-columns: minmax(5rem, 9rem) minmax(0, 1fr) minmax(3rem, auto); gap: 0.6rem; align-items: center; }
-.barres li > :first-child { min-width: 0; overflow-wrap: anywhere; }
-.barres .piste { height: 0.65rem; border-radius: 999px; background: var(--fond2); overflow: hidden; }
-.barres .piste i { display: block; height: 100%; background: var(--accent); }
-.barres small { text-align: right; color: var(--doux); font-size: inherit; }
 /* Barres de la charte : visiteurs par jour, et barres empilées avec leur légende. */
 .jours { display: flex; align-items: flex-end; gap: 4px; height: 4rem; }
 .jours i { flex: 1; background: var(--accent); border-radius: 4px 4px 0 0; opacity: 0.9; }
@@ -193,8 +185,6 @@ a { color: var(--lien); }
 .taches form { margin: 0; }
 .encours { margin-top: 1.4rem; }
 .encours > summary { cursor: pointer; color: var(--doux); font-size: 0.85rem; margin-bottom: 0.55rem; }
-.pastille { display: inline-block; font: 600 0.64rem/1.3 'Inter', system-ui, sans-serif; letter-spacing: 0.05em; text-transform: uppercase; border-radius: 999px; padding: 2px 7px; white-space: nowrap; vertical-align: middle; }
-.nouveau { background: var(--nouveau-fond); color: var(--accent); }
 
 /* ===== Épisode et réseaux : frise des étapes, tableau des réseaux ===== */
 .p-episode { grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem 2.2rem; }
