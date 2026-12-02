@@ -16,7 +16,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 // @ts-expect-error — module `.mjs` sans déclaration de types
 import { creerEnvoi } from '../../src/server/bord-envoi.mjs';
 // @ts-expect-error — module `.mjs` sans déclaration de types
-import { ajouter, cheminActions } from '../../src/lib/bord/actions.mjs';
+import { acquitter, ajouter, cheminActions } from '../../src/lib/bord/actions.mjs';
 // @ts-expect-error — module `.mjs` sans déclaration de types
 import { cheminResume } from '../../src/lib/bord/resume-garde.mjs';
 import {
@@ -209,13 +209,43 @@ describe('4. JSON puis validation : 400', () => {
 });
 
 describe('5. le rejeu : un résumé pas plus récent que le gardé est refusé', () => {
-  it('le même instant, ou un instant plus ancien : 409, le fichier ne change pas', async () => {
+  it('un instant plus ancien que le gardé : 409, le fichier ne change pas', async () => {
     const { envoyer } = monter();
     expect((await poster(envoyer, { genere: instant(0) })).statut).toBe(200);
     const avant = readFileSync(cheminResume(racine), 'utf8');
-    expect((await poster(envoyer, { genere: instant(0) })).statut).toBe(409);
     expect((await poster(envoyer, { genere: instant(-60_000) })).statut).toBe(409);
     expect(readFileSync(cheminResume(racine), 'utf8')).toBe(avant);
+  });
+
+  it('le même instant que le gardé est un renvoi : 200, il relance l’acquittement, le résumé n’est pas réécrit', async () => {
+    const { envoyer } = monter();
+    expect((await poster(envoyer, { genere: instant(0) })).statut).toBe(200);
+    const avant = readFileSync(cheminResume(racine), 'utf8');
+    const a = ajouter(racine, { type: 'youtube-fait', cible: 'guid-renvoi' }, new Date(T0)).action;
+    const renvoi = resumeTemoin({ genere: instant(0) });
+    renvoi.actions = { liste: [{ id: a.id, etat: 'appliquee', raison: null, pr: null }], total: 1 };
+    const r = await appeler(envoyer, { entetes: AVEC_CLE, corps: JSON.stringify(renvoi) });
+    expect(r.statut).toBe(200);
+    expect(r.json).toEqual({ ok: true, actions: [], total: 0 });
+    expect(JSON.parse(readFileSync(cheminActions(racine), 'utf8')).actions[0]).toMatchObject({ etat: 'faite' });
+    expect(readFileSync(cheminResume(racine), 'utf8')).toBe(avant);
+  });
+
+  it('un acquittement qui échoue : 500 sans garder le résumé, et le renvoi du même résumé acquitte enfin', async () => {
+    const a = ajouter(racine, { type: 'retirer-lien', cible: 'https://exemple.test/mort' }, new Date(T0)).action;
+    const obstacle = `${cheminActions(racine)}.tmp`;
+    mkdirSync(obstacle); // l'écriture atomique du magasin ne peut plus passer
+    const { envoyer } = monter();
+    const resume = resumeTemoin({ genere: instant(0) });
+    resume.actions = { liste: [{ id: a.id, etat: 'pr-ouverte', raison: null, pr: null }], total: 1 };
+    const corps = JSON.stringify(resume);
+    expect((await appeler(envoyer, { entetes: AVEC_CLE, corps })).statut).toBe(500);
+    expect(existsSync(cheminResume(racine))).toBe(false); // sinon le renvoi recevrait 409 et l'action serait refaite
+    rmSync(obstacle, { recursive: true });
+    const r = await appeler(envoyer, { entetes: AVEC_CLE, corps });
+    expect(r.statut).toBe(200);
+    expect(JSON.parse(readFileSync(cheminActions(racine), 'utf8')).actions[0]).toMatchObject({ etat: 'faite' });
+    expect(existsSync(cheminResume(racine))).toBe(true);
   });
 
   it('un résumé plus récent remplace le gardé', async () => {
@@ -334,6 +364,20 @@ describe('les clics : acquittement puis réponse', () => {
     expect(r.json).toEqual({ ok: true, actions: null, total: null });
     expect(readFileSync(cheminActions(racine), 'utf8')).toBe('{ tronqué');
     expect(existsSync(cheminResume(racine))).toBe(true); // le résumé, lui, est bien gardé
+  });
+
+  it('la coupe à 50 suit l’heure de la demande, pas l’ordre du fichier (F23) : une action redemandée passe après les autres', async () => {
+    const lien = 'https://exemple.test/redemande';
+    const premiere = ajouter(racine, { type: 'retirer-lien', cible: lien }, new Date(T0)).action;
+    acquitter(racine, [{ id: premiere.id, etat: 'refusee', raison: 'x' }], new Date(T0));
+    for (let i = 0; i < 59; i += 1) clic(`guid-${String(i).padStart(2, '0')}`);
+    const redemandee = ajouter(racine, { type: 'retirer-lien', cible: lien }, new Date(T0 + 3_600_000)).action;
+    const { envoyer } = monter();
+    const r = await poster(envoyer);
+    expect(r.json.total).toBe(60);
+    expect(r.json.actions).toHaveLength(50);
+    expect(r.json.actions.map((a: any) => a.id)).not.toContain(redemandee.id);
+    expect(r.json.actions[0].cible).toBe('guid-00');
   });
 
   it('la réponse est bornée (F25) : 50 actions au plus, le total à part', async () => {

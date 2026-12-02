@@ -29,12 +29,17 @@
  *    refusé aussi (400) : sans cette borne, un résumé daté de demain
  *    (clé fuitée, horloge en avance) ferait refuser tous les vrais envois
  *    en 409 jusqu'à cette date. Dix minutes tolèrent un petit écart d'horloge.
- * 6. Le rejeu : un résumé dont `genere` n'est pas PLUS RÉCENT que le gardé est
- *    refusé (409) ; sauf si le gardé est daté de plus d'un jour dans le futur
+ * 6. Le rejeu : un résumé dont `genere` est PLUS ANCIEN que le gardé est
+ *    refusé (409). Le MÊME `genere` est un renvoi (la chaîne n'a pas reçu la
+ *    réponse, ou l'acquittement avait échoué) : les clics sont acquittés de
+ *    nouveau, le résumé n'est pas réécrit. Exception : si le gardé est daté de plus d'un jour dans le futur
  *    (une horloge déréglée l'a écrit) : il est remplacé, et le journal le
  *    dit. Un gardé illisible n'a pas d'historique : le nouveau le remplace,
  *    sans contrôle de rejeu, et le journal le dit.
- * 7. L'écriture atomique du résumé, puis l'acquittement des actions qu'il rend.
+ * 7. L'acquittement des actions que le résumé rend, PUIS l'écriture atomique
+ *    du résumé (décision du 2026-12-02) : si l'acquittement échoue, rien n'est
+ *    gardé et le renvoi reprend, au lieu de recevoir 409 avec des clics jamais
+ *    notés, donc appliqués deux fois (deux PR de retrait pour un lien).
  *
  * LA RÉPONSE
  * ----------
@@ -132,23 +137,31 @@ export function creerEnvoi(options = {}) {
 
       // 6. Le rejeu.
       const garde = lireResumeGarde(racine);
+      let renvoi = false; // le même `genere` que le gardé : on acquitte, on ne réécrit pas
       if (garde.etat === 'inconnu') {
         journal.warn('[bord] résumé gardé illisible : remplacé par le nouveau, sans contrôle de rejeu');
       } else if (garde.etat === 'ok') {
         const gardeLe = Date.parse(garde.resume.genere);
         if (gardeLe > t + JOUR_MS) {
           journal.warn('[bord] résumé gardé daté de plus d’un jour dans le futur (horloge déréglée) : remplacé');
-        } else if (Date.parse(resume.genere) <= gardeLe) {
+        } else if (Date.parse(resume.genere) === gardeLe) {
+          renvoi = true;
+        } else if (Date.parse(resume.genere) < gardeLe) {
           return enJson(res, 409, { erreur: 'résumé déjà reçu ou plus ancien' });
         }
       }
 
-      // 7. L'écriture, puis les clics : ce que la chaîne en dit, et ce qui lui reste à faire.
-      ecrireResume(racine, resume);
+      // 7. Les clics d'abord (ce que la chaîne en dit), puis le résumé : si l'acquittement échoue, le
+      // résumé n'est pas gardé, et le renvoi de la chaîne reprend l'acquittement au lieu de recevoir 409
+      // (sinon la même action serait appliquée deux fois).
       acquitter(racine, resume.actions?.liste ?? [], new Date(t));
+      if (!renvoi) ecrireResume(racine, resume);
       const clics = lire(racine);
       if (clics.etat !== 'ok') return enJson(res, 200, { ok: true, actions: null, total: null });
-      const enAttente = clics.actions.filter((a) => a.etat === 'demandee');
+      // F23 : la coupe suit l'heure de la demande (une action redemandée garde sa place dans le fichier).
+      const enAttente = clics.actions
+        .filter((a) => a.etat === 'demandee')
+        .sort((a, b) => Date.parse(a.heure) - Date.parse(b.heure));
       return enJson(res, 200, {
         ok: true,
         actions: enAttente.slice(0, MAX_ACTIONS_RENDUES).map(({ id, type, cible }) => ({ id, type, cible })),
