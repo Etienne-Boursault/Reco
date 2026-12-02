@@ -1,0 +1,23 @@
+---
+/**
+ * La barre d'onglets du tableau de bord (décision du 2026-12-01, maquette
+ * validée). Des liens ordinaires, sans script : chacun garde la clé dans son
+ * adresse, puisqu'il n'y a ni cookie ni session, et l'onglet courant porte
+ * `aria-current="page"`.
+ */
+import { ONGLETS_BORD } from '../../lib/bord/lecture';
+
+interface Props {
+  courant: string;
+  cle: string;
+}
+const { courant, cle } = Astro.props;
+---
+
+<nav class="onglets" aria-label="Onglets du tableau de bord">
+  {ONGLETS_BORD.map((o) => (
+    <a href={`${o.chemin}?cle=${encodeURIComponent(cle)}`} aria-current={o.cle === courant ? 'page' : undefined}>
+      {o.libelle}
+    </a>
+  ))}
+</nav>

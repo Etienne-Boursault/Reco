@@ -68,6 +68,14 @@ describe('estUnePage', () => {
     expect(estUnePage('/audiences-publiques')).toBe(true);
   });
 
+  it('écarte le tableau de bord du site et ses onglets, pas `/bordeaux`', () => {
+    for (const chemin of ['/bord', '/bord/', '/bord?cle=x', '/bord/audience', '/bord/a-faire?cle=x']) {
+      expect(estUnePage(chemin)).toBe(false);
+    }
+    expect(estUnePage('/bordeaux')).toBe(true);
+    expect(estUnePage('/bordeaux/vins')).toBe(true);
+  });
+
   it('ne compte que les GET', () => {
     // Un POST vers /api/report n'est pas une page vue.
     expect(estUnePage('/signaler', 'POST')).toBe(false);

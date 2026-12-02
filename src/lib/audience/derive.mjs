@@ -64,7 +64,7 @@ const EXT_IGNOREES = new Set([
 ]);
 
 /** Chemins techniques : utiles au fonctionnement, pas à la fréquentation. */
-const PREFIXES_IGNORES = ['/_astro/', '/api/', '/og/', '/.well-known/'];
+const PREFIXES_IGNORES = ['/_astro/', '/api/', '/og/', '/.well-known/', '/bord/'];
 
 /**
  * Pages d'administration : consultées par l'éditeur, pas par le public.
@@ -76,8 +76,12 @@ const PREFIXES_IGNORES = ['/_astro/', '/api/', '/og/', '/.well-known/'];
  * consultées le jour même de sa mise en service, et ses appels sans clé — qui
  * répondent 404 — ont rempli la section des liens morts. Un tableau de bord
  * qui se compte lui-même dégrade ses chiffres à chaque consultation.
+ *
+ * `/bord` (décision du 2026-12-01, ADR 0056) : l'accueil du tableau de bord,
+ * exact ; ses onglets passent par le préfixe `/bord/`. `/bordeaux` reste une
+ * page.
  */
-const CHEMINS_IGNORES = new Set(['/audience']);
+const CHEMINS_IGNORES = new Set(['/audience', '/bord']);
 
 /**
  * Marqueurs de robots.

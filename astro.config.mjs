@@ -65,6 +65,13 @@ function ssrOnDemandRoutes() {
           entrypoint: './src/routes/api-bord.ts',
           prerender: false,
         });
+        // Les pages du tableau de bord (décision du 2026-12-01, ADR 0056) :
+        // `/bord` et ses quatre onglets, même clé que `/audience`.
+        injectRoute({
+          pattern: '/bord/[...onglet]',
+          entrypoint: './src/routes/bord/[...onglet].astro',
+          prerender: false,
+        });
       },
       'astro:route:setup': ({ route }) => {
         if (process.env.RECO_SSR !== '1') return;
@@ -131,6 +138,7 @@ export default defineConfig({
         if (page.endsWith('/recherche') || page.endsWith('/recherche/')) return false;
         // Tableau de bord interne : protégé par une clé, jamais à indexer.
         if (page.endsWith('/audience') || page.endsWith('/audience/')) return false;
+        if (/\/bord(\/|$)/.test(page)) return false;
         if (page.endsWith('/search.json')) return false;
         // F-M-10 : endpoints JSON (sidecars / registry) — pas des pages
         // HTML, on évite de polluer le sitemap (qui doit cibler des URLs
