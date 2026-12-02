@@ -18,7 +18,9 @@
  * 2. La méthode : autre que POST, 405.
  * 3. Six envois par minute au plus, comptés sur les SEULS appels à clé
  *    valide : quelqu'un qui devine des clés ne peut pas bloquer la chaîne.
- *    429 au-delà.
+ *    429 au-delà. Toute réponse rendue avant d'avoir lu le corps (404, 405,
+ *    429, 413) porte `Connection: close` : le corps annoncé n'est jamais lu,
+ *    la connexion ne sert plus (testé sur un vrai serveur).
  * 4. Le corps : `Content-Length` annoncé au-dessus de 64 Kio, ou flux qui le
  *    dépasse : 413 ; plus de 5 s pour l'envoyer : 408. Un client qui part
  *    n'attend plus de réponse.
@@ -105,13 +107,13 @@ export function creerEnvoi(options = {}) {
         return introuvable();
       }
       // 2. La méthode.
-      if (req.method !== 'POST') return repondre(res, 405, { ...ENTETES_PRIVES, Allow: 'POST' });
+      if (req.method !== 'POST') return repondre(res, 405, { ...FERMER, Allow: 'POST' });
 
       // 3. La limite, sur les seules clés valides. `abs` : une horloge qui recule ne fige pas la fenêtre.
       const t = horloge();
       if (Math.abs(t - fenetre.debut) >= MINUTE_MS) fenetre = { debut: t, n: 0 };
       fenetre.n += 1;
-      if (fenetre.n > parMinute) return repondre(res, 429, { ...ENTETES_PRIVES, 'Retry-After': '60' });
+      if (fenetre.n > parMinute) return repondre(res, 429, { ...FERMER, 'Retry-After': '60' });
 
       // 4. Le corps, borné en taille et en durée.
       if (Number(entetes['content-length']) > maxCorps) return repondre(res, 413, FERMER);

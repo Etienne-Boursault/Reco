@@ -90,6 +90,7 @@ describe('1. la clé d’abord : 404, corps jamais lu', () => {
     const r = await appeler(envoyer, { methode: 'GET', entetes: AVEC_CLE });
     expect(r.statut).toBe(405);
     expect(r.entetes.Allow).toBe('POST');
+    expect(r.entetes.Connection).toBe('close'); // rendu avant d'avoir lu le corps : la connexion ne sert plus
   });
 });
 
@@ -110,6 +111,7 @@ describe('2. six envois par minute, comptés sur les clés valides seules', () =
     const r = await appeler(envoyer, { entetes: { ...AVEC_CLE, 'content-length': '999999' }, corps: '' });
     expect(r.statut).toBe(429);
     expect(r.entetes['Retry-After']).toBe('60');
+    expect(r.entetes.Connection).toBe('close');
   });
 
   it('la fenêtre se rouvre au bout d’une minute, et une horloge qui recule ne la fige pas', async () => {
