@@ -43,12 +43,12 @@ transcription). Un registre, un état, une reco ou un brouillon illisible, ou un
 porte une autre reco que son brouillon, fait sortir `python graphies.py` en code 1 : `tick.sh` le note au lieu de dire « 0 nouveauté ».
 
 La relecture reste humaine : la page de validation est le serveur de relecture
-habituel, sur <http://192.168.1.59:8000> depuis le réseau local, ou
-<http://10.8.0.1:8000> par le VPN.
+habituel, sur `http://<adresse-locale>:8000` depuis le réseau local, ou
+`http://<adresse-vpn>:8000` par le VPN (adresses de la machine, gardées hors du dépôt).
 
 ⚠️ **Elle n'a aucune authentification.** Jusqu'au 2026-10-02 elle n'écoutait que sur
 l'adresse du VPN ; elle écoute désormais sur toutes les interfaces, et seul ufw la
-protège — port 8000 autorisé depuis `192.168.1.0/24` et `10.8.0.0/24`, Internet exclu
+protège — port 8000 autorisé depuis la plage du réseau local et celle du VPN, Internet exclu
 par le refus par défaut. Tout appareil du Wi-Fi peut donc modifier le corpus. Pour
 refermer sans perdre l'accès local : exiger une clé dans l'URL et répondre 404 sans
 elle, comme le fait déjà `/audience` (`src/lib/audience/`).
@@ -459,7 +459,7 @@ ANTHROPIC_API_KEY=…            # extraction ; sans elle, la chaîne s'arrête 
 RECO_MATRIX_HOMESERVER=…       # les trois mêmes valeurs que les secrets GitHub de la veille RSS
 RECO_MATRIX_TOKEN=…
 RECO_MATRIX_ROOM=…
-RECO_REVIEW_URL=http://192.168.1.59:8000   # adresse mise dans les liens Matrix ; l'adresse du VPN (10.8.0.1) marche aussi
+RECO_REVIEW_URL=http://<adresse-locale>:8000   # adresse mise dans les liens Matrix ; celle du VPN marche aussi
 TMDB_API_KEY=…                 # « où regarder » des films et séries ; absente, l'épisode est finalisé quand même
 SPOTIFY_CLIENT_ID=…            # liens Spotify ; absents, le rapport dit « no-credentials » et non « aucun lien »
 SPOTIFY_CLIENT_SECRET=…

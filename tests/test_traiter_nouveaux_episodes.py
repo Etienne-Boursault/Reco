@@ -241,7 +241,7 @@ def test_extraire_marks_the_episode_and_sends_the_validation_link(content, inbox
         seen.append((path.name, client, dry_run, model, source["title"]))
         return 7
 
-    rc = tne.extraire(SOURCE, inbox, state, review_url="http://10.8.0.1:8000/",
+    rc = tne.extraire(SOURCE, inbox, state, review_url="http://localhost:8000/",
                       client_factory=lambda: "client", extractor=extractor,
                       lock=_no_lock, model="claude-test", preciseur=_sans_precision)
 
@@ -249,7 +249,7 @@ def test_extraire_marks_the_episode_and_sends_the_validation_link(content, inbox
     assert seen == [("yt-abc.json", "client", False, "claude-test", "Démo")]
     assert state["extracted"] == ["yt--abc"]
     assert inbox == [("✅ Titre yt--abc : 7 reco(s) à valider.\n"
-                      "http://10.8.0.1:8000/ep?guid=yt--abc")]
+                      "http://localhost:8000/ep?guid=yt--abc")]
 
     tne.extraire(SOURCE, inbox, state, review_url="u", client_factory=lambda: "client",
                  extractor=extractor, lock=_no_lock, model="m", preciseur=_sans_precision)
@@ -420,8 +420,8 @@ def test_the_cli_passes_the_review_url_to_the_extraction(content, monkeypatch):
                         lambda source, notify, state, **kw: recu.update(kw) or 0)
 
     assert tne.main(["extraire", "--source", SOURCE, "--notify", "none",
-                     "--review-url", "http://10.8.0.1:8000/"]) == 0
-    assert recu == {"canal": "none", "review_url": "http://10.8.0.1:8000/"}
+                     "--review-url", "http://localhost:8000/"]) == 0
+    assert recu == {"canal": "none", "review_url": "http://localhost:8000/"}
 
 
 # ===== notifications =========================================================
