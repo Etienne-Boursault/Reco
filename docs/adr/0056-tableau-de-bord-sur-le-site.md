@@ -223,7 +223,8 @@ liens d'un épisode.
   `same-origin` règle la cause.
 - **Un témoin (cookie) à la place de la clé dans l'adresse** : un état de plus
   côté navigateur, pour un signet qui fonctionne déjà.
-- **Un bouton « Annuler »** : une PR ouverte par erreur se referme.
+- **Annuler une PR de retrait déjà ouverte** : une PR ouverte par erreur se referme ; « Annuler »
+  ne vaut que pour un clic que la chaîne n'a pas encore pris.
 - **Un `GET` à part pour les clics en attente** : la réponse à l'envoi les
   porte déjà, dans le même passage.
 - **Écrire directement sur la branche principale pour retirer un lien** : cela
