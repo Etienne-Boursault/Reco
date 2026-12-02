@@ -140,6 +140,18 @@ fi
 docker compose run --rm -T pipeline \
   python sorties_annoncees.py --notifier matrix \
   || echec sorties-annoncees "relance des sorties annoncées en échec"
+# Les sorties TMDB du tableau de bord (décision du 2026-12-01) : une fois par jour, après 6 h à Paris (l'étape se
+# l'impose et rend 0 aussitôt le reste du temps), les films et séries recommandés, écrits dans sorties.json. Sans
+# verrou ni arrêt de la page de validation : l'étape n'écrit que sous output/bord/. Une borne de temps (comme les
+# bandeaux) : une panne de TMDB ne doit jamais retenir le verrou du passage. Codes : 1 (toutes les fiches en échec
+# ou fichier illisible), 3 (clé TMDB absente), 124 ou 137 (borne) : tous notés, la chaîne continue.
+NOM="reco-sorties-tmdb-$$"
+timeout --kill-after=60s "${RECO_SORTIES_BORNE:-300}" \
+  docker compose run --rm -T --name "${NOM}" pipeline \
+  python sorties_tmdb.py --source un-bon-moment
+CODE=$?
+case "${CODE}" in 124 | 137) docker stop "${NOM}" || horodater "arrêt du conteneur ${NOM} impossible" ;; esac
+[ "${CODE}" -eq 0 ] || echec sorties-tmdb "sorties TMDB en échec (code ${CODE})"
 # Le commentaire YouTube attend que la page de l'épisode soit en ligne : la
 # sonde répond « oui » dès la PR fusionnée, l'étape repasse tant que le
 # déploiement n'a pas fini. Inerte sans RECO_YT_COMMENTAIRES=1 dans le .env.

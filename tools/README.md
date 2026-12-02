@@ -170,6 +170,9 @@ jour, de la sortie à J+30, la recherche de liens. Modules :
   par l'API GitHub, sinon la branche ; PR #227).
 - `sorties_annoncees.py` : l'étape, appelée par `deploy/venus/tick.sh` ; `--apercu`
   n'écrit ni n'envoie rien et ne fait pas de `git fetch`. Variables et exploitation : `../deploy/venus/README.md`.
+- `sorties_tmdb.py` : les sorties à venir des films et séries recommandés (TMDB, dates françaises, de 7 jours avant à
+  60 jours après), une fois par jour après 6 h à Paris, écrites dans `tools/output/bord/sorties.json` pour le tableau
+  de bord ; code 3 sans clé TMDB, 1 si toutes les fiches échouent (décision du 2026-12-01).
 
 Limites de la V1 : seuls `album`, `musique`, `livre` et `jeu` sont servis (les films et
 les séries attendent), et la relance ne suit ni l'œuvre (`year`, alias), ni les recos
