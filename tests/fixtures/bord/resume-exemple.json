@@ -82,7 +82,7 @@
         "instagram": {
           "etat": "fait",
           "lien": "https://www.instagram.com/unebonnere.co/p/EXEMPLE123/",
-          "date": "2026-12-04T12:00:00+00:00"
+          "date": "2026-12-04T00:00:00+00:00"
         },
         "threads": {
           "etat": "pas-enregistre",
@@ -92,15 +92,15 @@
         "spotify": {
           "etat": "fait",
           "lien": null,
-          "date": "2026-12-04T12:05:00+00:00"
+          "date": "2026-12-04T00:00:00+00:00"
         },
         "deezer": {
-          "etat": "a-faire",
+          "etat": "fait",
           "lien": null,
-          "date": null
+          "date": "2026-12-04T00:00:00+00:00"
         },
         "senscritique": {
-          "etat": "a-faire",
+          "etat": "pas-enregistre",
           "lien": null,
           "date": null
         },
@@ -117,27 +117,27 @@
         "instagram": {
           "etat": "fait",
           "lien": "https://www.instagram.com/unebonnere.co/p/EXEMPLE456/",
-          "date": "2026-11-27T12:00:00+00:00"
+          "date": "2026-11-27T00:00:00+00:00"
         },
         "threads": {
           "etat": "fait",
           "lien": "https://www.threads.com/@unebonnere.co/post/EXEMPLE456",
-          "date": "2026-11-27T12:01:00+00:00"
+          "date": "2026-11-27T00:00:00+00:00"
         },
         "spotify": {
           "etat": "fait",
           "lien": null,
-          "date": "2026-11-27T12:05:00+00:00"
+          "date": "2026-11-27T00:00:00+00:00"
         },
         "deezer": {
           "etat": "fait",
           "lien": null,
-          "date": "2026-11-27T12:06:00+00:00"
+          "date": "2026-11-27T00:00:00+00:00"
         },
         "senscritique": {
           "etat": "fait",
           "lien": null,
-          "date": "2026-11-27T12:07:00+00:00"
+          "date": "2026-11-27T00:00:00+00:00"
         },
         "youtube": {
           "etat": "fait",
@@ -151,7 +151,7 @@
     "liste": [
       {
         "bloc": "relecture",
-        "texte": "Relire 3 recos de S6-E12",
+        "texte": "relire S6·E12 (3 recos)",
         "guid": "yt-exemple12345",
         "inconnu": false,
         "note": false,
@@ -159,15 +159,15 @@
       },
       {
         "bloc": "publication",
-        "texte": "Fusionner la PR de S6-E11",
-        "guid": "yt-exemple67890",
+        "texte": "fusionner la PR de S6·E11 (#123)",
+        "guid": null,
         "inconnu": false,
         "note": false,
         "href": "https://github.com/exemple/depot/pull/123"
       },
       {
         "bloc": "reseaux",
-        "texte": "Poster le commentaire YouTube de S6-E12",
+        "texte": "réseaux de S6·E12 : Commentaire YouTube",
         "guid": "yt-exemple12345",
         "inconnu": false,
         "note": false,
@@ -175,7 +175,7 @@
       },
       {
         "bloc": "liens",
-        "texte": "Liens morts : 2 nouveaux",
+        "texte": "3 liens morts",
         "guid": null,
         "inconnu": false,
         "note": false,
@@ -183,11 +183,11 @@
       },
       {
         "bloc": "sorties",
-        "texte": "Sorties : état de GitHub inconnu",
+        "texte": "fusionner la PR des sorties : Sorties de décembre (#125)",
         "guid": null,
-        "inconnu": true,
+        "inconnu": false,
         "note": false,
-        "href": null
+        "href": "https://github.com/exemple/depot/pull/125"
       }
     ],
     "total": 5
@@ -204,7 +204,7 @@
       {
         "url": "https://exemple.invalid/film/mort",
         "reponse": "404",
-        "retirable": true,
+        "retirable": false,
         "raison": null,
         "recos": {
           "liste": [
@@ -220,7 +220,7 @@
         "url": "http://exemple.invalid/ancien-lien",
         "reponse": "410",
         "retirable": false,
-        "raison": "a-la-main",
+        "raison": null,
         "recos": {
           "liste": [
             {
@@ -240,7 +240,7 @@
         "titre": "Un film qui sort bientôt",
         "date": "2026-12-09",
         "jours": 5,
-        "relancee": null
+        "relancee": false
       },
       {
         "id": "reco-exemple-4",

@@ -477,8 +477,14 @@ exploitation : `../deploy/venus/README.md`. Modules :
   étape suivie », car la détection et la transcription n'en sont pas) ; une fiche d'épisode illisible, ou lisible mais qui n'est pas une fiche YouTube (fichier `yt-*` dont
   le contenu n'est pas un objet ou dont le `guid` ne commence pas par `yt-`), est comptée et dite (« 1 fiche d'épisode
   illisible »), sinon un épisode plus ancien passerait pour celui de la semaine.
-- `bord_reseaux.py` : les cases des réseaux (`reseaux.json`), pour les 3 derniers publiés ; la
-  vérification de la publication regarde les 10 derniers (`N_PUBLICATION`).
+- `bord_reseaux.py` : les cases des réseaux, pour les 3 derniers publiés ; la vérification de la
+  publication regarde les 10 derniers (`N_PUBLICATION`). Depuis le 2026-12-01, Instagram, Threads, Spotify,
+  Deezer et SensCritique se lisent dans `tools/data/reseaux_publies.json` (`posts`, `cases_faites` : un réseau
+  non enregistré est « pas enregistré », pas « à faire ») ; seul le commentaire YouTube se coche encore dans
+  `reseaux.json`, sous le verrou `reseaux.lock`.
+- `bord_resume.py` : le résumé que la chaîne envoie au site pour son tableau de bord (`construire`), sans
+  réseau ni écriture ; un bloc illisible vaut `null`. Le témoin `tests/fixtures/bord/resume-exemple.json` fait
+  le contrat avec `src/lib/bord/resume-recu.mjs`.
 - `bord_distant.py` : l'audience du site, lue par `GET /api/bord` avec `RECO_AUDIENCE_KEY` ;
   la page ne lit que le cache `distant.json`, `python tools/bord_distant.py rafraichir` le
   relit (lancé détaché par la page quand il a 10 min, sa sortie ajoutée à `distant.log`,

@@ -215,6 +215,15 @@ def test_les_erreurs_de_la_chaine_sont_rendues(corpus):
         "⚠️ un", "⚠️ deux", "trois", "⚠️ la transcription a échoué"]
 
 
+def test_les_etapes_en_echec_se_disent_par_leur_nom_sans_message_ni_guid(corpus):
+    """Décision du 2026-12-01 : le résumé envoyé au site ne porte jamais un message d'erreur."""
+    _episode(corpus, "yt-A", "2026-11-20")
+    _etat(corpus, lastErrors={"transcription:yt-A": "⚠️ /home/x a échoué", "extraction:client": "m",
+                              "extraction:yt-A": "n", "veille-modeles": "o"})
+    assert bord_chaine.etat_chaine(SOURCE)["etapes_en_echec"] == [
+        "extraction", "transcription", "veille-modeles"]
+
+
 def test_une_fiche_illisible_est_comptee_et_pas_seulement_sautee(corpus):
     """F22 : sans ce compte, un épisode plus ancien passe pour « l'épisode de la semaine »."""
     _episode(corpus, "yt-Vieux", "2026-11-01")
