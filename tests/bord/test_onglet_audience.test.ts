@@ -152,6 +152,21 @@ describe('l’onglet Audience, page entière', () => {
     expect(t).toContain('personne n’est confirmable');
     expect(chiffre(await rendrePage(), 'visiteurs')).toBeNaN();
   });
+
+  it('sous les confirmés d’avant les signaux, la colonne de droite dit comme la gauche : pas encore mesuré, jamais « aucune page »', async () => {
+    ecrire('audience', JOUR, [visite({ ts: '2026-12-02T10:00:00.000Z', hebergeur: undefined })]);
+    ecrire('clicks', JOUR, [clic({ ts: '2026-12-02T10:05:00.000Z' })]);
+    const t = texte(await rendrePage());
+
+    expect(t).toMatch(/Pages les plus vues pas encore mesuré/);
+    expect(t).toMatch(/Pages introuvables \(404\) pas encore mesuré/);
+    expect(t).not.toContain('aucune page vue');
+    expect(t).not.toContain('aucune page introuvable');
+    expect(t).toMatch(/Clics vers les plateformes\s+\S+/); // les clics sont mesurés à part : ils restent
+    expect(t).not.toMatch(/Clics vers les plateformes pas encore mesuré/);
+    // avec « incertains compris », la page est vue et la colonne la dit
+    expect(texte(await rendrePage('&qui=incertains'))).not.toMatch(/Pages les plus vues pas encore mesuré/);
+  });
 });
 
 /** `oui` revenants et `non` nouveaux venus, tous confirmés par un signal, le même jour. */

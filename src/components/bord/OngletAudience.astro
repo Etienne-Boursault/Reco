@@ -101,7 +101,8 @@ if (a) {
 }
 const droite = a
   ? [
-      { titre: 'Pages les plus vues', ...lignes(a.topPages, undefined, a.pagesDistinctes), dit: 'aucune page vue.', unite: 'pages' },
+      // Sous les confirmés d'avant les signaux, ces deux listes sont vides faute de mesure, pas faute de visite : comme la gauche (F22).
+      { titre: 'Pages les plus vues', ...lignes(a.topPages, undefined, a.pagesDistinctes), dit: sansSignal ? 'pas encore mesuré : tant qu’aucun signal n’est reçu, personne n’est confirmable.' : 'aucune page vue.', unite: 'pages' },
       {
         titre: 'Clics vers les plateformes', ...lignes(a.plateformes, undefined, a.plateformesDistinctes, 10),
         dit: 'aucun clic sur ces jours.', unite: 'plateformes',
@@ -109,7 +110,7 @@ const droite = a
       },
       {
         titre: 'Pages introuvables (404)', ...lignes(a.erreurs404, undefined, a.erreurs404Distinctes, 3),
-        dit: 'aucune page introuvable.', unite: 'pages',
+        dit: sansSignal ? 'pas encore mesuré : tant qu’aucun signal n’est reçu, personne n’est confirmable.' : 'aucune page introuvable.', unite: 'pages',
         note: a.sondes > 0 ? `${a.sondes} sonde${a.sondes > 1 ? 's' : ''} de robots (adresses d’administration, fichiers secrets) écartée${a.sondes > 1 ? 's' : ''} de cette liste.` : '',
       },
     ]
