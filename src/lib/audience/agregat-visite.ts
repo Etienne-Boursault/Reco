@@ -13,6 +13,8 @@
  *     personne n'est confirmable : ces jours ne comptent rien.
  *   - `tout` : toutes les personnes (ni robot, ni sans langue), comme `agreger`.
  *     Pages, provenances, pays, langues, 404, appareils et systèmes lui sont égaux.
+ *   - `avec-robots` : toutes les lignes de visite, robots compris (« tout, robots
+ *     compris » de l'onglet Audience de /bord, décision du 2026-12-01).
  *
  * LES CLICS VERS LES PLATEFORMES n'ont aucun identifiant de visiteur : ils ne
  * se filtrent pas par classe (F10). `clicsFiltrables` le dit dans la sortie, pour
@@ -61,7 +63,7 @@ import {
 import { TRANCHES } from './signal.mjs';
 import { join } from 'node:path';
 
-export type ClasseDemandee = 'confirmes' | 'tout';
+export type ClasseDemandee = 'confirmes' | 'tout' | 'avec-robots';
 
 /** Une ligne de fin de visite (`derive.mjs`, `evenementDeFin`). */
 interface Fin {
@@ -166,12 +168,14 @@ export function agregerVisite({
     const dujour =
       classe === 'confirmes'
         ? v.filter((_, i) => classes?.[i] === 'confirme')
-        : classes
-          ? v.filter((_, i) => classes[i] !== 'robot')
-          : v.filter(estHumaine);
+        : classe === 'avec-robots'
+          ? v
+          : classes
+            ? v.filter((_, i) => classes[i] !== 'robot')
+            : v.filter(estHumaine);
     retenues.push(...dujour);
     // Sous « tout », les 404 et les sondes viennent de toutes les lignes, robots compris, comme `agreger`.
-    introuvables.push(...(classe === 'tout' ? v : dujour).filter((x) => x.statut === 404));
+    introuvables.push(...(classe === 'confirmes' ? dujour : v).filter((x) => x.statut === 404));
     visiteurs += compterVisiteurs(dujour);
     clics.push(...c);
 

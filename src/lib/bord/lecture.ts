@@ -17,7 +17,7 @@
 import { ONGLETS } from '../../server/bord-action.mjs';
 import { sourcesDisponibles } from '../audience/agregat';
 import { agregerVisite } from '../audience/agregat-visite';
-import type { AgregatVisite } from '../audience/agregat-visite';
+import type { AgregatVisite, ClasseDemandee } from '../audience/agregat-visite';
 import { listReports, listSourcesWithReports } from '../reports/storage';
 import { lire as lireActions } from './actions.mjs';
 import { lireResumeGarde } from './resume-garde.mjs';
@@ -119,14 +119,34 @@ export function lireSignalementsEnAttente(racine: string): Signalements {
 
 export type AudienceCourte = { etat: 'lu'; agregat: AgregatVisite } | { etat: 'inconnu' };
 
-/** L'audience des 7 derniers jours, sur les visiteurs confirmés (même porte que l'onglet Audience). */
-export function lireAudienceCourte(racine: string, hoteDuSite: string | null, aujourdhui: Date = new Date()): AudienceCourte {
+/** Qui compte l'onglet Audience : la valeur de `?qui=` et la classe de `agregerVisite` qu'elle demande. */
+export type Qui = 'confirmes' | 'incertains' | 'tout';
+const CLASSES: Record<Qui, ClasseDemandee> = { confirmes: 'confirmes', incertains: 'tout', tout: 'avec-robots' };
+
+/** `?qui=` : trois valeurs fixes ; toute autre (absente, inconnue, `__proto__`) retombe sur les confirmés (MQ-2 A). */
+export function quiDemande(valeur: string | null): Qui {
+  return valeur !== null && Object.hasOwn(CLASSES, valeur) ? (valeur as Qui) : 'confirmes';
+}
+
+/** L'audience des 7 derniers jours (même porte que l'onglet Audience) ; les confirmés par défaut. */
+export function lireAudienceCourte(racine: string, hoteDuSite: string | null, aujourdhui: Date = new Date(), qui: Qui = 'confirmes'): AudienceCourte {
   try {
     const sourceId = sourcesDisponibles(racine);
-    return { etat: 'lu', agregat: agregerVisite({ racine, sourceId, nbJours: 7, aujourdhui, hoteDuSite, classe: 'confirmes' }) };
+    return { etat: 'lu', agregat: agregerVisite({ racine, sourceId, nbJours: 7, aujourdhui, hoteDuSite, classe: CLASSES[qui] }) };
   } catch (e) {
     console.error('[bord] audience illisible :', e);
     return { etat: 'inconnu' };
+  }
+}
+
+const NOMS_DE_PAYS = new Intl.DisplayNames(['fr'], { type: 'region' });
+
+/** « FR » → « France » ; un code que `Intl` refuse reste tel quel (jamais un nom inventé). */
+export function nomDuPays(code: string): string {
+  try {
+    return NOMS_DE_PAYS.of(code) ?? code;
+  } catch {
+    return code;
   }
 }
 

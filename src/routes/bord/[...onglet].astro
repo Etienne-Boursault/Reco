@@ -22,15 +22,17 @@
  * LE CONTENU
  * -----------
  * Général (`Recap.astro`) et Marche (`OngletMarche.astro`) disent le résumé
- * reçu de la chaîne ; les autres onglets s'ajoutent un à un. En tête de chaque
+ * reçu de la chaîne ; Audience (`OngletAudience.astro`) lit les mesures du site
+ * lui-même ; les autres onglets s'ajoutent un à un. En tête de chaque
  * page, l'état du résumé : reçu à telle heure, périmé au-delà de 2 h 30, absent
  * ou illisible (« inconnu », F22). La feuille de style est servie en lien :
  * aucun script.
  */
 import { acces } from '../../lib/audience/acces.mjs';
 import { ENTETES_PRIVES } from '../../lib/bord/requete.mjs';
-import { lireAudienceCourte, lireSignalementsEnAttente, lireTableau, ongletDe, quand } from '../../lib/bord/lecture';
+import { lireAudienceCourte, lireSignalementsEnAttente, lireTableau, ongletDe, quand, quiDemande } from '../../lib/bord/lecture';
 import Onglets from '../../components/bord/Onglets.astro';
+import OngletAudience from '../../components/bord/OngletAudience.astro';
 import OngletMarche from '../../components/bord/OngletMarche.astro';
 import Recap from '../../components/bord/Recap.astro';
 import '../../styles/bord.css';
@@ -54,9 +56,13 @@ const { resume } = lireTableau(racine);
 const r = resume.etat === 'recu' ? resume.resume : null;
 const dernier = r?.passages?.liste[0] ?? null;
 const deploiement = r?.systeme?.github.deploiement ?? null;
-// Le site lit lui-même l'audience et les signalements : seul l'onglet Général en a besoin ici.
+// Le site lit lui-même l'audience et les signalements. Général compte les confirmés ; l'onglet Audience
+// ajoute le filtre `?qui=` (valeur inconnue : les confirmés).
 const general = onglet.cle === 'general';
-const audience = general ? lireAudienceCourte(racine, Astro.site?.hostname ?? Astro.url.hostname) : null;
+const qui = quiDemande(Astro.url.searchParams.get('qui'));
+const audience = general || onglet.cle === 'audience'
+  ? lireAudienceCourte(racine, Astro.site?.hostname ?? Astro.url.hostname, new Date(), general ? 'confirmes' : qui)
+  : null;
 const signalements = general ? lireSignalementsEnAttente(racine) : null;
 ---
 
@@ -91,6 +97,8 @@ const signalements = general ? lireSignalementsEnAttente(racine) : null;
     <main id="main" class={`panneau p-${onglet.cle}`} aria-label={onglet.libelle}>
       {general && audience && signalements ? (
         <Recap resume={resume} audience={audience} signalements={signalements} cle={cle ?? ''} />
+      ) : onglet.cle === 'audience' && audience ? (
+        <OngletAudience audience={audience} qui={qui} cle={cle ?? ''} />
       ) : onglet.cle === 'marche' ? (
         <OngletMarche resume={resume} />
       ) : (

@@ -42,7 +42,7 @@ const fin = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-const lire = (classe: 'confirmes' | 'tout' | undefined = undefined) =>
+const lire = (classe: 'confirmes' | 'tout' | 'avec-robots' | undefined = undefined) =>
   agregerVisite({ racine, sourceId: SOURCE, nbJours: 30, aujourdhui: AUJOURDHUI, classe });
 
 /** Trois jours : un d'avant le signal, deux avec (la bascule tombe sur le dernier). */
@@ -142,6 +142,23 @@ describe('le filtre « confirmés »', () => {
 
     expect(lire('confirmes').pagesVues).toBe(0);
     expect(lire('tout').pagesVues).toBe(1);
+  });
+});
+
+describe('le filtre « avec robots » (« tout, robots compris » de la page /bord)', () => {
+  it('compte aussi les visites que le tri écarte comme robots, que « tout » laisse de côté', () => {
+    monterUnMelange();
+    ecrire('audience', J3, [
+      v({ visiteur: 'aaaaaaaaaaaa' }),
+      v({ visiteur: 'rrrrrrrrrrrr', robot: true, chemin: '/un-bon-moment/films' }),
+      signal({ visiteur: 'aaaaaaaaaaaa' }),
+    ]);
+    const tout = lire('tout');
+    const avec = lire('avec-robots');
+
+    expect(avec.classe).toBe('avec-robots');
+    expect(avec.pagesVues).toBe(tout.pagesVues + 1);
+    expect(avec.visiteurs).toBe(tout.visiteurs + 1);
   });
 });
 
