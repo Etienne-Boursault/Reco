@@ -66,7 +66,7 @@ describe('lireTableau : les clics', () => {
 describe('les onglets', () => {
   it('sont cinq, dans l’ordre, aux adresses des clics', () => {
     expect(ONGLETS_BORD.map((o) => o.chemin)).toEqual([
-      '/bord', '/bord/audience', '/bord/a-faire', '/bord/episode', '/bord/marche',
+      '/bord', '/bord/audience', '/bord/a-faire', '/bord/episode', '/bord/coulisses',
     ]);
   });
 

@@ -1,5 +1,5 @@
 /**
- * Tests des fonctions pures que les onglets Général et Marche appellent
+ * Tests des fonctions pures que les onglets Général et Coulisses appellent
  * (`src/lib/bord/lecture.ts`) : dates à l'heure de Paris, coûts, état de la
  * marche, gestes attendus, réseaux, et les deux lectures du site (signalements
  * et audience). Racine toujours jetable.

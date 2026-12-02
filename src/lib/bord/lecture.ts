@@ -31,7 +31,7 @@ export const ONGLETS_BORD: { cle: string; chemin: string; libelle: string }[] = 
   { cle: 'audience', libelle: 'Audience' },
   { cle: 'a-faire', libelle: 'À faire' },
   { cle: 'episode', libelle: 'Épisode et réseaux' },
-  { cle: 'marche', libelle: 'Marche' },
+  { cle: 'coulisses', libelle: 'Coulisses' },
 ].map((o) => ({ ...o, chemin: ONGLETS[o.cle as keyof typeof ONGLETS] }));
 
 /** L'onglet d'un morceau d'adresse (`undefined` = `/bord`), ou `null` s'il n'existe pas. */
@@ -57,7 +57,7 @@ export function lireTableau(racine: string, maintenant: Date = new Date()) {
   return { resume, actions: lireActions(racine) };
 }
 
-// --- Ce que les onglets Général et Marche disent du résumé --------------------------------
+// --- Ce que les onglets Général et Coulisses disent du résumé --------------------------------
 // Fonctions pures : rien de ce qui vit dans un `.astro` n'est mesuré par la couverture.
 
 /** « 4/12 à 20 h 05 », à l'heure de Paris. */
@@ -107,7 +107,7 @@ export function conclusionDite(conclusion: string): { classe: 'ok' | 'ko' | 'neu
 
 type Course = { conclusion: string; date: string } | null;
 
-/** Contrôles et déploiement ensemble (bloc Marche de Général) : `null` si l'un des deux manque ; un échec l'emporte sur un « annulé ». */
+/** Contrôles et déploiement ensemble (bloc Coulisses de Général) : `null` si l'un des deux manque ; un échec l'emporte sur un « annulé ». */
 export function controlesDits(ci: Course, deploiement: Course): { classe: 'ok' | 'ko' | 'neutre'; libelle: string } | null {
   if (!ci || !deploiement) return null;
   const courses: [string, NonNullable<Course>][] = [['contrôles', ci], ['déploiement', deploiement]];

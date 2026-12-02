@@ -61,7 +61,7 @@ export const ONGLETS = {
   audience: '/bord/audience',
   'a-faire': '/bord/a-faire',
   episode: '/bord/episode',
-  marche: '/bord/marche',
+  coulisses: '/bord/coulisses',
 };
 
 /** Pour chaque type, la cible que le résumé gardé propose (et rien d'autre). */

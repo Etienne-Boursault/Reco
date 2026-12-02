@@ -27,11 +27,11 @@ const pastille = compteur === undefined ? null
   : null;
 ---
 
-<nav class="onglets" aria-label="Onglets du tableau de bord">
+<nav class="onglets" aria-label="Onglets">
   {ONGLETS_BORD.map((o) => (
     <a href={`${o.chemin}?cle=${encodeURIComponent(cle)}`} aria-current={o.cle === courant ? 'page' : undefined}>
       {o.libelle}
-      {o.cle === 'a-faire' && pastille !== null && <span class="pastille">{pastille}</span>}
+      {o.cle === 'a-faire' && pastille !== null && <span class="compte">{pastille}</span>}
     </a>
   ))}
 </nav>

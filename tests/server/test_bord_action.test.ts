@@ -222,7 +222,7 @@ describe('un clic accepté : 303 vers l’onglet d’origine', () => {
     ['audience', '/bord/audience'],
     ['a-faire', '/bord/a-faire'],
     ['episode', '/bord/episode'],
-    ['marche', '/bord/marche'],
+    ['coulisses', '/bord/coulisses'],
   ];
 
   it('enregistre l’action « demandée » et renvoie à l’onglet, avec la clé dans l’adresse', async () => {

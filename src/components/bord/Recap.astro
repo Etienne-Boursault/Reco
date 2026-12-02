@@ -58,7 +58,7 @@ const sorties = r?.sorties ?? null;
 const sortiesVues = sorties ? sorties.liste.slice(0, 4) : [];
 const nonVerifiees = sorties ? (sorties.echecs === null ? null : sorties.echecs + sorties.illisibles) : null;
 
-// Marche
+// Coulisses
 const etat = r ? etatMarche(r) : 'inconnu';
 const dernier = r?.passages?.liste[0] ?? null;
 const ci = r?.systeme?.github.ci ?? null;
@@ -156,8 +156,8 @@ const graphies = r?.graphies ?? null;
   <span class="voir">Voir le détail →</span>
 </a>
 
-<a class="recap" href={lien('marche')}>
-  <h2>Marche</h2>
+<a class="recap" href={lien('coulisses')}>
+  <h2>Coulisses</h2>
   <div class={`gros ${etat === 'ok' ? 'ok' : etat === 'ko' ? 'ko' : 'inconnu'}`}>
     {etat === 'ok' ? 'Tout va bien' : etat === 'ko' ? 'À regarder' : 'Inconnu'}
   </div>
@@ -178,10 +178,10 @@ const graphies = r?.graphies ?? null;
       {couts === null ? <small class="inconnu">inconnu</small> : <small>{couts}</small>}
     </li>
   </ul>
-  <span class="voir">Voir la marche →</span>
+  <span class="voir">Voir les coulisses →</span>
 </a>
 
-<a class="recap" href={lien('marche')}>
+<a class="recap" href={lien('coulisses')}>
   <h2>Graphies apprises</h2>
   {graphies === null ? (
     <div class="gros inconnu">inconnu</div>

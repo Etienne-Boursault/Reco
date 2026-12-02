@@ -24,7 +24,7 @@ const afaire = (resume: unknown, fichiers: Record<string, string> = {}) => rendr
 const formulaires = (html: string) => html.split('<form').slice(1).map((f) => f.split('</form>')[0]);
 const champs = (formulaire: string) =>
   Object.fromEntries([...formulaire.matchAll(/<input type="hidden" name="([^"]+)" value="([^"]*)"/g)].map((m) => [m[1], m[2]]));
-const pastille = (html: string) => /<span class="pastille">([^<]*)<\/span>/.exec(html)?.[1] ?? null;
+const pastille = (html: string) => /<span class="compte">([^<]*)<\/span>/.exec(html)?.[1] ?? null;
 
 describe('À faire : le commentaire YouTube et les liens morts du témoin', () => {
   it('montre « C’est fait » pour le commentaire à poster et « Supprimer le lien » pour le seul lien retirable', async () => {
@@ -146,7 +146,7 @@ describe('À faire : le compteur de l’onglet', () => {
   });
 
   it('la pastille est sur la barre de chaque onglet', async () => {
-    expect(pastille(await rendre(temoin(), 'marche'))).toBe('5');
+    expect(pastille(await rendre(temoin(), 'coulisses'))).toBe('5');
     expect(pastille(await rendre(temoin()))).toBe('5');
   });
 
