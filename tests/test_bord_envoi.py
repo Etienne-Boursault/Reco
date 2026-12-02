@@ -400,7 +400,7 @@ def test_github_en_panne_le_resume_part_avec_les_anciennes_donnees(site, bord, a
     monkeypatch.setattr(bord_github, "_appeler", lambda: ("panne", "HTTP 500", None))
     vu = {}
     monkeypatch.setattr(bord_resume, "construire", lambda *a, **kw: vu.update(
-        github=bord_github.lire(relancer=False)) or {"version": 1, "genere": "2026-12-02T09:30:00+00:00"})
+        github=bord_github.lire()) or {"version": 1, "genere": "2026-12-02T09:30:00+00:00"})
     assert _envoyer(site) == 0
     assert len(site.requetes) == 1
     assert vu["github"]["donnees"] == donnees and vu["github"]["etat"] == "panne"

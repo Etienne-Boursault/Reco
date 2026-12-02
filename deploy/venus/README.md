@@ -370,9 +370,11 @@ suivante) :
   jamais réécrit : aucune case ne s'enregistre tant qu'il n'est pas réparé ou retiré.
 - **Audience et signalements** : le site les lit lui-même ; la chaîne n'en garde un cache que pour le
   message du dimanche. Les chiffres viennent de `GET /api/bord` du site, avec `RECO_AUDIENCE_KEY`
-  (ci-dessous) : la chaîne lit le cache `tools/output/bord/distant.json` et le relit sur le site quand il
-  a plus de 10 minutes. Après une panne, les derniers chiffres restent, avec leur âge ; au-delà de
-  20 minutes, ils sont « Périmé ». Les signalements : le site n'envoie que les 5 derniers en attente et
+  (ci-dessous) : la chaîne lit le cache `tools/output/bord/distant.json`, que **seul le message du
+  dimanche rafraîchit** (pour l'audience : le résumé envoyé au site ne la lit pas, et plus aucun
+  affichage ne la relit depuis le retrait de l'ancien `/bord`). Après une panne, les derniers chiffres
+  restent, avec leur âge ; au-delà de 20 minutes, ils sont « Périmé ». Le cache de GitHub est, lui,
+  rafraîchi à chaque envoi du résumé. Les signalements : le site n'envoie que les 5 derniers en attente et
   leur nombre total (`total`) ; la ligne de « À faire » compte d'après ce total, ou d'après la liste
   pour un cache qui n'a pas ce champ.
 - **Sorties à venir** (28/11/2026) : titre, date et jours restants des recos validées qui sortent dans
@@ -437,8 +439,10 @@ signalement en attente · 3 liens morts ».
   donc celui de 20 h 05, ou de 22 h 05 si le premier était occupé. Pas de rattrapage le lundi.
   `tick.sh` ne lance l'étape qu'à ce moment, et `tools/rappel_dimanche.py` revérifie le jour et
   l'heure. Inerte sans `RECO_RAPPEL_DIMANCHE=1` dans le `.env`.
-- **Le texte** est celui de la liste « À faire d'abord » du tableau de bord. Le script relit
-  lui-même l'audience et GitHub avant d'écrire : une source qui ne répond pas donne « inconnu
+- **Le texte** est celui de la liste « À faire d'abord » que la chaîne envoie au tableau de bord, à
+  une différence près : le résumé envoyé au site n'a pas la ligne des signalements (le site lit les
+  siens), le message du dimanche la garde (« 1 signalement en attente »). Le script relit
+  lui-même l'audience et GitHub avant d'écrire, et c'est le seul qui rafraîchit l'audience : une source qui ne répond pas donne « inconnu
   (données du jj/mm) », jamais un silence ; un bloc en panne alors que sa source répond dit
   seulement « inconnu ». Si toutes les lignes sont « inconnu », le message part quand même,
   sous la forme « 🗒️ Rien de sûr cette semaine : réseaux : inconnu · … » (se taire se lirait
@@ -461,7 +465,7 @@ signalement en attente · 3 liens morts ».
 | `~/docker/reco/.env` | clés (droits 600) | oui |
 | `~/docker/reco/depot/` | clone du dépôt ; `tools/output/` y garde transcriptions et états | oui |
 | `~/docker/reco/logs/tick-AAAA-MM.log` | journal des passages | oui |
-| `~/docker/reco/depot/tools/output/bord/` | tableau de bord : `passages.jsonl` (200 derniers passages) et `en-cours` (début du passage qui tourne), écrits par `tick.sh`, `reseaux.json` (cases cochées), `distant.json` (dernières lectures de l'audience et de GitHub), `distant.log` (sortie du rafraîchissement), `lance-audience` et `lance-github` (heure du dernier lancement d'un rafraîchissement, 2 min de répit), `liens.json` (résumé du contrôle des liens du lundi) | oui |
+| `~/docker/reco/depot/tools/output/bord/` | tableau de bord : `passages.jsonl` (200 derniers passages) et `en-cours` (début du passage qui tourne), écrits par `tick.sh`, `reseaux.json` (cases cochées), `distant.json` (dernières lectures de l'audience et de GitHub), `liens.json` (résumé du contrôle des liens du lundi) | oui |
 | `~/.cache/reco/` | modèle Whisper (1,6 Go), caches yt-dlp — se retéléchargent | **non**, volontairement |
 | `~/.ssh/reco_deploy` | clé de dépôt (écriture sur ce dépôt seul), droits 600 | **non** : la sauvegarde ne couvre que `~/docker`. Une clé perdue se régénère et se redéclare sur GitHub |
 
@@ -674,9 +678,16 @@ depot/deploy/venus/tick.sh                               # forcer un passage
 docker compose run --rm pipeline python traiter_nouveaux_episodes.py --source un-bon-moment a-extraire
 docker compose build && docker compose up -d review      # après un changement de requirements.txt,
                                                          # du Dockerfile ou de l'étiquette de l'image
+flock -w 120 /tmp/reco-tick.lock docker compose restart review   # après un git pull qui change du code servi par `review`
 git -C depot ls-remote origin main                       # la clé de dépôt répond-elle ?
 docker compose run --rm pipeline git ls-remote origin main   # ... et depuis le conteneur
 ```
+
+**Mettre à jour la relecture.** Le serveur de relecture (`review`) charge son code au démarrage : après
+un `git pull` du clone qui change du code qu'il sert (`tools/review_*`, ses pages, ses routes), il
+continue d'exécuter l'ancien tant qu'on ne l'a pas redémarré. Le redémarrage se fait **sous le verrou
+du passage** (`flock -w 120 /tmp/reco-tick.lock`, celui de `tick.sh`), une fois le `git pull` passé :
+il attend (2 min au plus) la fin d'un passage en cours.
 
 ⚠️ **Après une reconstruction, vérifier que la transcription part encore.** Un build vert
 ne prouve rien : le 2026-10-02, l'image reconstruite a installé PyAV 19, que

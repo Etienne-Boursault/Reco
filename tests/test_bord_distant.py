@@ -11,7 +11,6 @@ import email.message
 import io
 import json
 import logging
-import subprocess
 import threading
 import time
 import types
@@ -180,7 +179,7 @@ def test_chaque_panne_donne_un_etat_lisible_sans_la_cle(monkeypatch, bord, caplo
     assert (entree["etat"], entree["detail"]) == (etat, detail)
     assert CLE not in caplog.text
     assert CLE not in (bord / "distant.json").read_text(encoding="utf-8")
-    assert CLE not in repr(bd.lire(maintenant=MAINTENANT, relancer=False))
+    assert CLE not in repr(bd.lire(maintenant=MAINTENANT))
 
 
 def test_une_panne_garde_la_derniere_valeur_et_son_heure(monkeypatch, bord):
@@ -269,67 +268,47 @@ def test_cache_illisible_jamais_reecrit(monkeypatch, bord, contenu):
     bord.mkdir(parents=True)
     (bord / "distant.json").write_text(contenu, encoding="utf-8")
     faux = _serveur(monkeypatch, _ok())
-    lances = []
-    monkeypatch.setattr(bd.subprocess, "Popen", lambda *a, **k: lances.append(a))
     assert bd.rafraichir(maintenant=MAINTENANT) == "cache-illisible"
     etat = bd.lire(maintenant=MAINTENANT)
     assert etat["etat"] == "cache-illisible"
     assert etat["donnees"] is None
-    assert faux.requetes == [] and lances == []
+    assert faux.requetes == []
     assert (bord / "distant.json").read_text(encoding="utf-8") == contenu
 
 
-def test_lire_un_cache_frais_sans_relancer(monkeypatch, bord):
+def test_lire_un_cache_frais(bord):
     lu = (MAINTENANT - timedelta(minutes=3)).isoformat(timespec="seconds")
     _ecrire_cache(bord, {"etat": "ok", "detail": None, "essai": lu, "lu": lu, "donnees": RESUME})
-    lances = []
-    monkeypatch.setattr(bd.subprocess, "Popen", lambda *a, **k: lances.append(a))
     etat = bd.lire(maintenant=MAINTENANT)
     assert etat == {"source": "audience", "etat": "ok", "libelle": "à jour", "detail": None,
-                    "donnees": RESUME, "lu": lu, "essai": lu, "age": 180, "relance": False}
-    assert lances == []
+                    "donnees": RESUME, "lu": lu, "essai": lu, "age": 180}
 
 
-def test_lire_un_cache_perime_lance_le_rafraichissement_detache(monkeypatch, bord):
+def test_lire_un_cache_perime_ne_rafraichit_rien(monkeypatch, bord):
+    """Plus aucun affichage ne relit le site (retrait de l'ancien `/bord`, 2026-12-02) : `lire` rend
+    les dernières données et leur âge, sans réseau ni processus."""
     vieux = (MAINTENANT - timedelta(minutes=11)).isoformat(timespec="seconds")
     _ecrire_cache(bord, {"etat": "ok", "detail": None, "essai": vieux, "lu": vieux,
                          "donnees": RESUME})
-    lances = []
-    monkeypatch.setattr(bd.subprocess, "Popen", lambda args, **k: lances.append((args, k)))
+    faux = _serveur(monkeypatch, _ok())
     etat = bd.lire(maintenant=MAINTENANT)
-    assert etat["donnees"] == RESUME and etat["age"] == 660 and etat["relance"] is True
-    ((args, options),) = lances
-    assert args[-1] == "rafraichir"
-    assert options["start_new_session"] is True
-    assert CLE not in repr(args)
+    assert etat["donnees"] == RESUME and etat["age"] == 660
+    assert faux.requetes == []
+    assert _cache(bord)["audience"]["essai"] == vieux
 
 
-def test_lire_sans_cache_lance_et_dit_inconnu(monkeypatch, bord):
-    lances = []
-    monkeypatch.setattr(bd.subprocess, "Popen", lambda *a, **k: lances.append(a))
+def test_lire_sans_cache_dit_inconnu(monkeypatch, bord):
+    faux = _serveur(monkeypatch, _ok())
     etat = bd.lire(maintenant=MAINTENANT)
     assert (etat["etat"], etat["libelle"], etat["donnees"], etat["age"]) == (
         "inconnu", "inconnu", None, None)
-    assert etat["relance"] is True and len(lances) == 1
+    assert faux.requetes == [] and not (bord / "distant.json").exists()
 
 
-def test_lire_sans_cle_ne_lance_rien(monkeypatch, bord):
+def test_lire_sans_cle_dit_cle_absente(monkeypatch, bord):
     monkeypatch.delenv("RECO_AUDIENCE_KEY")
-    lances = []
-    monkeypatch.setattr(bd.subprocess, "Popen", lambda *a, **k: lances.append(a))
     etat = bd.lire(maintenant=MAINTENANT)
-    assert (etat["etat"], etat["libelle"], etat["relance"]) == (
-        "cle-absente", "clé absente", False)
-    assert lances == []
-
-
-def test_un_lancement_rate_ne_remonte_pas_a_la_page(monkeypatch, bord, caplog):
-    def echoue(*_a, **_k):
-        raise OSError("pas de python")
-    monkeypatch.setattr(bd.subprocess, "Popen", echoue)
-    etat = bd.lire(maintenant=MAINTENANT)
-    assert etat["relance"] is False
-    assert "rafraîchissement non lancé" in caplog.text
+    assert (etat["etat"], etat["libelle"]) == ("cle-absente", "clé absente")
 
 
 def test_main_rafraichir(monkeypatch, bord, capsys):
@@ -339,53 +318,13 @@ def test_main_rafraichir(monkeypatch, bord, capsys):
     assert capsys.readouterr().out.strip() == "audience : ok"
 
 
-# ---- Le processus détaché garde son journal ---------------------
-def _popen_espion(monkeypatch) -> list[dict]:
-    appels: list[dict] = []
-
-    def faux(args, **options):
-        appels.append({"args": args, **options, "nom": options["stdout"].name})
-    monkeypatch.setattr(bd.subprocess, "Popen", faux)
-    return appels
-
-
-def test_le_processus_detache_ecrit_dans_distant_log_en_ajout(monkeypatch, bord):
-    appels = _popen_espion(monkeypatch)
-    bord.mkdir(parents=True)
-    (bord / "distant.log").write_text("avant\n", encoding="utf-8")
-    assert bd._lancer() is True
-    (appel,) = appels
-    assert appel["nom"] == str(bord / "distant.log")
-    assert appel["stderr"] == subprocess.STDOUT
-    assert appel["stdout"].closed
-    assert (bord / "distant.log").read_text(encoding="utf-8") == "avant\n"
-
-
-def test_un_journal_de_plus_de_200_ko_repart_de_zero(monkeypatch, bord):
-    _popen_espion(monkeypatch)
-    bord.mkdir(parents=True)
-    (bord / "distant.log").write_bytes(b"x" * (bd._JOURNAL_MAX + 1))
-    assert bd._lancer() is True
-    assert (bord / "distant.log").read_bytes() == b""
-
-
-def test_un_journal_de_taille_normale_est_gardé(monkeypatch, bord):
-    _popen_espion(monkeypatch)
-    bord.mkdir(parents=True)
-    (bord / "distant.log").write_bytes(b"x" * bd._JOURNAL_MAX)
-    bd._lancer()
-    assert (bord / "distant.log").stat().st_size == bd._JOURNAL_MAX
-
-
-def test_le_vrai_processus_detache_ecrit_son_etat_dans_le_journal(monkeypatch, bord):
-    monkeypatch.delenv("RECO_AUDIENCE_KEY")
-    assert bd._lancer() is True
-    journal = bord / "distant.log"
-    fin = time.monotonic() + 30
-    while time.monotonic() < fin and "audience : cle-absente" not in (
-            journal.read_text(encoding="utf-8") if journal.exists() else ""):
-        time.sleep(0.2)
-    assert "audience : cle-absente" in journal.read_text(encoding="utf-8")
+# ---- Une seule définition de « périmé » -----------------------------------
+def test_des_donnees_ne_sont_perimees_qu_au_dela_de_2_fois_la_fraicheur():
+    limite = int(2 * bd.FRAICHEUR.total_seconds())
+    assert bd.donnees_perimees({"age": limite}) is False
+    assert bd.donnees_perimees({"age": limite + 1}) is True
+    assert bd.donnees_perimees({"age": None}) is False
+    assert bd.donnees_perimees(None) is False
 
 
 def test_la_cle_n_entre_dans_aucun_journal_meme_si_l_appel_leve(monkeypatch, bord, capsys,

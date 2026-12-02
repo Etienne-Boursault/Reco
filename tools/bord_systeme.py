@@ -55,7 +55,7 @@ _ERREURS = (sqlite3.Error, ArithmeticError, ValueError, TypeError, OSError)
 
 
 def _ouvrir(db_path: Path) -> sqlite3.Connection | None:
-    """La base en lecture seule, ou `None` si elle n'existe pas (jamais créée par la page)."""
+    """La base en lecture seule, ou `None` si elle n'existe pas (jamais créée par cette lecture)."""
     if not db_path.exists():
         return None
     return sqlite3.connect(f"file:{db_path.as_posix()}?mode=ro", uri=True, timeout=1)

@@ -478,7 +478,8 @@ rassemble pour le site (le résumé de `bord_resume.py`) et pour le message du d
 - `bord_afaire.py` : la liste « À faire d'abord » (pure), que reprend le résumé et le rappel du dimanche (`a_faire_depuis`) ;
   `_fuseau` donne l'heure de Paris (repli sur UTC sans `tzdata`).
 - `rappel_dimanche.py` : le message Matrix du dimanche soir (une fois par semaine, `bord/rappel.json`),
-  appelé par `deploy/venus/tick.sh`, sans lien (le tableau de bord du site demande sa clé) ; `--apercu` lit le cache : sans appel réseau, sans envoi ni écriture. Variable et exploitation : `../deploy/venus/README.md`.
+  appelé par `deploy/venus/tick.sh`, sans lien (le tableau de bord du site demande sa clé) ; même liste que le
+  résumé envoyé au site, mais avec la ligne des signalements, que le résumé retire ; `--apercu` lit le cache : sans appel réseau, sans envoi ni écriture. Variable et exploitation : `../deploy/venus/README.md`.
 - `bord_chaine.py` : l'épisode en cours, ses étapes et les passages de `tick.sh`
   (`passages.jsonl`, que `lance` de `tick.sh` remplit : un passage sans étape suivie dit « aucune
   étape suivie », car la détection et la transcription n'en sont pas) ; une fiche d'épisode illisible, ou lisible mais qui n'est pas une fiche YouTube (fichier `yt-*` dont
@@ -511,15 +512,13 @@ rassemble pour le site (le résumé de `bord_resume.py`) et pour le message du d
   `pr-ouverte`, `refusee`, avec sa raison) dans `actions-recues.json`. Codes : 0, 3 (rien à faire), 1 (panne).
   Variable : `RECO_GITHUB_TOKEN` pour ouvrir la PR. Décision du 2026-12-01.
 - `bord_distant.py` : l'audience du site, lue par `GET /api/bord` avec `RECO_AUDIENCE_KEY` ;
-  le message du dimanche ne lit que le cache `distant.json` (`lire(relancer=False)`), `python tools/bord_distant.py
-  rafraichir` le relit (`lire()` le lance détaché quand le cache a 10 min, sa sortie ajoutée à `distant.log`,
-  remis à zéro au-delà de 200 Ko). Chaque lancement inscrit son heure dans `lance-<source>`
-  (`lance-audience`, `lance-github`) : tant qu'il date de moins de 2 min (`LANCEMENT_MIN`), aucun
-  autre ne part, donc un appel en boucle n'empile pas de processus.
-  Un marqueur illisible ou daté du futur compte comme absent. Pendant ces 2 min, la lecture dit
-  « lancée » (`relance` vrai) tant que le lancement est en route ; un lancement raté laisse son
-  marqueur, noté « echec ». Des données « ok » de plus de 20 min (2 fois la
-  fraîcheur, `donnees_perimees`) sont dites « Périmé » ; leurs
+  `lire()` ne lit que le cache `distant.json`, sans réseau et sans rien lancer. Le cache de l'audience n'est
+  rafraîchi que par le message du dimanche (`rappel_dimanche`, qui appelle `rafraichir()` avant de lire) ou à la
+  main par `python tools/bord_distant.py rafraichir` : le résumé envoyé au site ne lit pas l'audience, et
+  plus aucun affichage ne la relit depuis le retrait de l'ancien `/bord` de la relecture (2026-12-02 : le
+  lancement détaché, ses marqueurs `lance-<source>` et `distant.log` sont supprimés). Le cache de GitHub est
+  rafraîchi à chaque envoi du résumé (`bord_envoi`) et par le message du dimanche. Des données « ok » de plus de
+  20 min (2 fois la fraîcheur, `donnees_perimees`) sont dites « Périmé » ; leurs
   lignes de « À faire d'abord » et du message du dimanche restent des tâches, avec
   « (données du jj/mm) ».
 - `bord_afaire.lignes_signalements` lit les signalements dans le même état, avec leur

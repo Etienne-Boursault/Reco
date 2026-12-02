@@ -327,7 +327,7 @@ def test_le_jeton_n_entre_dans_aucun_journal_meme_si_l_appel_leve(monkeypatch, b
 def test_le_jeton_n_est_pas_dans_l_etat_rendu(monkeypatch, bord):
     _serveur(monkeypatch, *_tout())
     bg.rafraichir(maintenant=MAINTENANT)
-    assert JETON not in repr(bg.lire(maintenant=MAINTENANT, relancer=False))
+    assert JETON not in repr(bg.lire(maintenant=MAINTENANT))
 
 
 # ---- Le cache partagé et le verrou ---------------------------------------------
@@ -364,17 +364,15 @@ def test_cache_illisible_jamais_reecrit(monkeypatch, bord, contenu):
     bord.mkdir(parents=True)
     (bord / "distant.json").write_text(contenu, encoding="utf-8")
     faux = _serveur(monkeypatch)
-    lances = []
-    monkeypatch.setattr(bd.subprocess, "Popen", lambda *a, **k: lances.append(a))
     assert bg.rafraichir(maintenant=MAINTENANT) == "cache-illisible"
     etat = bg.lire(maintenant=MAINTENANT)
     assert (etat["etat"], etat["libelle"], etat["donnees"]) == (
         "cache-illisible", "cache illisible", None)
-    assert faux.requetes == [] and lances == []
+    assert faux.requetes == []
     assert (bord / "distant.json").read_text(encoding="utf-8") == contenu
 
 
-# ---- La lecture pour la page -----------------------------------------------------
+# ---- La lecture du cache --------------------------------------------------------
 def _sans_reseau(monkeypatch):
     def interdit():
         raise AssertionError("lire() ne doit jamais ouvrir le réseau")
@@ -382,50 +380,35 @@ def _sans_reseau(monkeypatch):
     monkeypatch.setattr(bg, "_depot", interdit)
 
 
-def test_lire_un_cache_frais_rend_l_etat_sans_relancer(monkeypatch, bord):
+def test_lire_un_cache_frais_rend_l_etat(monkeypatch, bord):
     lu = (MAINTENANT - timedelta(minutes=3)).isoformat(timespec="seconds")
     _ecrire_cache(bord, {"etat": "ok", "detail": None, "essai": lu, "lu": lu,
                          "donnees": _donnees()})
     _sans_reseau(monkeypatch)
-    lances = []
-    monkeypatch.setattr(bd.subprocess, "Popen", lambda *a, **k: lances.append(a))
     assert bg.lire(maintenant=MAINTENANT) == {
         "source": "github", "etat": "ok", "libelle": "à jour", "detail": None,
-        "donnees": _donnees(), "lu": lu, "essai": lu, "age": 180, "relance": False}
-    assert lances == []
+        "donnees": _donnees(), "lu": lu, "essai": lu, "age": 180}
 
 
-def test_lire_sans_cache_lance_le_rafraichissement_de_github(monkeypatch, bord):
+def test_lire_sans_cache_dit_inconnu_sans_rien_ecrire(monkeypatch, bord):
     _sans_reseau(monkeypatch)
-    lances = []
-    monkeypatch.setattr(bd.subprocess, "Popen", lambda args, **k: lances.append((args, k)))
     etat = bg.lire(maintenant=MAINTENANT)
     assert (etat["etat"], etat["libelle"], etat["donnees"], etat["age"]) == (
         "inconnu", "inconnu", None, None)
-    assert etat["relance"] is True
-    ((args, options),) = lances
-    assert args[1].endswith("bord_github.py") and args[-1] == "rafraichir"
-    assert options["start_new_session"] is True
-    assert JETON not in repr(args)
+    assert not (bord / "distant.json").exists()
 
 
-def test_lire_apres_une_panne_garde_les_donnees_et_relance_si_perime(monkeypatch, bord):
+def test_lire_apres_une_panne_garde_les_donnees_sans_rafraichir(monkeypatch, bord):
+    """Un cache périmé n'est relu par aucun affichage (2026-12-02) : `lire` rend les données d'avant."""
     lu = (MAINTENANT - timedelta(minutes=30)).isoformat(timespec="seconds")
     essai = (MAINTENANT - timedelta(minutes=11)).isoformat(timespec="seconds")
     _ecrire_cache(bord, {"etat": "limite", "detail": "HTTP 403", "essai": essai, "lu": lu,
                          "donnees": _donnees()})
-    monkeypatch.setattr(bd.subprocess, "Popen", lambda *a, **k: None)
+    _sans_reseau(monkeypatch)
     etat = bg.lire(maintenant=MAINTENANT)
-    assert (etat["etat"], etat["libelle"], etat["age"], etat["relance"]) == (
-        "limite", "limite de débit atteinte", 1800, True)
+    assert (etat["etat"], etat["libelle"], etat["age"]) == (
+        "limite", "limite de débit atteinte", 1800)
     assert etat["donnees"] == _donnees()
-
-
-def test_lire_ne_relance_pas_quand_on_ne_le_demande_pas(monkeypatch, bord):
-    lances = []
-    monkeypatch.setattr(bd.subprocess, "Popen", lambda *a, **k: lances.append(a))
-    assert bg.lire(maintenant=MAINTENANT, relancer=False)["relance"] is False
-    assert lances == []
 
 
 def test_un_etat_inconnu_du_cache_se_lit_inconnu(monkeypatch, bord):
@@ -434,14 +417,6 @@ def test_un_etat_inconnu_du_cache_se_lit_inconnu(monkeypatch, bord):
                          "donnees": None})
     etat = bg.lire(maintenant=MAINTENANT)
     assert (etat["etat"], etat["libelle"], etat["age"]) == ("inconnu", "inconnu", None)
-
-
-def test_un_lancement_rate_ne_remonte_pas_a_la_page(monkeypatch, bord, caplog):
-    def echoue(*_a, **_k):
-        raise OSError("pas de python")
-    monkeypatch.setattr(bd.subprocess, "Popen", echoue)
-    assert bg.lire(maintenant=MAINTENANT)["relance"] is False
-    assert "rafraîchissement non lancé pour github" in caplog.text
 
 
 def test_main_rafraichir(monkeypatch, bord, capsys):
@@ -454,14 +429,3 @@ def test_le_module_se_lance_comme_script(bord):
     sortie = subprocess.run([sys.executable, bg.__file__, "--help"], capture_output=True,
                             text=True, check=False)
     assert sortie.returncode == 0 and "rafraichir" in sortie.stdout
-
-
-def test_deux_lectures_de_suite_ne_lancent_qu_un_processus_de_github(monkeypatch, bord):
-    # Le marqueur `lance-github` plafonne les lancements, comme celui de l'audience.
-    _sans_reseau(monkeypatch)
-    lances = []
-    monkeypatch.setattr(bd.subprocess, "Popen", lambda *a, **k: lances.append(a))
-    assert bg.lire(maintenant=MAINTENANT)["relance"] is True
-    assert bg.lire(maintenant=MAINTENANT + timedelta(seconds=30))["relance"] is True   # en route
-    assert bg.lire(maintenant=MAINTENANT + bd.LANCEMENT_MIN)["relance"] is True
-    assert len(lances) == 2 and (bord / "lance-github").exists()

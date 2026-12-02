@@ -14,14 +14,17 @@ coche les réseaux. Le guid se valide donc par l'état de la chaîne, et le titr
 se lit sur la branche `origin/contenu/<slug>` (`git show`), ou manque.
 
 Un fichier de cases illisible n'est jamais réécrit (F22) : `lire` et `cocher`
-lèvent `EtatIllisible`, la page le signale et la case est refusée.
+lèvent `EtatIllisible` : le résumé envoyé au site dit alors le bloc inconnu, et le clic reçu
+(`bord_actions`) est remis au passage suivant.
 
 LES POSTS ENREGISTRÉS (décision du 2026-12-01, tableau de bord sur le site)
 ---------------------------------------------------------------------------
 Instagram, Threads, Spotify, Deezer et SensCritique ne se cochent plus : `tools/data/reseaux_publies.json`
 (écrit par `reseaux_episode.py --enregistrer`) dit ce qui est fait, et `posts` en tire l'état de chaque
-réseau. Seul le commentaire YouTube se coche encore ici. `cocher` écrit sous le verrou `reseaux.lock`,
-car la page de relecture et la chaîne écrivent ce fichier toutes deux.
+réseau. Seul le commentaire YouTube se coche encore ici, par un clic sur le site que `bord_actions`
+applique à chaque passage. `cocher` écrit sous le verrou `reseaux.lock` : il date du temps où la page de
+relecture écrivait aussi ce fichier ; depuis son retrait (2026-12-02), `bord_actions` est le seul
+appelant, et le verrou n'est plus qu'une ceinture (gardé volontairement).
 
 LA FENÊTRE DE PUBLICATION
 ----------------------------------------------------------------------------
@@ -198,9 +201,9 @@ def cocher(state: dict[str, Any] | None, guid: str, reseau: str, fait: bool, *,
     if guid not in guids_recents(state):
         raise ValueError(f"épisode hors des {N_RECENTS} derniers publiés : {guid[:60]!r}")
     dossier().mkdir(parents=True, exist_ok=True)
-    # Lire puis écrire sous un verrou : la page de relecture et la chaîne écrivent ce fichier toutes deux
-    # (décision du 2026-12-01) ; `filelock.Timeout` est une `OSError`, l'appelant la traite comme une
-    # écriture impossible.
+    # Lire puis écrire sous un verrou (voir l'en-tête : seule `bord_actions` écrit ce fichier depuis le
+    # retrait de la page de relecture, le verrou est une ceinture) ; `filelock.Timeout` est une
+    # `OSError`, l'appelant la traite comme une écriture impossible.
     with filelock.FileLock(str(dossier() / "reseaux.lock"), timeout=_ATTENTE_VERROU):
         cases = lire()
         if fait:

@@ -5,9 +5,13 @@ Décision : tableau de bord, R2 B du 27/11/2026 ; TB-1 C et TB-2 B du 28/11/2026
 revérifie lui-même le jour et l'heure (Paris), et reste inerte sans `RECO_RAPPEL_DIMANCHE=1`.
 
 - Le texte vient de `bord_afaire.a_faire_depuis`, qu'appelle aussi le résumé envoyé au tableau de
-  bord du site (`bord_resume.py`) : les deux disent la même chose.
-- Il relit lui-même l'audience et GitHub, de façon synchrone et sous le même verrou que la
-  page (rien ne presse dans ce conteneur). Une source qui ne répond pas donne « inconnu »,
+  bord du site (`bord_resume.py`), avec une différence : le résumé retire la ligne des
+  signalements (le site lit les siens), le message du dimanche la garde (il part dans
+  Element, pas sur le site). Le reste des lignes est le même.
+- Il relit lui-même l'audience et GitHub, de façon synchrone et sous le verrou `distant.lock`, que
+  prend aussi le rafraîchissement de GitHub de chaque envoi du résumé (rien ne presse dans ce
+  conteneur). C'est le seul appelant qui rafraîchit l'audience (décision du 2026-12-02 : plus
+  aucun affichage ne le fait). Une source qui ne répond pas donne « inconnu »,
   avec la date des dernières données gardées, jamais un silence (F22).
 - Une fois par semaine : `rappel.json` (dossier de `RECO_BORD_DIR`) garde la semaine ISO
   envoyée. Un état illisible n'envoie rien, n'écrit rien et sort en erreur. Rien à dire, ou
@@ -80,7 +84,7 @@ def _rafraichir() -> None:
 
 
 def _lignes(source_id: str, fuseau) -> tuple[list[str], int]:
-    """Les lignes du message (celles de la colonne « À faire d'abord ») et leur nombre de vraies tâches.
+    """Les lignes du message (celles de `bord_afaire`, signalements compris) et leur nombre de vraies tâches.
 
     Une ligne « inconnu » d'audience ou de GitHub cite la date des dernières données gardées.
     """
@@ -90,8 +94,7 @@ def _lignes(source_id: str, fuseau) -> tuple[list[str], int]:
     publies = bord_reseaux.episodes_recents(source_id, etat, episodes, bord_reseaux.N_PUBLICATION)
     recents = None if publies is None else publies[:bord_reseaux.N_RECENTS]
     coches, posts = bord_reseaux.charger()  # une source illisible vaut `None` (inconnu)
-    lus = {"audience": bord_distant.lire(relancer=False),
-           "github": bord_github.lire(relancer=False)}
+    lus = {"audience": bord_distant.lire(), "github": bord_github.lire()}
     items = bord_afaire.a_faire_depuis(
         episodes=episodes, groups=groups, recents=recents,
         coches=bord_reseaux.cases_faites(recents, posts, coches), audience=lus["audience"], github=lus["github"], contenu=bord_contenu.lire(source_id),

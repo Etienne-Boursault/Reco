@@ -345,13 +345,12 @@ def test_apercu_ne_rafraichit_rien_et_n_ecrit_aucun_fichier(monde, monkeypatch, 
     dossier = monde.etat.parent
     dossier.mkdir(parents=True)
     (dossier / "distant.json").write_text("{}", encoding="utf-8")
-    avant, relancer = _instantane(dossier), []
+    avant = _instantane(dossier)
     for module, donnees in ((bord_distant, monde.audience), (bord_github, monde.github)):
-        monkeypatch.setattr(module, "lire", lambda d=donnees, **kw: relancer.append(kw.get("relancer")) or d)
+        monkeypatch.setattr(module, "lire", lambda d=donnees: d)
     assert rd.main(["--apercu"], maintenant=DIMANCHE_20H05) == 0
     assert capsys.readouterr().out.startswith("🗒️ Il te reste : ")
     assert monde.rafraichis == []
-    assert relancer == [False, False]
     assert _instantane(dossier) == avant
 
 

@@ -2,7 +2,7 @@
 
 Décision : tableau de bord, R2 B du 27/11/2026 ; TB-1 C du 28/11/2026.
 
-Une seule fonction, `lire`, pour le rendu. Elle ne lève jamais, ne touche pas le réseau et
+Une seule fonction, `lire`, pour le résumé envoyé au site. Elle ne lève jamais, ne touche pas le réseau et
 lit des fichiers locaux seulement. Chaque partie illisible vaut `None` (« inconnu »), jamais
 « aucun » (F22) ; chaque liste coupée donne son total (F23).
 
@@ -11,7 +11,7 @@ lit des fichiers locaux seulement. Chaque partie illisible vaut `None` (« incon
   (`jours > 0`) d'abord, la plus proche en tête, puis les passées, la plus récente en tête, pour que
   la coupe à `LISTE_MAX` ne noie pas les sorties à venir sous les passées. Les fichiers de recos qui ne se lisent pas sont comptés (`illisibles`), pas
   cachés. Un fichier sans le mot `releaseDate` n'est pas ouvert comme JSON : le dépôt compte
-  plus de 3 000 recos et `/bord` se lit à chaque affichage.
+  plus de 3 000 recos et le résumé se construit à chaque passage.
 - `graphies` : les 5 plus vues du registre et le nombre d'entrées. Un registre absent vaut
   « aucune » ; un registre qui existe sans se lire vaut « inconnu ».
 - `liens` : le résumé que `verifier_liens.py` écrit sous `bord/liens.json`, avec l'âge du
@@ -192,7 +192,7 @@ def lire(source_id: str, *, maintenant: datetime | None = None) -> dict[str, Any
     for nom, lecture in parties.items():
         try:
             resultat[nom] = lecture()
-        except Exception as exc:  # noqa: BLE001 — une partie ne fait jamais tomber `/bord`
+        except Exception as exc:  # noqa: BLE001 — une partie ne fait jamais tomber le résumé
             log.warning("tableau de bord : %s illisible (%s : %s)", nom, type(exc).__name__, exc)
             resultat[nom] = None
     return resultat
