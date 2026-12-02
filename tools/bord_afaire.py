@@ -32,7 +32,8 @@ LES LIGNES DE « À FAIRE D'ABORD »
   SensCritique) et le commentaire YouTube de `reseaux.json`. Un réseau « pas enregistré » y figure, donc n'est
   pas réclamé : seul le commentaire YouTube non coché reste « à faire ». Ce module ne lit toujours aucun fichier ;
 - liens morts : le résumé du contrôle du lundi (`bord_contenu.lire()`), « inconnu » sans
-  rapport.
+  rapport ; puis une ligne par PR ouverte de liens retirés (`contenu/liens-retires-*`, décision du
+  2026-12-01), à fusionner pour que le retrait demandé sur le site prenne effet.
 Une ligne peut porter `href` : le rendu ne le suit que pour `https://github.com/` (F21).
 
 COMPLÉMENTS DU 28/11/2026
@@ -199,8 +200,9 @@ def _ouvertes(github: dict | None) -> dict | None:
     ouvertes = (github.get("donnees") or {}).get("ouvertes")
     if not isinstance(ouvertes, dict):
         return None
-    for groupe in ("episodes", "sorties"):
-        liste = ouvertes.get(groupe)
+    # Un cache d'avant le groupe « liens » n'a pas la clé : ces PR sont alors dans « episodes ».
+    for groupe, defaut in (("episodes", None), ("sorties", None), ("liens", [])):
+        liste = ouvertes.get(groupe, defaut)
         if not isinstance(liste, list) or not all(isinstance(p, dict) for p in liste):
             return None
     return ouvertes
@@ -293,6 +295,19 @@ def lignes_sorties(github: dict | None) -> list | None:
     return lignes
 
 
+def lignes_liens_retires(github: dict | None) -> list | None:
+    """Les PR de liens retirés à fusionner, une ligne par PR (aucune n'est coupée, F23) ; None : illisible.
+
+    Décision du 2026-12-01 : un clic « retirer » du tableau de bord ouvre une PR
+    `contenu/liens-retires-…` ; le lien n'est retiré du site qu'une fois elle fusionnée.
+    """
+    ouvertes = _ouvertes(github)
+    if ouvertes is None:
+        return None
+    return [(f"fusionner la PR des liens retirés : {pr.get('titre') or 'sans titre'} (#{pr.get('numero')})",
+             pr.get("adresse")) for pr in ouvertes.get("liens", [])]
+
+
 def lignes_liens(contenu: dict | None) -> list[str] | None:
     """La ligne des liens morts, depuis `bord_contenu.lire()` ; None : aucun rapport lisible.
 
@@ -339,7 +354,8 @@ def a_faire(*, episodes: dict[str, dict], groups: dict[str, list[dict]],
             recents: list[dict] | None, coches: dict[str, dict[str, str]] | None,
             signalements: list[str] | None = None, liens: list[str] | None = None,
             sorties: list | None = None, publication: list | None = None,
-            publies: list[dict] | None = None, non_verifies: int = 0) -> list[dict[str, Any]]:
+            publies: list[dict] | None = None, non_verifies: int = 0,
+            liens_retires: list | None = None) -> list[dict[str, Any]]:
     """La liste « À faire d'abord », dans l'ordre fixe ; `[]` s'il ne reste rien.
 
     - `episodes`, `groups` : ceux de `review_render._load_groups` ;
@@ -347,7 +363,9 @@ def a_faire(*, episodes: dict[str, dict], groups: dict[str, list[dict]],
     - `coches` : `bord_reseaux.cases_faites(…)` (None : une des deux sources est illisible) ;
     - `signalements`, `liens`, `sorties` : les lignes déjà rédigées par leur source,
       None tant qu'elle n'est pas lue ; `publication` : de même, avec le
-      repli sur `publies` (la fenêtre de publication, `recents` à défaut) quand GitHub n'est pas lisible.
+      repli sur `publies` (la fenêtre de publication, `recents` à défaut) quand GitHub n'est pas lisible ;
+    - `liens_retires` : les PR de liens retirés, à la suite des liens morts. None (GitHub illisible)
+      ne dit rien de plus : « publication » et « sorties » disent déjà « inconnu » pour la même source.
 
     Chaque élément : `{"bloc", "texte", "guid" (ou None), "inconnu"}`.
     """
@@ -356,6 +374,7 @@ def a_faire(*, episodes: dict[str, dict], groups: dict[str, list[dict]],
             + _reseaux(recents, coches)
             + _textes("signalements", "signalements", signalements)
             + _textes("liens", "liens morts", liens)
+            + (_textes("liens", "liens retirés", liens_retires) if liens_retires is not None else [])
             + _textes("sorties", "sorties", sorties))
 
 
@@ -375,4 +394,5 @@ def a_faire_depuis(*, episodes: dict[str, dict], groups: dict[str, list[dict]],
         episodes=episodes, groups=groups, recents=recents, coches=coches, publies=publies,
         non_verifies=non_verifies, signalements=_datees(lignes_signalements(audience), audience),
         publication=_datees(lignes_publication(github, publies, non_verifies), github),
-        sorties=_datees(lignes_sorties(github), github), liens=lignes_liens(contenu))
+        sorties=_datees(lignes_sorties(github), github), liens=lignes_liens(contenu),
+        liens_retires=_datees(lignes_liens_retires(github), github))

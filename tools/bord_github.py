@@ -19,7 +19,8 @@ LES PR : SEULES CELLES DU DÉPÔT
 -------------------------------
 Une PR d'un fork peut s'appeler `contenu/x` sans venir de la chaîne : on ne garde que
 `head.repo.full_name` égal au dépôt (R4). Les PR d'épisode (`contenu/<guid>`) sont séparées des
-sorties annoncées (`contenu/sorties-…`, R3). Les autres branches ne sont pas du tableau de bord.
+sorties annoncées (`contenu/sorties-…`, R3) et des liens retirés (`contenu/liens-retires-…`, que
+`bord_actions` ouvre une fois par passage, décision du 2026-12-01). Les autres branches ne sont pas du tableau de bord.
 Les PR fusionnées viennent des 30 PR fermées les plus récemment modifiées (« publié » se lit sur
 `merged_at`, R7 ; les 100 d'avant pesaient 1,9 Mo pour une limite de 2 Mo, mesuré le 28/11/2026).
 Cette fenêtre glisse, mais la liste gardée est cumulative :
@@ -28,7 +29,7 @@ plus récente, et garde les 200 plus récentes. Une PR fusionnée le reste, donc
 des fermées garde la liste d'avant (et se note dans `pannes`). Les autres blocs sont des instantanés.
 Les PR ouvertes portent `coupee: true` si la page de l'API était pleine (F23).
 
-Toute branche `contenu/*` hors `sorties-` est rangée dans `episodes`, car ce module ne lit pas le
+Toute branche `contenu/*` hors `sorties-` et `liens-retires-` est rangée dans `episodes`, car ce module ne lit pas le
 corpus : il ne sait pas quels slugs sont des guids d'épisode. Des PR faites à la main
 (`contenu/liens-rebelle`) s'y trouvent donc aussi. Chaque PR garde sa `branche` : c'est à
 l'appelant, qui connaît les guids, de la rapprocher de `slugify(guid)` (`publication.py`).
@@ -126,6 +127,8 @@ def _get(url: str, jeton: str | None) -> Any:
 def _groupe(branche: str) -> str | None:
     if branche.startswith("contenu/sorties-"):
         return "sorties"
+    if branche.startswith("contenu/liens-retires-"):
+        return "liens"
     return "episodes" if branche.startswith("contenu/") else None
 
 
@@ -165,6 +168,7 @@ def _ouvertes(reponse: Any, depot: str) -> dict[str, Any]:
     prs = _liste(reponse, depot, "created_at")
     return {"episodes": [p for p in prs if p["groupe"] == "episodes"],
             "sorties": [p for p in prs if p["groupe"] == "sorties"],
+            "liens": [p for p in prs if p["groupe"] == "liens"],
             "coupee": len(reponse) >= _PAGE}
 
 
@@ -274,7 +278,7 @@ def lire(*, maintenant: datetime | None = None, relancer: bool = True) -> dict[s
     `bord_distant.lire`. `etat` : `ok`, `inconnu` (aucun cache, ou un état que l'on ne connaît
     pas), `panne`, `limite`, `reponse-illisible` ou `cache-illisible` ; il dit le dernier essai, et
     `donnees` reste celles d'avant une panne (`lu`, `age`). `donnees` :
-    `{"depot", "ouvertes": {"episodes": [PR], "sorties": [PR], "coupee"} | None,
+    `{"depot", "ouvertes": {"episodes": [PR], "sorties": [PR], "liens": [PR], "coupee"} | None,
     "fusionnees": [PR] | None (cumulative, 200 au plus), "ci": course | None, "deploiement": course | None,
     "pannes": {bloc: {"etat", "detail"}}, "jeton": "refuse" | None}` ;
     PR = `{"numero", "titre", "branche", "groupe", "date", "adresse"}` ;
