@@ -17,6 +17,7 @@
 - Un `--apercu` n'écrit aucun fichier et n'appelle aucun réseau : son test compare le dossier d'état avant et après, et la documentation ne le dit inerte que s'il l'est. Famille F19 de `docs/capitalisation-constats.md`
 - Une réponse lue sous une borne de taille (API, cache) ne transporte que ce qui s'affiche : couper à la source et envoyer le total à part, jamais toute la liste. Famille F25 de `docs/capitalisation-constats.md`
 - Un processus détaché lancé depuis un affichage a un plafond (marqueur de lancement, horloge qui recule ou avance comprise) et un test qui prouve qu'un second affichage ne relance rien. Famille F26 de `docs/capitalisation-constats.md`
+- Une reco se retrouve par l'id lu dans son JSON (`bord_contenu.recos_par_id`), jamais par `<id>.json` : `3401.json` porte `ubm-3401`. Les données d'essai donnent à leurs fichiers un nom différent de l'id, sinon le test passe sur le défaut. Famille F30 de `docs/capitalisation-constats.md`
 
 ## Build & Test
 
