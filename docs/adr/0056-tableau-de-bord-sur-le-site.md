@@ -38,8 +38,11 @@ traitement des épisodes (passages, étapes, réseaux, liens morts, sorties,
     seuls appels à clé valide (429), pour qu'on ne puisse pas bloquer la
     chaîne en devinant des clés ; la taille (64 Kio, 413) et la durée du corps
     (5 s, 408) ; le JSON puis la liste blanche (400, « format refusé » pour une
-    version inconnue) ; le rejeu (409) ; l'écriture atomique ; l'acquittement
-    des clics.
+    version inconnue, ou instant de génération à plus de 10 minutes dans le
+    futur) ; le rejeu (409) ; l'acquittement des clics, puis l'écriture
+    atomique du résumé : si l'acquittement échoue, rien n'est gardé et le
+    renvoi de la chaîne reprend au lieu de recevoir un 409 qui laisserait
+    appliquer deux fois la même action.
   - *Clic* : la clé du corps (404 pour tout ce qui précède sa lecture, y
     compris un corps trop gros ou trop lent : sans clé, rien ne se distingue
     d'une adresse inconnue) ; même hôte (403) ; le type (400) ; le résumé
@@ -48,11 +51,17 @@ traitement des épisodes (passages, étapes, réseaux, liens morts, sorties,
 - **Le résumé est une liste blanche** (`src/lib/bord/resume-recu.mjs`) :
   chaque champ est vérifié et chaque objet reconstruit ; un champ inconnu
   n'entre pas, une liste trop longue est refusée, un lien affiché doit être
-  `https:`, et aucun texte ne peut décrire une machine (chemin, adresse,
-  image). Un fichier témoin (`tests/fixtures/bord/resume-exemple.json`) est le
+  `https:`, et aucun texte écrit par la chaîne ne peut décrire une machine
+  (chemin, adresse IPv4 ou IPv6, nom local, image). Les textes qui viennent du
+  corpus ou de Whisper (titres, commentaire, graphies) ne sont pas filtrés : un
+  titre qui ressemble à une adresse est une donnée, et le refuser figerait le
+  tableau de bord. Un fichier témoin (`tests/fixtures/bord/resume-exemple.json`) est le
   contrat entre l'envoyeur et le site.
-- **Le rejeu.** Un résumé dont l'instant de génération n'est pas plus récent
-  que celui du résumé gardé est refusé. Exception : un gardé daté de plus d'un
+- **Le rejeu.** Un résumé dont l'instant de génération est plus ancien que
+  celui du résumé gardé est refusé. Le même instant est un renvoi : les clics
+  sont acquittés de nouveau, le résumé n'est pas réécrit. Un instant à plus de
+  10 minutes dans le futur est refusé (400) : sans cette borne, un résumé daté
+  de demain ferait refuser tous les vrais envois jusqu'à demain. Exception : un gardé daté de plus d'un
   jour dans le futur (horloge déréglée) est remplacé, et le journal le dit. Un
   gardé illisible n'a pas d'historique : le nouveau le remplace, et le journal
   le dit.
@@ -60,14 +69,18 @@ traitement des épisodes (passages, étapes, réseaux, liens morts, sorties,
   s'enregistre « demandé » (`actions.json`) ; la chaîne le lit dans la réponse
   à son envoi suivant, l'applique, et le dit dans le résumé d'après, que le
   site acquitte. La réponse porte les clics en attente (50 au plus, avec le
-  total) ; si le magasin est illisible, elle dit `null`, jamais une liste vide.
+  total, les plus anciennes demandes d'abord) ; si le magasin est illisible,
+  elle dit `null`, jamais une liste vide. Seule une demande encore en attente
+  est un doublon : une action déjà faite ou échouée dont la cible est encore
+  proposée se redemande (la PR de retrait a pu être refermée).
 - **Un clic ne vise qu'une cible que le dernier résumé propose** : un épisode
   dont le commentaire YouTube est attendu, ou un lien mort listé avec son
-  bouton. Même hôte exigé : `Origin` comparé à `Host`, `Sec-Fetch-Site`
-  `same-origin` s'il est présent, `Origin: null` refusé. Les pages `/bord`
-  sont servies avec `Referrer-Policy: same-origin`, sous lequel le navigateur
-  envoie le vrai `Origin` ; sous `no-referrer` il enverrait `null` et chaque
-  clic serait refusé.
+  bouton. Même hôte et même port exigés : `Origin` comparé à `Host`,
+  `Sec-Fetch-Site` `same-origin` s'il est présent, `Origin: null` refusé. Les
+  pages `/bord`, quand elles existeront, seront servies avec
+  `Referrer-Policy: same-origin`, sous lequel le navigateur envoie le vrai
+  `Origin` ; sous `no-referrer` il enverrait `null` et chaque clic serait
+  refusé.
 - **Retirer un lien passe par une PR de contenu**, jamais par une écriture
   directe sur la branche principale : la chaîne retire le lien de la fiche, le
   range dans `linksRejected` (il ne revient pas) et pousse une branche ; le
@@ -99,9 +112,19 @@ traitement des épisodes (passages, étapes, réseaux, liens morts, sorties,
 
 ## Limites
 
-- La limite de six envois par minute et le compte de lignes sont en mémoire :
-  ils repartent de zéro au redémarrage. Les deux fichiers d'état sont relus et
-  réécrits en entier, sans verrou : un seul processus sert le site.
+- La limite de six envois par minute est en mémoire : elle repart de zéro au
+  redémarrage. Les deux fichiers d'état sont relus et réécrits en entier, sans
+  verrou : un seul processus sert le site.
+- **La clé de `/audience`, qui ne servait qu'à lire, donne désormais le droit
+  d'écrire** : avec elle, on peut forger le résumé (donc des liens affichés
+  sur la page) et demander le retrait d'un lien. C'est pourquoi la chaîne ne
+  retire qu'un lien qui figure dans sa propre liste de liens morts, et jamais
+  une adresse que le site lui donne seule. Une clé fuitée est donc plus grave
+  qu'avant : la renouveler est la réponse.
+- La redirection 303 qui suit un clic porte la clé dans l'adresse (`?cle=`),
+  comme l'ouverture de `/audience` : la clé finit donc dans l'historique du
+  navigateur et dans les journaux. C'est le prix d'un signet qui marche sans
+  script ni cookie.
 - Une action jamais acquittée (chaîne coupée longtemps) n'est jamais purgée et
   compte dans les 200 : au-delà, un clic est refusé plutôt qu'une action
   évincée.
