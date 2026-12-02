@@ -191,6 +191,21 @@ describe('4. JSON puis validation : 400', () => {
     const { envoyer } = monter();
     expect((await appeler(envoyer, { entetes: AVEC_CLE, corps: '[1,2]' })).statut).toBe(400);
   });
+
+  it('un `genere` à plus de 10 minutes dans le futur : 400, rien d’écrit, et les vrais envois passent encore', async () => {
+    const { envoyer } = monter();
+    const r = await poster(envoyer, { genere: instant(23 * 3_600_000) });
+    expect(r.statut).toBe(400);
+    expect(r.json.erreur).toBe('resume.genere : dans le futur');
+    expect(existsSync(cheminResume(racine))).toBe(false);
+    expect((await poster(envoyer, { genere: instant(0) })).statut).toBe(200);
+  });
+
+  it('dix minutes d’avance sont tolérées (horloge de la chaîne un peu en avance), pas une seconde de plus', async () => {
+    const { envoyer } = monter();
+    expect((await poster(envoyer, { genere: instant(10 * 60_000 + 1000) })).statut).toBe(400);
+    expect((await poster(envoyer, { genere: instant(10 * 60_000) })).statut).toBe(200);
+  });
 });
 
 describe('5. le rejeu : un résumé pas plus récent que le gardé est refusé', () => {

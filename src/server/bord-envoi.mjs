@@ -24,7 +24,11 @@
  *    n'attend plus de réponse.
  * 5. Le JSON, puis la validation en liste blanche (`resume-recu.mjs`) : 400.
  *    Une version inconnue répond « format refusé » : la chaîne peut tirer son
- *    code avant la fin du déploiement du site, ce n'est pas une panne.
+ *    code avant la fin du déploiement du site, ce n'est pas une panne. Un
+ *    `genere` à plus de 10 minutes dans le futur de l'heure du serveur est
+ *    refusé aussi (400) : sans cette borne, un résumé daté de demain
+ *    (clé fuitée, horloge en avance) ferait refuser tous les vrais envois
+ *    en 409 jusqu'à cette date. Dix minutes tolèrent un petit écart d'horloge.
  * 6. Le rejeu : un résumé dont `genere` n'est pas PLUS RÉCENT que le gardé est
  *    refusé (409) ; sauf si le gardé est daté de plus d'un jour dans le futur
  *    (une horloge déréglée l'a écrit) : il est remplacé, et le journal le
@@ -58,6 +62,8 @@ import { validerResume } from '../lib/bord/resume-recu.mjs';
 
 const MINUTE_MS = 60_000;
 const JOUR_MS = 24 * 60 * 60 * 1000;
+/** L'avance tolérée d'un `genere` sur l'heure du serveur. */
+const AVANCE_MAX_MS = 10 * MINUTE_MS;
 /** Les clics rendus à la chaîne en une réponse (F25) ; le reste attend le passage suivant. */
 const MAX_ACTIONS_RENDUES = 50;
 
@@ -122,6 +128,7 @@ export function creerEnvoi(options = {}) {
         return enJson(res, 400, { erreur: version ? 'format refusé' : valide.raison });
       }
       const { resume } = valide;
+      if (Date.parse(resume.genere) > t + AVANCE_MAX_MS) return enJson(res, 400, { erreur: 'resume.genere : dans le futur' });
 
       // 6. Le rejeu.
       const garde = lireResumeGarde(racine);
