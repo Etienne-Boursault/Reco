@@ -243,6 +243,47 @@ variable de la clé de `/audience` : sans elle, les deux adresses répondent 404
 leur acquittement). Les clics ne retirent jamais un lien
 eux-mêmes : la chaîne le fait dans une branche de contenu.
 
+**Les pages `/bord`.** Cinq adresses, une par onglet : `/bord` (Général), `/bord/audience`,
+`/bord/a-faire`, `/bord/episode` (Épisode et réseaux) et `/bord/marche`. Elles ne sont pas dans
+`src/pages/` : `astro.config.mjs` injecte la route `/bord/[...onglet]` seulement avec
+`RECO_SSR=1`, comme `/audience`. Même clé, dans `?cle=` ; sans clé, avec une fausse, ou pour un
+onglet qui n'existe pas, la même 404 en texte. Chaque page est faite par le serveur, sans script,
+avec `noindex`, `Cache-Control: no-store`, `frame-ancestors 'none'` et `Referrer-Policy:
+same-origin` (sous `no-referrer`, le navigateur enverrait `Origin: null` pour un clic et le
+serveur le refuserait). `/bord` et ses onglets ne comptent pas comme des visites.
+
+- **Audience** lit les mesures du site lui-même : les humains confirmés par défaut, et deux liens
+  (`?qui=incertains`, `?qui=tout`) pour ajouter les incertains puis les robots. Une mesure qui
+  n'existe pas encore se dit « pas encore mesuré », jamais 0.
+- **À faire** montre le commentaire YouTube à poster à la main (bouton « C'est fait »), chaque lien
+  mort avec « Supprimer le lien » quand la chaîne peut le retirer (sinon la raison : « à corriger à
+  la main », « lien de TMDB », « sans page »), les autres lignes de la chaîne et les signalements
+  des visiteurs, que le site lit lui-même. Le nombre de choses à faire est sur l'onglet. Les clics
+  sont des formulaires `POST /bord/action` (champs `cle`, `type`, `cible`, `onglet`) : un clic
+  s'affiche « demandé », puis son état (PR ouverte, refusé et pourquoi) quand la chaîne l'a
+  appliqué à son passage suivant.
+- **Épisode et réseaux** montre l'épisode de la semaine et ses étapes, les sorties à venir (« aucune
+  sortie » seulement si la liste est lue et vide ; « N fiches non vérifiées » dès qu'il y en a) et,
+  pour les trois derniers épisodes, les liens des posts Instagram et Threads (« pas encore
+  enregistré » tant qu'ils ne le sont pas).
+- **Général** et **Marche** disent le résumé reçu : dernier passage, contrôles du code, déploiement,
+  coût des modèles, graphies, issue du dernier envoi.
+
+**Ce que la chaîne doit envoyer.** Le résumé de la version 1, dont la forme exacte est le fichier
+témoin `tests/fixtures/bord/resume-exemple.json` (le validateur du site et le constructeur de la
+chaîne sont testés sur lui). Il est reçu en liste blanche : un lien affiché doit être en `https:`,
+aucun texte écrit par la chaîne ne peut décrire une machine, une liste trop longue est refusée.
+Tant que la chaîne n'a rien envoyé, ou si le résumé gardé est illisible, les pages le disent
+(« inconnu ») ; un résumé de plus de 2 h 30 s'affiche « périmé ». Un fork sans chaîne a donc un
+onglet Audience qui marche et un onglet À faire qui ne montre que les signalements.
+
+**Les liens des pages `/bord`.** Le texte d'un lien mort ne va jamais dans un `href` : il
+s'affiche comme texte. L'adresse d'une PR ou d'un post ne devient un lien que si elle commence par
+le préfixe attendu (`https://github.com/`, `https://www.instagram.com/`,
+`https://www.threads.com/`) ; sinon elle s'affiche en texte. La page d'une reco se fait de son
+identifiant, seulement s'il a la forme d'un identifiant de reco et que la source du site est
+connue ; aucun `set:html` n'est utilisé.
+
 ### Modèle d'extraction (chaîne venus)
 
 - `RECO_MODELE_EXTRACTION` — modèle utilisé par la chaîne (défaut :

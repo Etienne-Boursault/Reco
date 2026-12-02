@@ -1,7 +1,7 @@
 # ADR 0056 — Le tableau de bord de l'éditeur vit sur le site
 
-- **Statut** : Acceptée (les deux adresses reçues par le serveur ; les pages
-  `/bord` viennent ensuite et compléteront cette ADR)
+- **Statut** : Acceptée (les deux adresses reçues par le serveur, puis les
+  pages `/bord` décrites plus bas)
 - **Date** : 2026-12-01
 - **Décideurs** : équipe Reco (éditeur)
 - **Liens** : [ADR 0052](0052-donnees-visiteurs-durees-et-tiers.md) (durées de
@@ -79,8 +79,7 @@ traitement des épisodes (passages, étapes, réseaux, liens morts, sorties,
   mandataire, `Host` peut porter un port que `Origin` n'a pas ; la clé reste
   exigée) : `Origin` comparé à `Host`,
   `Sec-Fetch-Site` `same-origin` s'il est présent, `Origin: null` refusé. Les
-  pages `/bord`, quand elles existeront, seront servies avec
-  `Referrer-Policy: same-origin`, sous lequel le navigateur envoie le vrai
+  pages `/bord` sont servies avec `Referrer-Policy: same-origin`, sous lequel le navigateur envoie le vrai
   `Origin` ; sous `no-referrer` il enverrait `null` et chaque clic serait
   refusé.
 - **Retirer un lien passe par une PR de contenu**, jamais par une écriture
@@ -95,6 +94,52 @@ traitement des épisodes (passages, étapes, réseaux, liens morts, sorties,
 - **Les fichiers d'état** (`resume.json`, `actions.json`) se calculent sous
   une racine passée en paramètre ; les tests n'écrivent jamais dans le vrai
   dossier. Un fichier illisible n'est jamais réécrit (le site dit « inconnu »).
+
+## Les pages `/bord`
+
+Cinq adresses, une par onglet : `/bord` (Général), `/bord/audience`,
+`/bord/a-faire`, `/bord/episode` (Épisode et réseaux), `/bord/marche`. Une
+seule route, `src/routes/bord/[...onglet].astro`, injectée par
+`astro.config.mjs` avec `RECO_SSR=1`, comme `/audience`. Même clé, dans
+`?cle=` ; sans clé valide, ou pour un onglet inconnu, la même 404 en texte.
+Pages faites par le serveur, sans `<script>`, `noindex`, `no-store`,
+`frame-ancestors 'none'`, `Referrer-Policy: same-origin` ; elles ne comptent
+pas comme des visites (`derive.mjs`).
+
+- **Qui lit quoi.** Le site lit lui-même l'audience (`agregerVisite`, les
+  humains confirmés par défaut, `?qui=incertains` puis `?qui=tout` pour
+  ajouter les incertains, puis les robots), les signalements des visiteurs et
+  ses propres clics. Le reste vient du résumé de la chaîne. La page superpose
+  les clics au résumé.
+- **Les onglets.** *Général* : six blocs, chacun un lien vers son onglet.
+  *Audience* : visiteurs, provenances, pays, durée de visite en quatre
+  tranches, part des visites interagies, appareil, système. *À faire* : le
+  commentaire YouTube à poster (« C'est fait »), chaque lien mort rattaché à la
+  page de sa reco (« Supprimer le lien » s'il est `retirable`, sinon sa raison :
+  « à corriger à la main », « lien de TMDB », « sans page »), les autres
+  lignes de la chaîne, les signalements ; le nombre de choses à faire figure
+  sur l'onglet (un « + » quand c'est un plancher, un « ? » quand rien n'a pu
+  être lu). *Épisode et réseaux* : l'épisode et ses étapes, les sorties à
+  venir, les liens des posts des trois derniers épisodes. *Marche* : passages,
+  contrôles, déploiement, coûts, modèles, graphies, issue du dernier envoi.
+- **Un clic s'affiche « demandé »**, puis son état quand la chaîne l'a
+  appliqué (PR ouverte, refusé et pourquoi). Une cible demandée ou faite n'a
+  plus de bouton ; une cible refusée en garde un ; un fichier de clics
+  illisible se dit « inconnu » et ne propose aucun bouton.
+- **Ce qui est inconnu se dit inconnu** (F22) : un résumé absent, illisible ou
+  un bloc `null` ; « aucune sortie » ne se dit que si la liste est lue et
+  vide ; un post pas encore enregistré se dit « pas encore enregistré », jamais
+  « à faire ». Une liste coupée dit combien il en reste (F23).
+- **La règle des liens.** Aucun `set:html`. Le texte d'un lien mort ne va
+  JAMAIS dans un `href` : il s'affiche comme texte (le résumé peut le porter
+  tel qu'il est dans la fiche, `javascript:` compris). L'adresse d'une PR ou
+  d'un post ne devient un `href` que si elle commence par le préfixe attendu
+  (`https://github.com/`, `https://www.instagram.com/`,
+  `https://www.threads.com/`), même si le validateur a déjà exigé `https:` ;
+  sinon elle s'affiche en texte. La page d'une reco se fait de son
+  identifiant, comme le fait `RecoCard` pour ses liens de signalement
+  (`/<source>/report/<id>`), seulement si l'identifiant a la forme d'un
+  identifiant de reco et que le site n'a qu'une source ; sinon, le titre seul.
 
 ## Écarté
 
@@ -132,3 +177,9 @@ traitement des épisodes (passages, étapes, réseaux, liens morts, sorties,
   évincée.
 - Un clic refusé s'affiche comme une page de texte, sans retour au tableau de
   bord.
+- La page d'une reco, depuis un lien mort, est sa page de signalement : c'est
+  la seule page du site qui se bâtit de l'identifiant de la reco seul (la fiche
+  de l'épisode demande son guid, que la liste des liens morts ne porte pas).
+- Une action `demandee` n'a pas de délai d'alerte : si la chaîne se tait,
+  l'onglet dit « demandé » aussi longtemps qu'elle n'a rien envoyé ; l'en-tête
+  de page, lui, dit le résumé « périmé ».
