@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import {
-  conclusionDite, controlesDits, coutsDits, duree, etatMarche, gestesAttendus, jourCourt, lireAudienceCourte, lireSignalementsEnAttente, quand, reseauxDe,
+  conclusionDite, controlesDits, coutsDits, duree, etatMarche, gestesAttendus, jourCourt, lireAudienceCourte, lireSignalementsEnAttente, quand, reseauxDe, suiteDuTitre,
 } from '../../src/lib/bord/lecture';
 import { AUJOURDHUI, SOURCE, ecrire, effacerLaRacine, installerLaRacine, racine as racineAudience, visite } from '../audience/_agregat_aide';
 
@@ -172,6 +172,24 @@ describe('gestesAttendus', () => {
     // un signalement en attente est un plancher sûr : « au moins 2 », pas « inconnu »
     expect(gestesAttendus({ etat: 'inconnu', raison: 'absent' }, { etat: 'lu', attente: 2 })).toMatchObject({ total: 2, auMoins: true, inconnu: false });
     expect(gestesAttendus(recu(temoin()), { etat: 'lu', attente: 0 }).inconnu).toBe(false);
+  });
+});
+
+describe('suiteDuTitre', () => {
+  it.each([
+    ['S6-E12 : un épisode d’exemple', 'un épisode d’exemple'],
+    ['Foo et Bar (Un Bon Moment, S6-E07)', 'Foo et Bar (Un Bon Moment)'],
+    ['Foo (S6-E07, Un Bon Moment)', 'Foo (Un Bon Moment)'],
+    ['Foo (S6-E07)', 'Foo'],
+    ['Foo ( S6-E07 ) et Bar', 'Foo et Bar'],
+    ['S6-E07 · Foo (avec A, B)', 'Foo (avec A, B)'],
+    ['S6-E07', ''],
+  ])('« %s » → « %s » : ni virgule ni parenthèse vide', (titre, attendu) => {
+    expect(suiteDuTitre({ titre, guid: 'g' })).toBe(attendu);
+  });
+
+  it('un titre absent donne une suite vide', () => {
+    expect(suiteDuTitre({ titre: null, guid: 'g' })).toBe('');
   });
 });
 

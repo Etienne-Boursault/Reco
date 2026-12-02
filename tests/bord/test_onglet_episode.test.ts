@@ -23,6 +23,14 @@ describe('Épisode : l’épisode de la semaine et ses étapes', () => {
     expect(t).toMatch(/Publié inconnu/);
   });
 
+  it('un titre qui porte son code entre parenthèses ne laisse ni virgule ni parenthèse vide', async () => {
+    const r = temoin();
+    r.episode.titre = 'Foo et Bar (Un Bon Moment, S6-E12)';
+    const t = texte(await episode(r));
+    expect(t).toContain('S6-E12 · Foo et Bar (Un Bon Moment) · 4/12');
+    expect(t).not.toMatch(/\(Un Bon Moment, \)|\(\s*\)/);
+  });
+
   it('dit les étapes en échec par leur nom', async () => {
     expect(texte(await episode(temoin()))).toContain('Étapes en échec : finaliser.');
   });

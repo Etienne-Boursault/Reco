@@ -281,6 +281,22 @@ export function empechementDuClic(type: string, cle: string, cible: string): str
   return corps.length > MAX_CORPS ? 'pas de bouton : l’adresse est trop longue pour le formulaire' : null;
 }
 
+/**
+ * Le titre d'un épisode sans son code « S6-E12 » (déjà dit en gras) ni les signes qui le suivaient. Un code
+ * retiré d'une parenthèse (« (Un Bon Moment, S6-E12) ») n'y laisse ni virgule seule ni parenthèse vide.
+ */
+export function suiteDuTitre(ep: { titre: string | null; guid: string }): string {
+  if (!ep.titre) return '';
+  return ep.titre.replaceAll(codeEpisode(ep), '')
+    .replace(/\(([^()]*)\)/g, (_, dedans: string) => {
+      const morceaux = dedans.split(',').map((m) => m.trim()).filter(Boolean);
+      return morceaux.length ? `(${morceaux.join(', ')})` : '';
+    })
+    .replace(/\s{2,}/g, ' ')
+    .replace(/^[\s:·–-]+/, '')
+    .replace(/[\s,:·–-]+$/, '');
+}
+
 /** « S6-E12 » d'un titre, sinon le titre, sinon le guid : de quoi nommer un épisode (jamais un texte vide). */
 export const codeEpisode = (ep: { titre: string | null; guid: string }): string =>
   (ep.titre ? /S\d+-E\d+/i.exec(ep.titre)?.[0] : null) ?? ep.titre ?? ep.guid;

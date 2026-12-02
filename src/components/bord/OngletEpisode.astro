@@ -18,7 +18,7 @@
  * Astro échappe tout texte ; aucun `set:html`.
  */
 import type { EtatResume } from '../../lib/bord/lecture';
-import { PREFIXES, codeEpisode, jourCourt, lienSur, quand, reseauxDe } from '../../lib/bord/lecture';
+import { PREFIXES, codeEpisode, jourCourt, lienSur, quand, reseauxDe, suiteDuTitre } from '../../lib/bord/lecture';
 
 interface Props {
   resume: EtatResume;
@@ -37,7 +37,7 @@ const POSTS = [
 ];
 const echecsVus: string[] = ep ? ep.enEchec.liste.slice(0, 5) : [];
 // Le titre sans son code « S6-E12 » (déjà dit en gras), ni les signes qui le suivaient.
-const suite = ep?.titre ? ep.titre.replace(codeEpisode(ep), '').replace(/^[\s:·–-]+/, '') : '';
+const suite = ep ? suiteDuTitre(ep) : '';
 const DITS: Record<string, string> = { fait: '✓', 'a-faire': 'à faire', 'pas-enregistre': 'pas encore enregistré' };
 ---
 
