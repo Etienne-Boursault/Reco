@@ -15,6 +15,10 @@
  * au plus), les données restent affichées mais la page les dit périmées.
  */
 import { ONGLETS } from '../../server/bord-action.mjs';
+import { sourcesDisponibles } from '../audience/agregat';
+import { agregerVisite } from '../audience/agregat-visite';
+import type { AgregatVisite } from '../audience/agregat-visite';
+import { listReports, listSourcesWithReports } from '../reports/storage';
 import { lire as lireActions } from './actions.mjs';
 import { lireResumeGarde } from './resume-garde.mjs';
 
@@ -51,4 +55,104 @@ export function lireTableau(racine: string, maintenant: Date = new Date()) {
     resume = { etat: 'inconnu', raison: garde.etat === 'absent' ? 'absent' : 'illisible' };
   }
   return { resume, actions: lireActions(racine) };
+}
+
+// --- Ce que les onglets Général et Marche disent du résumé --------------------------------
+// Fonctions pures : rien de ce qui vit dans un `.astro` n'est mesuré par la couverture.
+
+/** « 4/12 à 20 h 05 », à l'heure de Paris. */
+export function quand(iso: string): string {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat('fr-FR', {
+      day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', hourCycle: 'h23', timeZone: 'Europe/Paris',
+    }).formatToParts(new Date(iso)).map((x) => [x.type, x.value]),
+  );
+  return `${Number(p.day)}/${Number(p.month)} à ${Number(p.hour)} h ${p.minute}`; // « 04/12 » → « 4/12 » (fr-FR pose le zéro)
+}
+
+/** « mer. 2 déc. », pour un jour `AAAA-MM-JJ` (un jour civil, sans fuseau). */
+export function jourCourt(jour: string): string {
+  return new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
+    .format(new Date(`${jour}T00:00:00Z`));
+}
+
+/** « 4 min 37 s » ou « 12 s » entre deux instants ; `null` si la fin précède le début. */
+export function duree(debut: string, fin: string): string | null {
+  const s = Math.round((Date.parse(fin) - Date.parse(debut)) / 1000);
+  if (!(s >= 0)) return null;
+  return s >= 60 ? `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s` : `${s} s`;
+}
+
+/** Les coûts d'une fenêtre : « 3,14 $ · 120 appels », ou `null` (inconnu) ; les appels sans prix sont dits. */
+export function coutsDits(fenetre: { appels: number; connu: { devise: string; montant: string }[] | null; inconnus: number } | null): string | null {
+  if (!fenetre || !fenetre.connu) return null;
+  const sommes = fenetre.connu.map(({ devise, montant }) => `${Number(montant).toFixed(2).replace('.', ',')} ${devise === 'USD' ? '$' : devise}`);
+  const sansPrix = fenetre.inconnus > 0 ? ` (dont ${fenetre.inconnus} sans prix connu)` : '';
+  return `${sommes.length ? sommes.join(' + ') : '0 $'} · ${fenetre.appels} appel${fenetre.appels > 1 ? 's' : ''}${sansPrix}`;
+}
+
+/** `ok` : tout est vu et bon ; `ko` : un échec connu ; `inconnu` : une partie manque (jamais « tout va bien » sans l'avoir lue). */
+export function etatMarche(resume: any): 'ok' | 'ko' | 'inconnu' {
+  const { passages, systeme, envoi } = resume;
+  const ci = systeme?.github.ci ?? null;
+  const dep = systeme?.github.deploiement ?? null;
+  const dernier = passages?.liste[0] ?? null;
+  if (dernier?.echecs.length || (ci && ci.conclusion !== 'success') || (dep && dep.conclusion !== 'success')
+    || envoi?.etat === 'refuse' || envoi?.etat === 'panne') return 'ko';
+  return dernier && ci && dep && envoi?.etat === 'ok' ? 'ok' : 'inconnu';
+}
+
+export type Signalements = { etat: 'lu'; attente: number } | { etat: 'inconnu' };
+
+/** Les signalements des visiteurs en attente, lus par le site lui-même ; un fichier sauté dit « inconnu » (F22). */
+export function lireSignalementsEnAttente(racine: string): Signalements {
+  try {
+    const sautes: string[] = [];
+    const tous = listSourcesWithReports(racine).flatMap((s) => listReports(s, { cwd: racine, sautes }));
+    if (sautes.length > 0) return { etat: 'inconnu' };
+    return { etat: 'lu', attente: tous.filter((r) => r.status === 'pending').length };
+  } catch (e) {
+    console.error('[bord] signalements illisibles :', e);
+    return { etat: 'inconnu' };
+  }
+}
+
+export type AudienceCourte = { etat: 'lu'; agregat: AgregatVisite } | { etat: 'inconnu' };
+
+/** L'audience des 7 derniers jours, sur les visiteurs confirmés (même porte que l'onglet Audience). */
+export function lireAudienceCourte(racine: string, hoteDuSite: string | null, aujourdhui: Date = new Date()): AudienceCourte {
+  try {
+    const sourceId = sourcesDisponibles(racine);
+    return { etat: 'lu', agregat: agregerVisite({ racine, sourceId, nbJours: 7, aujourdhui, hoteDuSite, classe: 'confirmes' }) };
+  } catch (e) {
+    console.error('[bord] audience illisible :', e);
+    return { etat: 'inconnu' };
+  }
+}
+
+/**
+ * Ce qui attend un geste : les lignes de la chaîne qui ne sont ni « inconnu » ni une note, plus les
+ * signalements. `auMoins` : une source manque ou la liste est coupée (F23), le nombre est un plancher.
+ * `total` vaut `null` quand rien n'a pu être lu.
+ */
+export function gestesAttendus(resume: any, signalements: Signalements) {
+  const afaire = resume.etat === 'recu' ? resume.resume.afaire : null;
+  const lignes: any[] = afaire ? afaire.liste.filter((l: any) => !l.inconnu && !l.note) : [];
+  const reste = afaire ? afaire.total - afaire.liste.length : 0;
+  const lu = [afaire !== null, signalements.etat === 'lu'];
+  const total = lu.some(Boolean) ? lignes.length + (signalements.etat === 'lu' ? signalements.attente : 0) : null;
+  return { lignes, reste, total, auMoins: !lu.every(Boolean) || reste > 0 };
+}
+
+/** Les cinq lignes de réseaux d'un épisode ; les deux playlists n'en font qu'une, « fait » quand les deux le sont. */
+export function reseauxDe(ep: any): { cle: string; libelle: string; etat: 'fait' | 'a-faire' | 'pas-enregistre' }[] {
+  const playlists = [ep.spotify.etat, ep.deezer.etat];
+  const etatPlaylists = playlists.every((e) => e === 'fait') ? 'fait' : playlists.includes('a-faire') ? 'a-faire' : 'pas-enregistre';
+  return [
+    { cle: 'instagram', libelle: 'Instagram', etat: ep.instagram.etat },
+    { cle: 'threads', libelle: 'Threads', etat: ep.threads.etat },
+    { cle: 'playlists', libelle: 'Playlists', etat: etatPlaylists },
+    { cle: 'senscritique', libelle: 'SensCritique', etat: ep.senscritique.etat },
+    { cle: 'youtube', libelle: 'Commentaire YouTube', etat: ep.youtube.etat },
+  ];
 }

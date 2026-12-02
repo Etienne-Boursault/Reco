@@ -1,0 +1,157 @@
+/*
+ * Le style des pages /bord (décision du 2026-12-01, tableau de bord sur le
+ * site ; ADR 0056). Même charte que le site : fond presque noir, cartes
+ * anthracite, jaune pour l'accent, titres en Bebas Neue capitales, texte en
+ * Inter, rayon 14 px, onglets en pastilles. Polices embarquées comme celles de
+ * `global.css` : aucune requête vers un service de polices.
+ *
+ * SOMBRE PAR DÉFAUT, CLAIR SI LE SYSTÈME LE DEMANDE. Les teintes de texte du
+ * clair (lien, vert, rouge) sont plus foncées que celles du sombre : le jaune
+ * du site ne se lit pas sur fond clair.
+ *
+ * AUCUN SÉLECTEUR DE TAILLE D'ÉCRAN POUR LA TAILLE DU TEXTE : la racine suit
+ * la largeur (`clamp`), tout le reste est en `rem`, donc la page tient d'un
+ * téléphone de 360 px à un écran de 39 pouces. Seules deux colonnes se
+ * replient (media queries de mise en page, pas de taille de police).
+ */
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/inter/700.css';
+@import '@fontsource/bebas-neue/400.css';
+
+:root {
+  --bg: #0e0e10;
+  --carte: #17171c;
+  --fg: #f6f4ee;
+  --doux: #9a99a3;
+  --trait: #2a2a31;
+  --fond2: #232329;
+  --accent: #ffd23f;
+  --accent-texte: #0e0e10;
+  --lien: #ffd23f;
+  --ok: #4ade80;
+  --ko: #f87171;
+  --alerte-fond: #26220f;
+  --display: 'Bebas Neue', 'Inter', system-ui, sans-serif;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f6f4ee;
+    --carte: #ffffff;
+    --fg: #17171c;
+    --doux: #5b5a63;
+    --trait: #d9d6cc;
+    --fond2: #ebe8df;
+    --lien: #6b4f00;
+    --ok: #15803d;
+    --ko: #b42318;
+    --alerte-fond: #fff4cc;
+    color-scheme: light;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { font-size: clamp(13px, 0.6vw + 6px, 22px); }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 1rem/1.45 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2 {
+  font-family: var(--display);
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  margin: 0;
+  text-wrap: balance;
+}
+a { color: var(--lien); }
+
+.skip-link {
+  position: absolute;
+  left: 16px;
+  top: 0;
+  transform: translateY(-110%);
+  background: var(--accent);
+  color: var(--accent-texte);
+  padding: 0.4rem 0.8rem;
+  z-index: 1;
+}
+.skip-link:focus { transform: translateY(0); }
+
+/* ===== Le cadre ===== */
+.ecran {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem max(16px, env(safe-area-inset-right, 0px)) 1rem max(16px, env(safe-area-inset-left, 0px));
+}
+.haut { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem 1.2rem; }
+.haut h1 { font-size: 2.3rem; letter-spacing: -0.01em; margin-right: auto; }
+.haut h1 span { color: var(--lien); }
+.etat { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-size: 0.85rem; color: var(--doux); }
+.avis { margin: 0; font-size: 0.85rem; color: var(--doux); }
+.avis.ko, .ko { color: var(--ko); font-weight: 600; }
+.ok { color: var(--ok); font-weight: 600; }
+.inconnu { color: var(--doux); font-style: italic; }
+
+.onglets { display: flex; gap: 0.5rem; overflow-x: auto; padding-bottom: 2px; }
+.onglets a {
+  font: 600 0.9rem 'Inter', system-ui, sans-serif;
+  padding: 0.45em 1.1em;
+  border-radius: 999px;
+  white-space: nowrap;
+  text-decoration: none;
+  color: color-mix(in oklab, var(--fg) 78%, transparent);
+  border: 1px solid color-mix(in oklab, var(--fg) 30%, transparent);
+}
+.onglets a:hover { color: var(--fg); }
+.onglets a[aria-current='page'] { background: var(--accent); color: var(--accent-texte); border-color: var(--accent); }
+.onglets a:focus-visible, .recap:focus-visible { outline: 2px solid var(--lien); outline-offset: 3px; }
+
+.panneau { flex: 1; display: grid; gap: 1rem; align-content: start; min-width: 0; }
+.panneau h2 { font-size: 1.35rem; display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+.petit { font-size: 0.76rem; color: var(--doux); margin: 0; }
+
+/* ===== Général : six blocs, cliquables ===== */
+.p-general { grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+.recap {
+  display: grid;
+  gap: 0.55rem;
+  align-content: start;
+  min-width: 0;
+  color: var(--fg);
+  text-decoration: none;
+  background: var(--carte);
+  border: 1px solid var(--trait);
+  border-radius: 14px;
+  padding: 1.1rem 1.2rem;
+  transition: border-color 0.16s ease, transform 0.16s ease;
+}
+.recap:hover { border-color: var(--accent); }
+.recap:active { transform: scale(0.99); }
+.recap.alerte { border-color: var(--accent); background: var(--alerte-fond); }
+.gros { font: 400 2.9rem/0.95 var(--display); letter-spacing: 0.01em; }
+.gros small { font: 500 0.85rem 'Inter', system-ui, sans-serif; color: var(--doux); margin-left: 0.4rem; letter-spacing: 0; text-transform: none; }
+.recap ul, .liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.2rem; font-size: 0.86rem; }
+.recap li, .liste li { display: flex; justify-content: space-between; gap: 0.5rem; }
+.recap li > :first-child, .liste li > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.recap li small, .liste small { color: var(--doux); text-align: right; font-size: inherit; }
+.liste li { padding-bottom: 0.2rem; border-bottom: 1px solid var(--trait); }
+.liste li:last-child { border-bottom: 0; }
+.voir { font-size: 0.8rem; font-weight: 600; color: var(--lien); }
+
+/* ===== Marche ===== */
+.p-marche { grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1rem 2.2rem; }
+.col { display: grid; gap: 0.9rem; align-content: start; min-width: 0; }
+.ko-note { border-left: 3px solid var(--ko); padding-left: 0.6rem; font-size: 0.8rem; color: var(--doux); margin: 0; }
+
+@media (min-width: 1000px) {
+  .p-general { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

@@ -19,13 +19,21 @@
  * les formulaires de clic gardent leur `Origin`) plus `noindex` et l'interdiction
  * d'être mise en cadre.
  *
- * Chaque onglet n'affiche encore que l'état du résumé reçu : le contenu des
- * onglets s'ajoute onglet par onglet.
+ * LE CONTENU
+ * -----------
+ * Général (`Recap.astro`) et Marche (`OngletMarche.astro`) disent le résumé
+ * reçu de la chaîne ; les autres onglets s'ajoutent un à un. En tête de chaque
+ * page, l'état du résumé : reçu à telle heure, périmé au-delà de 2 h 30, absent
+ * ou illisible (« inconnu », F22). La feuille de style est servie en lien :
+ * aucun script.
  */
 import { acces } from '../../lib/audience/acces.mjs';
 import { ENTETES_PRIVES } from '../../lib/bord/requete.mjs';
-import { lireTableau, ongletDe } from '../../lib/bord/lecture';
+import { lireAudienceCourte, lireSignalementsEnAttente, lireTableau, ongletDe, quand } from '../../lib/bord/lecture';
 import Onglets from '../../components/bord/Onglets.astro';
+import OngletMarche from '../../components/bord/OngletMarche.astro';
+import Recap from '../../components/bord/Recap.astro';
+import '../../styles/bord.css';
 
 const cle = Astro.url.searchParams.get('cle');
 const onglet = acces(cle).ouvert ? ongletDe(Astro.params.onglet) : null;
@@ -41,11 +49,15 @@ for (const [nom, valeur] of Object.entries(ENTETES_PRIVES)) Astro.response.heade
 Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
 Astro.response.headers.set('Content-Security-Policy', "frame-ancestors 'none'");
 
-const { resume } = lireTableau(process.cwd());
-const quand = (iso: string) =>
-  new Intl.DateTimeFormat('fr-FR', {
-    day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris',
-  }).format(new Date(iso));
+const racine = process.cwd();
+const { resume } = lireTableau(racine);
+const r = resume.etat === 'recu' ? resume.resume : null;
+const dernier = r?.passages?.liste[0] ?? null;
+const deploiement = r?.systeme?.github.deploiement ?? null;
+// Le site lit lui-même l'audience et les signalements : seul l'onglet Général en a besoin ici.
+const general = onglet.cle === 'general';
+const audience = general ? lireAudienceCourte(racine, Astro.site?.hostname ?? Astro.url.hostname) : null;
+const signalements = general ? lireSignalementsEnAttente(racine) : null;
 ---
 
 <html lang="fr">
@@ -54,47 +66,38 @@ const quand = (iso: string) =>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow" />
   <title>{onglet.libelle} — tableau de bord</title>
-  <style is:inline>
-    :root { --bg: #0e0e10; --carte: #17171c; --fg: #f6f4ee; --doux: #9a99a3; --trait: #2a2a31;
-      --accent: #ffd23f; --ko: #f87171; color-scheme: dark; }
-    * { box-sizing: border-box; }
-    body { margin: 0; background: var(--bg); color: var(--fg); font: 1rem/1.45 Inter, system-ui, sans-serif; }
-    .ecran { max-width: 72rem; margin: 0 auto; padding: 1rem 16px; display: grid; gap: 1rem; }
-    h1, h2 { font-family: 'Bebas Neue', Inter, system-ui, sans-serif; font-weight: 400; text-transform: uppercase; margin: 0; line-height: 1; }
-    h1 { font-size: 2.3rem; } h1 span { color: var(--accent); } h2 { font-size: 1.35rem; }
-    a { color: var(--accent); }
-    .onglets { display: flex; gap: .5rem; overflow-x: auto; padding-bottom: 2px; }
-    .onglets a { padding: .45em 1.1em; border-radius: 999px; white-space: nowrap; text-decoration: none;
-      font-weight: 600; font-size: .9rem; color: var(--fg); border: 1px solid var(--trait); }
-    .onglets a[aria-current='page'] { background: var(--accent); color: var(--bg); border-color: var(--accent); }
-    .onglets a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-    .carte { background: var(--carte); border: 1px solid var(--trait); border-radius: 14px; padding: 1.1rem 1.2rem; }
-    .perime { color: var(--ko); font-weight: 600; }
-    .skip-link { position: absolute; left: 16px; top: 0; transform: translateY(-110%); background: var(--accent); color: var(--bg); padding: .4rem .8rem; }
-    .skip-link:focus { transform: translateY(0); }
-  </style>
 </head>
 <body>
   <a href="#main" class="skip-link">Aller au contenu</a>
   <div class="ecran">
-    <header>
+    <header class="haut">
       <h1>Un Bon Moment · <span>tableau de bord</span></h1>
+      <div class="etat">
+        <span>Chaîne · {dernier ? <>{dernier.echecs.length ? <span class="ko">✕ échec</span> : <span class="ok">✓</span>} passage du {quand(dernier.fin)}</> : <span class="inconnu">inconnu</span>}</span>
+        <span>Site · {deploiement ? <>{deploiement.conclusion === 'success' ? <span class="ok">✓ déployé</span> : <span class="ko">✕ déploiement en échec</span>} le {quand(deploiement.date)}</> : <span class="inconnu">inconnu</span>}</span>
+      </div>
     </header>
+    {resume.etat === 'recu' ? (
+      <p class={`avis${resume.perime ? ' ko' : ''}`}>
+        Résumé de la chaîne reçu le {quand(resume.genere)}.
+        {resume.perime && ' Périmé : la chaîne n’a rien envoyé depuis plus de 2 h 30.'}
+      </p>
+    ) : (
+      <p class="avis ko">
+        Inconnu :{resume.raison === 'absent' ? ' la chaîne n’a encore rien envoyé.' : ' le résumé gardé est illisible.'}
+      </p>
+    )}
     <Onglets courant={onglet.cle} cle={cle ?? ''} />
-    <main id="main" class="carte">
-      <h2>{onglet.libelle}</h2>
-      {resume.etat === 'recu' ? (
-        <p>
-          Résumé de la chaîne reçu le {quand(resume.genere)}.
-          {resume.perime && <span class="perime"> Périmé : la chaîne n’a rien envoyé depuis plus de 2 h 30.</span>}
-        </p>
+    <main id="main" class={`panneau p-${onglet.cle}`} aria-label={onglet.libelle}>
+      {general && audience && signalements ? (
+        <Recap resume={resume} audience={audience} signalements={signalements} cle={cle ?? ''} />
+      ) : onglet.cle === 'marche' ? (
+        <OngletMarche resume={resume} />
       ) : (
-        <p>
-          <span class="perime">Inconnu :</span>
-          {resume.raison === 'absent'
-            ? ' la chaîne n’a encore rien envoyé.'
-            : ' le résumé gardé est illisible.'}
-        </p>
+        <>
+          <h2>{onglet.libelle}</h2>
+          <p class="inconnu">Cet onglet n’est pas encore sur le site.</p>
+        </>
       )}
     </main>
   </div>
