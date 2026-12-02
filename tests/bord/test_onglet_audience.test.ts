@@ -20,6 +20,7 @@ import Page from '../../src/routes/bord/[...onglet].astro';
 import { agregerVisite, type AgregatVisite } from '../../src/lib/audience/agregat-visite';
 import { TRANCHES } from '../../src/lib/audience/signal.mjs';
 import { jourCourt, nomDuPays, quiDemande } from '../../src/lib/bord/lecture';
+import { agregat } from './_agregat_visite_aide';
 import { SOURCE, clic, ecrire, effacerLaRacine, installerLaRacine, racine, visite } from '../audience/_agregat_aide';
 
 const CLE = 'cle-de-test-de-vingt-huit-signes';
@@ -242,15 +243,6 @@ describe('les valeurs de ?qui= et les noms de pays', () => {
   });
 });
 
-const agregat = (over: Partial<AgregatVisite> = {}): AgregatVisite => ({
-  classe: 'confirmes', du: '2026-11-26', au: '2026-12-02', bascule: '2026-12-01', pagesVues: 10, visiteurs: 4,
-  topPages: [], pagesDistinctes: 0, provenances: [], provenancesDistinctes: 0, appareils: [], systemes: [],
-  langues: [], languesDistinctes: 0, paysConnus: [], paysDistincts: 0, paysIndisponible: false,
-  erreurs404: [], erreurs404Distinctes: 0, sondes: 0, plateformes: [], plateformesDistinctes: 0, clicsFiltrables: false,
-  durees: { etat: 'pas-mesure', mesure: false, rattachees: 0, tranches: TRANCHES.map((cle) => ({ cle, n: 0 })), interagi: null },
-  jours: [], revenants: null,
-  ...over,
-});
 
 async function rendreHtml(audience: unknown, qui = 'confirmes') {
   const container = await AstroContainer.create();
@@ -315,18 +307,20 @@ describe('le composant, états limites', () => {
     expect(t).toContain('x0');
     expect(t).not.toContain('x7');
     expect(t).toContain('+ 35 autres pages');
-    expect(t).toContain('+ 25 autres provenances');
-    expect(t).toContain('+ 4 autres pays');
+    // la légende nomme les quatre plus grands ; le reste (30 - 4 provenances, 9 - 4 pays) est dans la part « autres »
+    expect(t).toContain('+ 26 autres provenances');
+    expect(t).toContain('+ 5 autres pays');
   });
 
   it('dessine une barre par jour, relative au plus grand, lisible sans la barre', async () => {
     const html = await rendreHtml(lu({ jours: [{ jour: '2026-12-01', visiteurs: 8 }, { jour: '2026-12-02', visiteurs: 2 }, { jour: '2026-12-03', visiteurs: null }] }));
-    const bloc = /Visiteurs par jour[\s\S]*?<\/ul>/.exec(html)?.[0] ?? '';
+    const bloc = /Visiteurs par jour[\s\S]*?<p class="petit">/.exec(html)?.[0] ?? '';
 
-    expect(bloc).toContain('width:100%');
-    expect(bloc).toContain('width:25%');
-    expect(bloc.match(/<i /g)).toHaveLength(2);
-    expect(bloc.match(/aria-hidden="true"/g)).toHaveLength(3);
+    expect(bloc).toContain('height:100%');
+    expect(bloc).toContain('height:25%');
+    expect(bloc.match(/<i /g)).toHaveLength(3);
+    expect(bloc.match(/<i class="vide">/g)).toHaveLength(1); // le jour inconnu a sa case, pas de hauteur
+    expect(bloc).toContain('class="jours" aria-hidden="true"');
     expect(texte(bloc)).toContain(`${jourCourt('2026-12-01')} 8 ${jourCourt('2026-12-02')} 2 ${jourCourt('2026-12-03')} inconnu`);
   });
 
@@ -341,6 +335,7 @@ describe('le composant, états limites', () => {
     const t = await rendreComposant(lu({ plateformes: [{ cle: 'spotify', n: 3 }] }), 'confirmes');
 
     expect(t).toContain('Tous les clics sont comptés');
-    expect(t).toContain('spotify 3');
+    expect(t).toMatch(/Clics vers les plateformes Spotify 3/);
+    expect(t).toMatch(/3 clics vers une plateforme/);
   });
 });

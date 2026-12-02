@@ -120,15 +120,23 @@ export interface AgregatVisite {
   pagesDistinctes: number;
   provenances: Compte[];
   provenancesDistinctes: number;
+  /** Les pages vues des provenances au-delà de la coupe de `provenances` (la part « autres » de la barre). */
+  provenancesAutres: number;
+  /** Les pages vues sans provenance ou venues de nos domaines : « adresse tapée ou lien direct ». */
+  sansProvenance: number;
   appareils: Compte[];
   systemes: Compte[];
   langues: Compte[];
   languesDistinctes: number;
   paysConnus: Compte[];
   paysDistincts: number;
+  /** Les pages vues des pays au-delà de la coupe de `paysConnus` (la part « autres » de la barre). */
+  paysAutres: number;
   paysIndisponible: boolean;
   erreurs404: Compte[];
   erreurs404Distinctes: number;
+  /** Toutes les requêtes 404 de la période, sondes exclues : la somme de la liste entière, pas des 12 premières. */
+  erreurs404Total: number;
   sondes: number;
   plateformes: Compte[];
   plateformesDistinctes: number;
@@ -254,6 +262,7 @@ export function agregerVisite({
     introuvables.filter((x) => !estSonde(x.chemin)).map((x) => cheminNormalise(x.chemin)),
   );
   const plateformes = compterTout(clics.map((x) => x.category));
+  const somme = (liste: Compte[]) => liste.reduce((n, c) => n + c.n, 0);
 
   return {
     classe,
@@ -268,15 +277,19 @@ export function agregerVisite({
     pagesDistinctes: pages.length,
     provenances: provenances.slice(0, 12),
     provenancesDistinctes: provenances.length,
+    provenancesAutres: somme(provenances.slice(12)),
+    sansProvenance: consultees.length - somme(provenances),
     appareils: compter(consultees.map((x) => (x.appareil === 'mobile' ? 'mobile (avant)' : x.appareil)), 5),
     systemes: compter(consultees.map((x) => x.systeme ?? 'inconnu'), 7),
     langues: langues.slice(0, 8),
     languesDistinctes: langues.length,
     paysConnus: pays.slice(0, 12),
     paysDistincts: pays.length,
+    paysAutres: somme(pays.slice(12)),
     paysIndisponible: consultees.length > 0 && consultees.every((x) => !x.pays),
     erreurs404: nonTrouvees.slice(0, 12),
     erreurs404Distinctes: nonTrouvees.length,
+    erreurs404Total: somme(nonTrouvees),
     sondes: introuvables.filter((x) => estSonde(x.chemin)).length,
     plateformes: plateformes.slice(0, 10),
     plateformesDistinctes: plateformes.length,

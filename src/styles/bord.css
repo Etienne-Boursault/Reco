@@ -220,3 +220,10 @@ td.pas-enregistre { color: var(--doux); font-style: italic; }
   .p-general { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .p-audience { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
 }
+
+/* ===== Audience, comme la maquette : barres par jour (sous lesquelles on lit le nombre), légendes ===== */
+.jours i.vide { background: none; border: 1px dashed var(--c5); border-bottom: 0; height: 0.6rem; opacity: 1; }
+.jours-l { gap: 4px; justify-content: stretch; margin-top: 3px; }
+.jours-l span { flex: 1; min-width: 0; display: grid; text-align: center; }
+.jours-l b { color: var(--fg); font-weight: 600; }
+.repart dd .inconnu { margin: 0; font-size: 0.78rem; }

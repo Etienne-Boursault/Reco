@@ -360,6 +360,53 @@ describe('les listes coupées disent leur total (F23)', () => {
 
     expect(a.paysConnus).toHaveLength(12);
     expect(a.paysDistincts).toBe(15);
+    expect(a.paysAutres).toBe(3);
+  });
+});
+
+describe('les parts des barres retombent sur le total', () => {
+  it('provenances : les douze premières, « autres » et « adresse tapée » font toutes les pages vues ; nos domaines sont internes', () => {
+    ecrire('audience', J3, [
+      // Quatorze provenances extérieures : la 13e et la 14e tombent dans « autres ».
+      ...Array.from({ length: 14 }, (_, i) => v({ provenance: `site-${String(i).padStart(2, '0')}.test`, visiteur: `s${i}`.padEnd(12, 'x') })),
+      v({ provenance: 'site-00.test', visiteur: 'zzzzzzzzzzzz' }),
+      // Sans provenance, puis nos deux domaines : tous dans « adresse tapée ou lien direct ».
+      v({ provenance: null, visiteur: 'n1xxxxxxxxxx' }),
+      v({ provenance: 'unebonnere.co', visiteur: 'n2xxxxxxxxxx' }),
+      v({ provenance: 'www.unebonnereco.fr', visiteur: 'n3xxxxxxxxxx' }),
+    ]);
+    const a = lire('tout');
+
+    expect(a.provenances).toHaveLength(12);
+    expect(a.provenancesDistinctes).toBe(14);
+    expect(a.provenances.some((p) => p.cle.includes('unebonnere'))).toBe(false);
+    expect(a.provenancesAutres).toBe(2);
+    expect(a.sansProvenance).toBe(3);
+    const parts = a.provenances.reduce((n, p) => n + p.n, 0) + a.provenancesAutres + a.sansProvenance;
+    expect(parts).toBe(a.pagesVues);
+    expect(a.pagesVues).toBe(18);
+  });
+
+  it('sans visite, « autres » et « adresse tapée » valent 0 et le total des 404 aussi', () => {
+    const a = lire('tout');
+
+    expect(a.provenancesAutres).toBe(0);
+    expect(a.sansProvenance).toBe(0);
+    expect(a.paysAutres).toBe(0);
+    expect(a.erreurs404Total).toBe(0);
+  });
+
+  it('404 : le total est la somme de toute la liste, pas des douze premières, sondes exclues', () => {
+    ecrire('audience', J3, [
+      ...Array.from({ length: 14 }, (_, i) => v({ chemin: `/introuvable-${i}`, statut: 404, visiteur: `n${i}`.padEnd(12, 'x') })),
+      v({ chemin: '/introuvable-0', statut: 404, visiteur: 'mmmmmmmmmmmm' }),
+      v({ chemin: '/.env', statut: 404, robot: true, visiteur: 'rrrrrrrrrrrr' }),
+    ]);
+    const a = lire('tout');
+
+    expect(a.erreurs404).toHaveLength(12);
+    expect(a.erreurs404Total).toBe(15);
+    expect(a.sondes).toBe(1);
   });
 });
 
