@@ -12,7 +12,7 @@
  * résumé n'entre dans un `href` ; Astro échappe tout texte rendu.
  */
 import type { EtatResume } from '../../lib/bord/lecture';
-import { conclusionDite, coutsDits, duree, quand } from '../../lib/bord/lecture';
+import { conclusionDite, coutsDits, duree, plusDAutres, quand } from '../../lib/bord/lecture';
 
 interface Props {
   resume: EtatResume;
@@ -64,7 +64,7 @@ const ENVOIS: Record<string, string> = { ok: 'reçu par le site', refuse: 'refus
     </ul>
     {dernier && dernier.echecs.length > 0 && (
       <p class="ko-note">
-        Étapes en échec : {dernier.echecs.slice(0, ETAPES_VUES).join(', ')}{dernier.echecs.length > ETAPES_VUES && ` + ${dernier.echecs.length - ETAPES_VUES} autres`}.
+        Étapes en échec : {dernier.echecs.slice(0, ETAPES_VUES).join(', ')}{dernier.echecs.length > ETAPES_VUES && ` ${plusDAutres(dernier.echecs.length - ETAPES_VUES)}`}.
         {sansErreur && ` Tout allait bien jusqu’au ${quand(sansErreur.fin)}.`}
       </p>
     )}
@@ -136,7 +136,7 @@ const ENVOIS: Record<string, string> = { ok: 'reçu par le site', refuse: 'refus
     <>
       <ul class="liste">
         {graphies.plusVues.map((g: any) => <li><span>{g.fausse} → <b>{g.juste}</b></span><small>vue {g.vu} fois</small></li>)}
-        {graphies.total > graphies.plusVues.length && <li><span class="petit">+ {graphies.total - graphies.plusVues.length} autres</span></li>}
+        {graphies.total > graphies.plusVues.length && <li><span class="petit">{plusDAutres(graphies.total - graphies.plusVues.length)}</span></li>}
         {graphies.total === 0 && <li><span>Aucune graphie apprise</span></li>}
       </ul>
       {graphies.ecartees > 0 && <p class="petit">{graphies.ecartees} entrée{graphies.ecartees > 1 ? 's' : ''} mal formée{graphies.ecartees > 1 ? 's' : ''} ignorée{graphies.ecartees > 1 ? 's' : ''}, gardée{graphies.ecartees > 1 ? 's' : ''} dans le fichier.</p>}

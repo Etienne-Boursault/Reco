@@ -26,7 +26,7 @@
  * `null` (tables illisibles côté chaîne) : « inconnu », jamais « aucune playlist ».
  */
 import type { EtatResume } from '../../lib/bord/lecture';
-import { PREFIXES, codeEpisode, jourCourt, lienSur, quand, reseauxDe, suiteDuTitre } from '../../lib/bord/lecture';
+import { PREFIXES, codeEpisode, jourCourt, lienSur, plusDAutres, quand, reseauxDe, suiteDuTitre } from '../../lib/bord/lecture';
 
 interface Props {
   resume: EtatResume;
@@ -93,7 +93,7 @@ const DITS: Record<string, string> = { fait: '✓', 'a-faire': 'à faire', 'pas-
       {ep.fichesIllisibles > 0 && <p class="ko-note">{ep.fichesIllisibles} fiche{ep.fichesIllisibles > 1 ? 's' : ''} illisible{ep.fichesIllisibles > 1 ? 's' : ''} : le compte des recos est incertain.</p>}
       {ep.enEchec.total > 0 && (
         <p class="ko-note">
-          Étapes en échec : {echecsVus.join(', ')}{ep.enEchec.total > echecsVus.length && ` + ${ep.enEchec.total - echecsVus.length} autres`}.
+          Étapes en échec : {echecsVus.join(', ')}{ep.enEchec.total > echecsVus.length && ` ${plusDAutres(ep.enEchec.total - echecsVus.length)}`}.
         </p>
       )}
     </>
@@ -107,7 +107,7 @@ const DITS: Record<string, string> = { fait: '✓', 'a-faire': 'à faire', 'pas-
       <ul class="liste">
         {sorties.liste.map((s: any) => <li><span><b>{s.titre}</b></span><small>{jourCourt(s.date)}</small></li>)}
         {sorties.total === 0 && sorties.liste.length === 0 && <li><span>Aucune sortie dans la fenêtre</span></li>}
-        {sorties.total > sorties.liste.length && <li><span class="petit">+ {sorties.total - sorties.liste.length} autres</span></li>}
+        {sorties.total > sorties.liste.length && <li><span class="petit">{plusDAutres(sorties.total - sorties.liste.length)}</span></li>}
       </ul>
       <p class="petit">
         {sorties.interroges === null ? 'Nombre de fiches interrogées inconnu' : `${sorties.interroges} fiches interrogées`}

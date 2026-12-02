@@ -88,9 +88,9 @@ if (a) {
   const mesureNouvelle = a.systemes.some((s) => s.cle !== 'inconnu') || a.appareils.some((x) => x.cle === 'telephone' || x.cle === 'tablette');
   const d = a.durees;
   /** Ce que la barre regroupe dans « autres » : les valeurs distinctes de la période moins celles que la légende nomme (F23). */
-  const resteDe = (p: Part[], liste: { cle: string }[], nomDe: (cle: string) => string, distincts: number, mot: string) => {
+  const resteDe = (p: Part[], liste: { cle: string }[], nomDe: (cle: string) => string, distincts: number, singulier: string, pluriel: string) => {
     const nommees = liste.filter((c) => p.some((x) => x.nom === nomDe(c.cle))).length; // des valeurs, pas des noms : deux hôtes d'Instagram n'en font qu'un dans la barre
-    return distincts > nommees ? `+ ${distincts - nommees} autres ${mot}, dans « autres »` : undefined;
+    return distincts > nommees ? `${plusDAutres(distincts - nommees, singulier, pluriel)}, dans « autres »` : undefined;
   };
 
   // Les arrivées : un hôte lisible (« Google »), les deux hôtes d'un même nom additionnés.
@@ -103,11 +103,11 @@ if (a) {
   rangees.push({
     titre: 'Provenance', parts: provenance, dit: 'aucune provenance connue : adresse tapée, favori ou référent masqué.',
     aide: 'Les arrivées : la provenance de la première page du jour de chaque visiteur. Adresse tapée, favori ou référent masqué : « adresse tapée ou favori ».',
-    reste: resteDe(provenance, a.provenances, nomDeProvenance, a.provenancesDistinctes, 'provenances'),
+    reste: resteDe(provenance, a.provenances, nomDeProvenance, a.provenancesDistinctes, 'provenance', 'provenances'),
   });
 
   const pays = pileParRang(a.paysConnus.map((c) => ({ nom: nomDuPays(c.cle), n: c.n })), a.paysAutres);
-  rangees.push({ titre: 'Pays', parts: pays, dit: 'inconnu : aucune visite ne porte de pays.', aide: 'Compté en pages vues.', reste: resteDe(pays, a.paysConnus, nomDuPays, a.paysDistincts, 'pays') });
+  rangees.push({ titre: 'Pays', parts: pays, dit: 'inconnu : aucune visite ne porte de pays.', aide: 'Compté en pages vues.', reste: resteDe(pays, a.paysConnus, nomDuPays, a.paysDistincts, 'pays', 'pays') });
   const sansPays = a.pagesVues - somme(a.paysConnus) - a.paysAutres;
   if (pays.length > 0 && sansPays > 0) note = `${nombre(sansPays)} pages vues sans pays connu, non comptées dans la barre des pays.`;
 
@@ -219,7 +219,7 @@ const sondes = a?.sondes ?? 0;
         ) : (
           <ul class="liste">{plateformes.map((l) => <li><span>{l.nom}</span><small>{nombre(l.n)}</small></li>)}</ul>
         )}
-        {a.plateformesDistinctes > plateformes.length && <p class="petit">+ {a.plateformesDistinctes - plateformes.length} autres plateformes</p>}
+        {a.plateformesDistinctes > plateformes.length && <p class="petit">{plusDAutres(a.plateformesDistinctes - plateformes.length, 'plateforme', 'plateformes')}</p>}
       </div>
       <div>
         <h2>Pages introuvables (404)</h2>

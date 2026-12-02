@@ -119,7 +119,7 @@ const RAISONS: Record<string, string> = { 'a-la-main': 'à corriger à la main',
         </li>
       );
     })}
-    {coupees > 0 && <li class="calme"><span>+ {coupees} autres lignes de la chaîne</span></li>}
+    {coupees > 0 && <li class="calme"><span>{plusDAutres(coupees, 'ligne', 'lignes')} de la chaîne</span></li>}
 
     {signalements.etat === 'lu' && signalements.liste.map((s) => {
       const fiche = ficheDe?.(s.source, s.recoId);
@@ -170,7 +170,7 @@ const RAISONS: Record<string, string> = { 'a-la-main': 'à corriger à la main',
                   const page = pageDeReco(source, reco.id);
                   return <>{i > 0 && ', '}{page ? <a href={page}>{reco.titre ?? reco.id}</a> : (reco.titre ?? reco.id)}</>;
                 })}
-                {l.recos.total > l.recos.liste.length && ` + ${l.recos.total - l.recos.liste.length} autres fiches`}
+                {l.recos.total > l.recos.liste.length && ` ${plusDAutres(l.recos.total - l.recos.liste.length, "fiche", "fiches")}`}
                 {' '}· lien mort <span class="url">{l.url}</span>
                 <small>
                   répond {l.reponse}
