@@ -107,14 +107,14 @@ describe('À faire : un clic déjà reçu', () => {
     expect(hrefs(html)).toContain('https://github.com/exemple/depot/pull/124');
   });
 
-  it('« fait » alors que le lien est encore proposé : la ligne reste dans « En cours » (sinon elle reviendrait), sans bouton ni Annuler', async () => {
+  it('« fait » avec sa PR ouverte : le lien reste dans « En cours » (sinon il reviendrait), sans bouton ni Annuler ; le commentaire YouTube fait mais encore à faire revient avec son bouton', async () => {
     const html = await afaire(temoin(), avec(
       action({ type: 'retirer-lien', cible: LIEN, etat: 'faite', acquittee: '2026-12-02T12:00:00.000Z', id: '0123456789abcdef' }),
       action({ cible: 'yt-exemple12345', etat: 'faite', acquittee: '2026-12-02T12:00:00.000Z' }),
     ));
     expect(texte(html)).toContain('PR ouverte');
     expect(html).not.toContain('Supprimer le lien</button>');
-    expect(html).not.toContain('C’est fait</button>');
+    expect(html).toContain('C’est fait</button>');
     expect(html).not.toContain('Annuler</button>');
   });
 

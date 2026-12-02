@@ -186,12 +186,12 @@ describe('gestesAttendus', () => {
       expect(remise.enCours.map((e: any) => e.annulable)).toEqual([false]);
     });
 
-    it('une action « faite » dont la cible n’est plus proposée n’est plus en cours ; « echouee » n’y est jamais', () => {
-      const r = temoin();
-      r.reseaux.episodes[0].youtube.etat = 'fait';
-      expect(gestesAttendus(recu(r), { etat: 'lu', attente: 0 }, clics({ ...YT, etat: 'faite' })).enCours).toEqual([]);
-      expect(gestesAttendus(recu(temoin()), { etat: 'lu', attente: 0 }, clics({ ...YT, etat: 'echouee' })).enCours).toEqual([]);
-      expect(gestesAttendus(recu(temoin()), { etat: 'lu', attente: 0 }, clics({ ...YT, etat: 'faite' })).enCours).toHaveLength(1);
+    it('une action « faite » n’est en cours que si le résumé dit sa PR ouverte ; « echouee » n’y est jamais', () => {
+      const RETRAIT = { ...YT, type: 'retirer-lien', cible: 'https://exemple.invalid/film/mort', id: '0123456789abcdef', etat: 'faite' };
+      expect(gestesAttendus(recu(temoin()), { etat: 'lu', attente: 0 }, clics(RETRAIT)).enCours).toHaveLength(1); // PR ouverte au témoin
+      expect(gestesAttendus(recu(temoin()), { etat: 'lu', attente: 0 }, clics({ ...RETRAIT, id: 'bbbbbbbb22222222' })).enCours).toEqual([]); // PR refermée
+      expect(gestesAttendus(recu(temoin()), { etat: 'lu', attente: 0 }, clics({ ...YT, etat: 'faite' })).enCours).toEqual([]); // case décochée : encore à faire
+      expect(gestesAttendus(recu(temoin()), { etat: 'lu', attente: 0 }, clics({ ...RETRAIT, etat: 'echouee' })).enCours).toEqual([]);
     });
 
     it('sans résumé, une demande reste en cours ; un fichier de clics illisible ne cache rien', () => {

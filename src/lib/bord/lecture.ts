@@ -12,13 +12,11 @@
  * faire ».
  *
  * SIGNALEMENTS (décision du 2026-12-02) : les plus récents en attente se listent dans À faire, sans le nom
- * ni l'adresse du visiteur ; leur titre vient de la fiche, retrouvée par l'id lu dans son JSON (F30).
+ * ni l'adresse du visiteur ; leur titre vient de la fiche (`fiches-signalements.ts`).
  *
  * PÉRIMÉ : au-delà de 2 h 30 sans nouvel envoi (la chaîne passe toutes les 2 h
  * au plus), les données restent affichées mais la page les dit périmées.
  */
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { basename, join } from 'node:path';
 import { t } from '../../i18n';
 import { MAX_CORPS, ONGLETS } from '../../server/bord-action.mjs';
 import { sourcesDisponibles } from '../audience/agregat';
@@ -144,12 +142,12 @@ export function etatMarche(resume: any): 'ok' | 'ko' | 'inconnu' {
 
 /**
  * Un signalement en attente tel que la page le dit. Ni le nom ni l'adresse du visiteur n'y passent : ils
- * ne sont pas copiés ici, donc aucune page ne peut les rendre par mégarde (décision du 2026-12-02).
- * `titre` : celui de la reco, `null` si sa fiche n'est pas trouvée (la page dit « titre inconnu »).
+ * ne sont pas copiés ici, donc aucune page ne peut les rendre par mégarde (décision du 2026-12-02). Le titre
+ * et la page de la reco se cherchent dans les collections du site, par `OngletAFaire` seul (`fiches-signalements.ts`) :
+ * les autres onglets ne comptent que les signalements et n'ont pas à lire 3 000 fiches.
  */
 export type SignalementAffiche = {
-  id: string; source: string; recoId: string; categorie: string;
-  titre: string | null; page: string | null; date: string | null; message: string;
+  id: string; source: string; recoId: string; categorie: string; date: string | null; message: string;
 };
 
 /** `liste` : les plus récents, au plus `SIGNALEMENTS_LISTES` ; `reste` : combien d'autres attendent (F23). */
@@ -166,29 +164,6 @@ const CATEGORIES: Record<string, string> = {
 const texte = (v: unknown): string => (typeof v === 'string' ? v : '');
 
 /**
- * Les titres des recos `ids` d'une source, retrouvés par l'id lu DANS le JSON de chaque fiche, jamais par le
- * nom du fichier (`3401.json` porte `ubm-3401`, famille F30). Sans `id` dans le fichier, son nom sans extension
- * en tient lieu, comme côté Python. Fichier illisible : sauté, sa reco reste sans titre (dite « inconnue »).
- */
-function titresDesRecos(racine: string, source: string, ids: Set<string>): Map<string, string> {
-  const titres = new Map<string, string>();
-  const dossier = join(racine, 'src', 'content', 'recos', source);
-  if (!existsSync(dossier)) return titres;
-  for (const nom of readdirSync(dossier, { recursive: true }) as string[]) {
-    if (!nom.endsWith('.json')) continue;
-    try {
-      const reco = JSON.parse(readFileSync(join(dossier, nom), 'utf8'));
-      const id = texte(reco.id) || basename(nom, '.json');
-      if (ids.has(id) && texte(reco.title)) titres.set(id, reco.title);
-    } catch {
-      continue; // illisible : pas d'id connu
-    }
-    if (titres.size === ids.size) break;
-  }
-  return titres;
-}
-
-/**
  * Les signalements des visiteurs en attente, lus par le site lui-même, du plus récent au plus ancien ; un
  * fichier sauté dit « inconnu » pour le tout (F22) : le compte ne serait qu'un plancher qu'on prendrait pour
  * le total.
@@ -199,15 +174,9 @@ export function lireSignalementsEnAttente(racine: string): Signalements {
     const tous = listSourcesWithReports(racine).flatMap((s) => listReports(s, { cwd: racine, sautes }).map((r) => ({ s, r })));
     if (sautes.length > 0) return { etat: 'inconnu' };
     const attente = tous.filter(({ r }) => r.status === 'pending').sort((a, b) => (a.r.submittedAt < b.r.submittedAt ? 1 : -1));
-    const vus = attente.slice(0, SIGNALEMENTS_LISTES);
-    const titres = new Map(
-      [...new Set(vus.map(({ s }) => s))].map((s) => [s, titresDesRecos(racine, s, new Set(vus.filter((v) => v.s === s).map((v) => texte(v.r.recoId))))]),
-    );
-    const liste = vus.map(({ s, r }): SignalementAffiche => ({
+    const liste = attente.slice(0, SIGNALEMENTS_LISTES).map(({ s, r }): SignalementAffiche => ({
       id: texte(r.id), source: s, recoId: texte(r.recoId),
       categorie: Object.hasOwn(CATEGORIES, r.category) ? CATEGORIES[r.category] : 'type inconnu',
-      titre: titres.get(s)?.get(texte(r.recoId)) ?? null,
-      page: pageDeReco(s, texte(r.recoId)),
       date: Number.isNaN(Date.parse(r.submittedAt)) ? null : quand(r.submittedAt),
       message: texte(r.details),
     }));
@@ -258,18 +227,18 @@ export type EnCours = { action: any; annulable: boolean };
 
 /**
  * Les clics « en cours » (décision du 2026-12-02 : après un clic, la ligne quitte la liste et les compteurs) :
- * une action `demandee` (annulable tant qu'elle n'a pas été remise à la chaîne), et une action `faite` dont la
- * cible est encore proposée par le résumé (lien mort dont la PR n'est pas fusionnée : la ligne reviendrait).
- * Une action `echouee` n'y est pas : elle revient dans la liste avec sa raison. Fichier des clics illisible : rien
- * n'est dit en cours (F22 : la page le dit « inconnu »).
+ * une action `demandee` (annulable tant qu'elle n'a pas été remise à la chaîne), et une action `faite` dont le
+ * résumé dit encore la PR ouverte (la ligne du lien mort reviendrait tant qu'elle n'est pas fusionnée).
+ * Une `faite` sans PR ouverte au résumé (PR refermée sans fusion, case YouTube décochée) n'y est plus : sa
+ * ligne revient dans la liste avec son bouton, comme `etatDuClic` le promet. Une action `echouee` n'y est pas
+ * non plus : elle revient avec sa raison. Fichier des clics illisible : rien n'est dit en cours (F22 : la page
+ * le dit « inconnu »).
  */
 export function gestesEnCours(resume: EtatResume, actions: EtatActions): EnCours[] {
   if (actions.etat !== 'ok') return [];
   const r = resume.etat === 'recu' ? resume.resume : null;
-  const proposee = (a: any) => (a.type === 'youtube-fait'
-    ? r?.reseaux?.episodes.some((e: any) => e.guid === a.cible && e.youtube.etat === 'a-faire')
-    : r?.liensMorts?.liste.some((l: any) => l.url === a.cible)) === true;
-  return actions.actions.filter((a: any) => a.etat === 'demandee' || (a.etat === 'faite' && proposee(a))).map((a: any) => ({
+  const prOuverte = (a: any) => r?.actions?.liste.some((x: any) => x.id === a.id && x.etat === 'pr-ouverte') === true;
+  return actions.actions.filter((a: any) => a.etat === 'demandee' || (a.etat === 'faite' && a.type === 'retirer-lien' && prOuverte(a))).map((a: any) => ({
     action: a,
     annulable: a.etat === 'demandee' && a.remise === null,
   }));

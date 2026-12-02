@@ -128,6 +128,35 @@ describe('Annuler : seulement tant que la chaîne n’a pas pris le clic', () =>
   });
 });
 
+describe('une action faite dont le résumé ne dit plus la PR ouverte revient dans la liste, avec son bouton', () => {
+  it('PR refermée sans fusion : le lien mort est encore proposé, la ligne et son bouton reviennent, comptés', async () => {
+    const html = await afaire(temoin(), action({
+      type: 'retirer-lien', cible: LIEN, etat: 'faite', acquittee: '2026-12-02T12:00:00.000Z', id: 'bbbbbbbb22222222', remise: '2026-12-02T10:30:00.000Z',
+    })); // son id n'est plus dans `actions.liste` du résumé : la PR n'est plus ouverte
+    expect(liste(html)).toContain(LIEN);
+    expect(formulaires(liste(html)).map(champs).filter((c) => c.type === 'retirer-lien' && c.cible === LIEN)).toHaveLength(1);
+    expect(html).not.toContain('class="encours"');
+    expect(pastille(html)).toBe('5');
+  });
+
+  it('commentaire YouTube fait mais encore à faire au résumé (case décochée) : la ligne et son bouton reviennent', async () => {
+    const html = await afaire(temoin(), action({ etat: 'faite', acquittee: '2026-12-02T12:00:00.000Z', remise: '2026-12-02T10:30:00.000Z' }));
+    expect(liste(html)).toContain('Commentaire YouTube de S6-E12');
+    expect(liste(html)).toContain('C’est fait</button>');
+    expect(html).not.toContain('class="encours"');
+    expect(pastille(html)).toBe('5');
+  });
+
+  it('tous les liens morts listés en cours : la liste le dit au lieu de rester vide', async () => {
+    const r = temoin();
+    Object.assign(r.liensMorts, { liste: [r.liensMorts.liste[0]], morts: 1 });
+    r.afaire.liste[3].texte = '1 lien mort';
+    const html = await afaire(r, RETRAIT);
+    expect(texte(html)).toContain('Tous les liens morts listés sont en cours : voir « En cours » plus bas');
+    expect(texte(await afaire(r))).not.toContain('Tous les liens morts listés sont en cours');
+  });
+});
+
 describe('une action refusée par la chaîne revient dans la liste, avec sa raison', () => {
   it('échouée : dans la liste (pas dans « En cours »), avec son bouton, comptée', async () => {
     const html = await afaire(temoin(), action({ etat: 'echouee', raison: 'introuvable', acquittee: '2026-12-02T12:00:00.000Z', remise: '2026-12-02T10:30:00.000Z' }));

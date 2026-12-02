@@ -1,19 +1,30 @@
 /**
  * Tests des signalements des visiteurs dans l'onglet À faire de `/bord`
  * (décision du 2026-12-02 : ils s'affichent là et se traitent par le site) :
- * la liste, son ordre et sa coupe, le titre de l'œuvre retrouvé par l'id lu
- * dans le JSON, ce que la page ne dit jamais (nom, adresse du visiteur) et le
- * texte du visiteur échappé. Dossier jetable, données inventées.
+ * la liste, son ordre et sa coupe, le titre de l'œuvre retrouvé par l'id de la
+ * fiche (collection `recos`, simulée) et le lien vers sa fiche d'œuvre ou son
+ * épisode, ce que la page ne dit jamais (nom, adresse du visiteur) et le texte
+ * du visiteur échappé. Dossier jetable, données inventées.
  */
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const collections = vi.hoisted(() => ({ lues: [] as string[], recos: [] as unknown[], mentions: [] as unknown[], illisible: false }));
+vi.mock('astro:content', () => ({
+  getCollection: async (nom: string) => {
+    collections.lues.push(nom);
+    if (collections.illisible) throw new Error('illisible');
+    return ({ recos: collections.recos, mentions: collections.mentions } as Record<string, unknown[]>)[nom] ?? [];
+  },
+}));
 
 import { SIGNALEMENTS_LISTES, lireSignalementsEnAttente } from '../../src/lib/bord/lecture';
 import { CLE, hrefs, poserLaCle, rendre, temoin, texte } from './_rendu';
 
 poserLaCle();
+beforeEach(() => Object.assign(collections, { lues: [], recos: [], mentions: [], illisible: false }));
 
 const uuid = (n: number) => `0c1d2e3f-4a5b-4c6d-8e7f-${String(n).padStart(12, '0')}`;
 const signalement = (n: number, modif: Record<string, unknown> = {}) => ({
@@ -24,25 +35,48 @@ const signalement = (n: number, modif: Record<string, unknown> = {}) => ({
 });
 const fichiers = (...signalements: Record<string, unknown>[]) =>
   Object.fromEntries(signalements.map((s) => [`tools/output/reports/un-bon-moment/${s.id}.json`, JSON.stringify(s)]));
-/** La fiche `ubm-0001` dans un fichier qui porte un AUTRE nom, et un piège : un fichier nommé comme l'id, d'un autre id (F30). */
-const fiches = {
-  'src/content/recos/un-bon-moment/3401.json': JSON.stringify({ id: 'ubm-0001', title: 'Le Vrai Titre' }),
-  'src/content/recos/un-bon-moment/ubm-0001.json': JSON.stringify({ id: 'ubm-0002', title: 'Le Titre Piège' }),
+/** La reco `ubm-0001` dans une entrée qui porte un AUTRE nom, et un piège : une entrée nommée comme l'id, d'un autre id (F30). */
+const fiche = (entree: string, id: string, title: string, over: Record<string, unknown> = {}) =>
+  ({ id: entree, data: { id, title, sourceId: { id: 'un-bon-moment' }, episodeGuid: 'g-ep-12', ...over } });
+const poserLesFiches = (...mentions: unknown[]) => {
+  collections.recos = [fiche('3401', 'ubm-0001', 'Le Vrai Titre'), fiche('ubm-0001', 'ubm-0002', 'Le Titre Piège')];
+  collections.mentions = mentions;
 };
+const mention = (id: string, itemId: string, over: Record<string, unknown> = {}) =>
+  ({ data: { id, itemId, status: 'validated', sourceRef: { sourceId: 'un-bon-moment' }, ...over } });
 const afaire = (extra: Record<string, string>) => rendre(temoin(), 'a-faire', extra);
 const formulaires = (html: string) => html.split('<form').slice(1).map((f) => f.split('</form>')[0]);
 const champs = (formulaire: string) =>
   Object.fromEntries([...formulaire.matchAll(/<input type="hidden" name="([^"]+)" value="([^"]*)"/g)].map((m) => [m[1], m[2]]));
 
 describe('À faire : les signalements des visiteurs', () => {
-  it('liste catégorie, titre de l’œuvre (retrouvé par l’id du JSON), lien vers sa fiche, date et message', async () => {
-    const html = await afaire({ ...fichiers(signalement(5)), ...fiches });
+  it('liste catégorie, titre de l’œuvre (retrouvé par l’id de la fiche), lien vers sa fiche d’œuvre, date et message', async () => {
+    poserLesFiches(mention('ubm-0001', 'karma'), mention('ubm-0002', 'autre'));
+    const html = await afaire(fichiers(signalement(5)));
     const t = texte(html);
     expect(t).toContain('Erreur · Le Vrai Titre');
     expect(t).not.toContain('Le Titre Piège');
     expect(t).toContain('1/12 à 6 h 00'); // 5 h UTC, heure de Paris
     expect(t).toContain('Message 5.');
-    expect(hrefs(html)).toContain('/un-bon-moment/report/ubm-0001');
+    expect(hrefs(html)).toContain('/un-bon-moment/oeuvre/karma');
+    expect(hrefs(html)).not.toContain('/un-bon-moment/report/ubm-0001'); // jamais le formulaire de signalement
+  });
+
+  it('sans mention visible, le titre mène à la page de l’épisode', async () => {
+    poserLesFiches(mention('ubm-0001', 'karma', { status: 'discarded' }));
+    const html = await afaire(fichiers(signalement(5)));
+    expect(hrefs(html)).toContain('/un-bon-moment/episode/g-ep-12');
+    expect(hrefs(html)).not.toContain('/un-bon-moment/oeuvre/karma');
+  });
+
+  it('ne lit les fiches que pour l’onglet À faire, et seulement s’il y a un signalement à titrer', async () => {
+    poserLesFiches();
+    await rendre(temoin(), undefined, fichiers(signalement(5)));
+    await rendre(temoin(), 'audience', fichiers(signalement(5)));
+    await afaire({});
+    expect(collections.lues).not.toContain('recos');
+    await afaire(fichiers(signalement(5)));
+    expect(collections.lues).toContain('recos');
   });
 
   it('du plus récent au plus ancien, sur toutes les sources', async () => {
@@ -81,21 +115,22 @@ describe('À faire : les signalements des visiteurs', () => {
     expect(t).not.toContain('aucun en attente');
   });
 
-  it('saute une fiche illisible ou un fichier qui n’est pas du JSON ; sans id dans la fiche, son nom en tient lieu', async () => {
-    const html = await afaire({
-      ...fichiers(signalement(1, { recoId: 'ubm-0003' })),
-      'src/content/recos/un-bon-moment/a-cassee.json': '{ cassé',
-      'src/content/recos/un-bon-moment/b-nulle.json': 'null',
-      'src/content/recos/un-bon-moment/notes.txt': 'pas une fiche',
-      'src/content/recos/un-bon-moment/sous-dossier/ubm-0003.json': JSON.stringify({ title: 'Titre Sans Id' }),
-    });
-    expect(texte(html)).toContain('Erreur · Titre Sans Id');
+  it('une fiche absente de la collection : la page le dit, avec l’identifiant, sans lien ni « introuvable »', async () => {
+    poserLesFiches();
+    const html = await afaire(fichiers(signalement(1, { recoId: 'ubm-9999' })));
+    expect(texte(html)).toContain('Erreur · ubm-9999');
+    expect(texte(html)).toContain('titre inconnu : aucune fiche de cet identifiant');
+    expect(hrefs(html).filter((h) => h.includes('ubm-9999'))).toEqual([]);
   });
 
-  it('une fiche introuvable : la page le dit et garde le lien', async () => {
-    const html = await afaire(fichiers(signalement(1, { recoId: 'ubm-9999' })));
-    expect(texte(html)).toContain('titre inconnu');
-    expect(hrefs(html)).toContain('/un-bon-moment/report/ubm-9999');
+  it('une collection qui ne se lit pas se dit « inconnu », pas « aucune fiche » (F22)', async () => {
+    collections.illisible = true;
+    const journal = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const t = texte(await afaire(fichiers(signalement(1))));
+    journal.mockRestore();
+    expect(t).toContain('inconnu : les fiches n’ont pas pu être lues');
+    expect(t).not.toContain('aucune fiche');
+    expect(t).toContain('Message 1.'); // le signalement reste listé, avec ses boutons
   });
 
   it('une catégorie ou une date illisible est dite, sans faire tomber la page', async () => {
@@ -106,7 +141,8 @@ describe('À faire : les signalements des visiteurs', () => {
   });
 
   it('ni le nom ni l’adresse du visiteur ne sont dans la page', async () => {
-    const html = await afaire({ ...fichiers(signalement(1)), ...fiches });
+    poserLesFiches();
+    const html = await afaire(fichiers(signalement(1)));
     expect(html).not.toContain('Visiteur Exemple');
     expect(html).not.toContain('visiteur@exemple.invalid');
   });

@@ -9,7 +9,8 @@
  *   à la main », « lien de TMDB », « sans page ») ;
  * - les autres lignes de la chaîne (relecture, PR à fusionner) ;
  * - les signalements des visiteurs, que le site lit lui-même : catégorie, titre
- *   de l'œuvre (lien vers sa page), date et message, avec « Traité » et
+ *   de l'œuvre (lien vers sa fiche, ou à défaut la page de l'épisode ; jamais
+ *   le formulaire de signalement), date et message, avec « Traité » et
  *   « Écarté » (décision du 2026-12-02). Ni le nom ni l'adresse du visiteur
  *   n'arrivent ici : `lecture.ts` ne les copie pas. Le message est du texte du
  *   visiteur : Astro l'échappe, jamais de `set:html`.
@@ -39,6 +40,7 @@
  * disent « inconnu », jamais « aucun ». F23 : une liste coupée dit combien il en
  * reste.
  */
+import { lireLesFiches } from '../../lib/bord/fiches-signalements';
 import type { EtatActions, EtatResume, Signalements } from '../../lib/bord/lecture';
 import { PREFIXES, codeEpisode, empechementDuClic, etatDuClic, gestesAttendus, jourCourt, lienSur, pageDeReco, plusDAutres } from '../../lib/bord/lecture';
 
@@ -68,6 +70,9 @@ const autres: any[] = r?.afaire ? r.afaire.liste.filter((l: any) => l.inconnu ||
   || (morts !== null && morts.liste.length > 0 && l.bloc === 'liens' && l.href === null)
 ))) : [];
 const coupees = r?.afaire ? r.afaire.total - r.afaire.liste.length : 0;
+// Les titres des recos signalées : lus ici seulement, pas à l'affichage des autres onglets.
+const ficheDe = signalements.etat === 'lu' && signalements.liste.length > 0 ? await lireLesFiches() : null;
+const mortsAGarder = morts?.liste.filter((l: any) => !enCoursPour('retirer-lien', l.url)) ?? [];
 
 const RAISONS: Record<string, string> = { 'a-la-main': 'à corriger à la main', tmdb: 'lien de TMDB', 'sans-page': 'sans page' };
 ---
@@ -116,11 +121,13 @@ const RAISONS: Record<string, string> = { 'a-la-main': 'à corriger à la main',
     })}
     {coupees > 0 && <li class="calme"><span>+ {coupees} autres lignes de la chaîne</span></li>}
 
-    {signalements.etat === 'lu' && signalements.liste.map((s) => (
+    {signalements.etat === 'lu' && signalements.liste.map((s) => {
+      const fiche = ficheDe?.(s.source, s.recoId);
+      return (
       <li>
         <span>
-          {s.categorie} · {s.page ? <a href={s.page}>{s.titre ?? s.recoId}</a> : (s.titre ?? s.recoId)}
-          {s.titre === null && <small class="inconnu">titre inconnu : la fiche n’a pas été trouvée</small>}
+          {s.categorie} · {fiche?.page ? <a href={fiche.page}>{fiche.titre ?? s.recoId}</a> : (fiche?.titre ?? s.recoId)}
+          {fiche?.manque && <small class="inconnu">{fiche.manque === 'absente' ? 'titre inconnu : aucune fiche de cet identifiant' : 'inconnu : les fiches n’ont pas pu être lues'}</small>}
           <small>signalement du visiteur · {s.date ?? 'date inconnue'}</small>
           {s.message && <small class="message">{s.message}</small>}
         </span>
@@ -137,7 +144,8 @@ const RAISONS: Record<string, string> = { 'a-la-main': 'à corriger à la main',
           ))}
         </span>
       </li>
-    ))}
+      );
+    })}
     {signalements.etat === 'lu' && signalements.reste > 0 && (
       <li class="calme"><span>{plusDAutres(signalements.reste, 'signalement', 'signalements')} en attente, non listé{signalements.reste > 1 ? 's' : ''} ici : ils s’afficheront quand ceux-ci seront traités</span></li>
     )}
@@ -151,7 +159,7 @@ const RAISONS: Record<string, string> = { 'a-la-main': 'à corriger à la main',
   ) : (
     <>
       <ul class="taches">
-        {morts.liste.filter((l: any) => !enCoursPour('retirer-lien', l.url)).map((l: any) => {
+        {mortsAGarder.map((l: any) => {
           const clic = l.retirable ? etatDuClic(actions, resume, 'retirer-lien', l.url) : null;
           // Une adresse que le serveur refuserait (pas en http(s), formulaire trop gros) n'a pas de bouton : la ligne le dit.
           const empeche = l.retirable ? empechementDuClic('retirer-lien', cle, l.url) : null;
@@ -187,6 +195,7 @@ const RAISONS: Record<string, string> = { 'a-la-main': 'à corriger à la main',
             </li>
           );
         })}
+        {morts.liste.length > 0 && mortsAGarder.length === 0 && <li class="calme"><span>Tous les liens morts listés sont en cours : voir « En cours » plus bas</span></li>}
         {morts.morts === 0 && <li class="calme"><span>Aucun lien mort au dernier contrôle</span></li>}
         {morts.morts > morts.liste.length && <li class="calme"><span>{plusDAutres(morts.morts - morts.liste.length, 'lien mort', 'liens morts')}, non listé{morts.morts - morts.liste.length > 1 ? 's' : ''} ici</span></li>}
       </ul>
