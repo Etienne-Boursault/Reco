@@ -90,6 +90,19 @@ def _json(chemin: Path, donnees) -> None:
     chemin.write_text(json.dumps(donnees), encoding="utf-8")
 
 
+def _donnees_playlists(dossier: Path, *, deezer=None, spotify=None, senscritique=None) -> None:
+    """Les trois fichiers de `tools/data/`, avec les identifiants fictifs du témoin (la forme des vrais)."""
+    _json(dossier / "playlists_spotify.json", {"playlists": spotify or {
+        "Saison 6": {"id": "EXEMPLEspotify123", "titres": []}, "Saison 5": {"id": "EXEMPLEspotify555"}}})
+    _json(dossier / "playlists_deezer.json", {"playlists": deezer or {
+        "Toutes les recos musicales": {"id": 1000000002, "titres": []},
+        "Saison 6": {"id": 1000000001, "titres": []}}})
+    _json(dossier / "senscritique.json", {"listes": senscritique or {
+        "film": {"id": 1000001, "url": "https://www.senscritique.com/liste/les_films_exemple/1000001"},
+        "serie": {"id": 1000002, "url": "https://www.senscritique.com/liste/les_series_exemple/1000002"},
+        "livre": {"id": 1000003, "url": "https://www.senscritique.com/liste/les_livres_exemple/1000003"}}})
+
+
 @pytest.fixture
 def fichiers(tmp_path, monkeypatch):
     """Les fichiers que le résumé lit lui-même, dans un dossier temporaire."""
@@ -99,6 +112,8 @@ def fichiers(tmp_path, monkeypatch):
     monkeypatch.setattr(bord_reseaux, "_chemin_publies", lambda: tmp_path / "reseaux_publies.json")
     monkeypatch.setattr(sorties_annoncees, "etat_path", lambda: tmp_path / "sorties-annoncees.json")
     _json(tmp_path / "reseaux_publies.json", PUBLIES)
+    monkeypatch.setattr(bord_resume, "_DATA", tmp_path / "data")
+    _donnees_playlists(tmp_path / "data")
     _json(bord / "reseaux.json", {"yt-exemple67890": {"youtube": "2026-11-27T12:10:00+00:00"}})
     _json(bord / "sorties.json", {
         "genere": "2026-12-04T06:00:00+00:00", "jour": "2026-12-04", "interroges": 40, "echecs": 1,
@@ -150,6 +165,76 @@ def test_le_resume_construit_est_identique_au_temoin(lectures):
 
 def test_le_resume_voyage_en_json_sans_perte(lectures):
     assert json.loads(json.dumps(_construire(), ensure_ascii=False)) == TEMOIN
+
+
+# ---- Les liens des playlists (décision du 2026-12-02) --------------------------------------------
+def _playlists() -> dict:
+    return _construire()["reseaux"]["playlists"]
+
+
+def test_la_saison_se_lit_du_code_du_titre_de_l_episode(lectures):
+    playlists = _playlists()
+    assert playlists["saison"] == "Saison 6"
+    assert playlists["spotify"] == "https://open.spotify.com/playlist/EXEMPLEspotify123"
+    assert playlists["deezer"] == "https://www.deezer.com/playlist/1000000001"
+
+
+def test_toutes_les_recos_musicales_ne_dependent_pas_de_la_saison(lectures, monkeypatch):
+    monkeypatch.setitem(EP12, "title", "Un titre sans code de saison")
+    playlists = _playlists()
+    assert playlists["deezerTout"] == "https://www.deezer.com/playlist/1000000002"
+    assert playlists["senscritique"]["film"] and playlists["senscritique"]["bd"] is None
+
+
+def test_un_titre_sans_code_n_a_pas_de_saison_ni_de_lien_de_saison(lectures, monkeypatch):
+    monkeypatch.setitem(EP12, "title", "Un titre sans code de saison")
+    assert {k: v for k, v in _playlists().items() if k in ("saison", "spotify", "deezer")} == {
+        "saison": None, "spotify": None, "deezer": None}
+
+
+def test_une_saison_absente_des_fichiers_n_a_pas_de_lien(lectures, monkeypatch):
+    monkeypatch.setitem(EP12, "title", "S9-E01 : une saison à venir")
+    playlists = _playlists()
+    assert (playlists["saison"], playlists["spotify"], playlists["deezer"]) == ("Saison 9", None, None)
+    assert playlists["deezerTout"] and playlists["senscritique"]["serie"]
+
+
+def test_une_table_illisible_rend_les_playlists_entieres_null_et_le_dit(lectures, caplog):
+    (lectures / "data" / "playlists_deezer.json").write_text("{abîmé", encoding="utf-8")
+    (lectures / "data" / "senscritique.json").unlink()
+    with caplog.at_level("WARNING"):
+        resume = _construire()
+    assert resume["reseaux"]["playlists"] is None  # « inconnu » pour le site, pas des liens null qui diraient « aucune »
+    assert resume["reseaux"]["episodes"] == TEMOIN["reseaux"]["episodes"]  # les épisodes ne sont pas emportés
+    assert "playlists_deezer.json illisible" in caplog.text and "senscritique.json illisible" in caplog.text
+
+
+@pytest.mark.parametrize("fichier", ["playlists_spotify.json", "playlists_deezer.json", "senscritique.json"])
+def test_chacune_des_trois_tables_illisibles_suffit(lectures, fichier):
+    (lectures / "data" / fichier).write_text("{abîmé", encoding="utf-8")
+    assert _construire()["reseaux"]["playlists"] is None
+
+
+def test_une_table_qui_n_est_pas_un_objet_est_illisible(lectures):
+    _json(lectures / "data" / "senscritique.json", {"listes": ["pas", "une", "table"]})
+    assert _construire()["reseaux"]["playlists"] is None
+
+
+@pytest.mark.parametrize("liste", [{"film": "pas un objet"}, {"film": {"url": 3}}])
+def test_une_entree_de_mauvaise_forme_vaut_null(lectures, liste):
+    _json(lectures / "data" / "senscritique.json", {"listes": liste})
+    assert _playlists()["senscritique"]["film"] is None
+
+
+def test_une_adresse_hors_de_sa_plateforme_vaut_null(lectures):
+    _donnees_playlists(lectures / "data", spotify={"Saison 6": {"id": "a b"}},
+                       senscritique={"film": {"url": "https://exemple.invalid/liste/1"},
+                                     "serie": {"url": "http://www.senscritique.com/liste/x/2"},
+                                     "livre": {"url": "https://www.senscritique.com/liste/x/3"}})
+    playlists = _playlists()
+    assert playlists["spotify"] is None
+    assert playlists["senscritique"] == {"film": None, "serie": None,
+                                         "livre": "https://www.senscritique.com/liste/x/3", "bd": None}
 
 
 # ---- Une partie illisible vaut `null`, jamais une liste vide -------------------------------------

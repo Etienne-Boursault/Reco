@@ -51,7 +51,7 @@ async function rendreSur(resume: string | null, onglet?: string) {
 }
 
 describe('accès', () => {
-  it.each([undefined, 'audience', 'a-faire', 'episode', 'marche'])('répond 404 sans clé (%s)', async (onglet) => {
+  it.each([undefined, 'audience', 'a-faire', 'episode', 'coulisses', 'marche'])('répond 404 sans clé (%s)', async (onglet) => {
     const reponse = await rendre(onglet, '');
     expect(reponse.status).toBe(404);
     expect(await reponse.text()).toBe('Page introuvable');
@@ -75,7 +75,7 @@ describe('accès', () => {
   });
 
   it('ouvre chaque onglet avec la bonne clé', async () => {
-    for (const onglet of [undefined, 'audience', 'a-faire', 'episode', 'marche']) {
+    for (const onglet of [undefined, 'audience', 'a-faire', 'episode', 'coulisses']) {
       expect((await rendre(onglet)).status).toBe(200);
     }
   });
@@ -93,7 +93,7 @@ describe('en-têtes', () => {
 
 describe('le document', () => {
   it('ne contient aucun script', async () => {
-    for (const onglet of [undefined, 'audience', 'a-faire', 'episode', 'marche']) {
+    for (const onglet of [undefined, 'audience', 'a-faire', 'episode', 'coulisses']) {
       expect(await (await rendre(onglet)).text()).not.toMatch(/<script/i);
     }
   });
@@ -102,7 +102,7 @@ describe('le document', () => {
     const html = await (await rendre('a-faire')).text();
     expect(html.match(/aria-current="page"/g)).toHaveLength(1);
     expect(html).toMatch(/href="\/bord\/a-faire\?cle=[^"]+"[^>]*aria-current="page"|aria-current="page"[^>]*href="\/bord\/a-faire\?cle=/);
-    for (const chemin of ['/bord', '/bord/audience', '/bord/a-faire', '/bord/episode', '/bord/marche']) {
+    for (const chemin of ['/bord', '/bord/audience', '/bord/a-faire', '/bord/episode', '/bord/coulisses']) {
       expect(html).toContain(`href="${chemin}?cle=${CLE}"`);
     }
   });
@@ -118,5 +118,49 @@ describe('le document', () => {
     expect(frais).toContain('Résumé de la chaîne reçu le');
     expect(frais).not.toContain('Périmé');
     expect(await rendreSur(il_y_a(3 * 3_600_000))).toContain('Périmé');
+  });
+});
+
+describe('Coulisses (ancien onglet Marche)', () => {
+  it('s’appelle Coulisses dans la barre, le titre et le panneau', async () => {
+    const html = await (await rendre('coulisses')).text();
+    expect(html).toContain('<title>Coulisses — tableau de bord</title>');
+    expect(html).toContain('class="panneau p-coulisses"');
+    expect(html).toMatch(/aria-current="page"[^>]*>\s*Coulisses/);
+    expect(html).not.toContain('>Marche<');
+  });
+
+  it('/bord/marche renvoie (302) vers /bord/coulisses avec la clé, et `qui` quand il est donné', async () => {
+    const simple = await rendre('marche');
+    expect(simple.status).toBe(302);
+    expect(simple.headers.get('location')).toBe(`/bord/coulisses?cle=${CLE}`);
+    const avecQui = await rendre('marche', `?cle=${CLE}&qui=tout`);
+    expect(avecQui.status).toBe(302);
+    expect(avecQui.headers.get('location')).toBe(`/bord/coulisses?cle=${CLE}&qui=tout`);
+  });
+
+  it('la redirection de /bord/marche porte les en-têtes privés : l’adresse a la clé, rien en cache ni dans les moteurs', async () => {
+    const reponse = await rendre('marche');
+    expect(reponse.status).toBe(302);
+    expect(reponse.headers.get('cache-control')).toBe('no-store');
+    expect(reponse.headers.get('x-robots-tag')).toBe('noindex, nofollow');
+    expect(reponse.headers.get('referrer-policy')).toBe('same-origin');
+  });
+
+  it('/bord/marche répond la même 404 sans clé ou avec une fausse clé : l’ancienne adresse n’apprend rien', async () => {
+    for (const query of ['', '?cle=fausse-cle-de-la-bonne-taille-ici&qui=tout']) {
+      const reponse = await rendre('marche', query);
+      expect(reponse.status).toBe(404);
+      expect(reponse.headers.get('location')).toBeNull();
+      expect(await reponse.text()).toBe('Page introuvable');
+    }
+  });
+});
+
+describe('la feuille de style', () => {
+  it('est sombre seulement : aucun prefers-color-scheme, color-scheme: dark', () => {
+    const css = readFileSync('src/styles/bord.css', 'utf8');
+    expect(css).not.toContain('prefers-color-scheme');
+    expect(css).toContain('color-scheme: dark');
   });
 });

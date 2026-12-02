@@ -203,6 +203,42 @@ describe('les longueurs', () => {
   });
 });
 
+describe('les playlists : une brique facultative (décision du 2026-12-02)', () => {
+  it('le témoin les porte, rendues à l\'identique', () => {
+    expect(TEMOIN.reseaux.playlists.saison).toBe('Saison 6');
+    expect(validerResume(TEMOIN).resume.reseaux.playlists).toEqual(TEMOIN.reseaux.playlists);
+  });
+
+  it('un résumé sans `playlists` reste valide, et le champ reste absent de la sortie', () => {
+    const v = avec((r) => { delete r.reseaux.playlists; });
+    expect(v.ok).toBe(true);
+    expect(Object.hasOwn(v.resume.reseaux, 'playlists')).toBe(false);
+  });
+
+  it('`playlists: null` (inconnu) est accepté ; un autre champ manquant reste refusé', () => {
+    expect(avec((r) => { r.reseaux.playlists = null; }).resume.reseaux.playlists).toBeNull();
+    refuse((r) => { delete r.reseaux.episodes; }, 'reseaux.episodes');
+    refuse((r) => { delete r.reseaux.playlists.senscritique; }, 'playlists.senscritique');
+    refuse((r) => { delete r.reseaux.playlists.deezerTout; }, 'playlists.deezerTout');
+  });
+
+  it('refuse un type faux ou un texte trop long', () => {
+    refuse((r) => { r.reseaux.playlists = 'Saison 6'; }, 'reseaux.playlists');
+    refuse((r) => { r.reseaux.playlists.saison = 6; }, 'playlists.saison');
+    refuse((r) => { r.reseaux.playlists.saison = 'x'.repeat(41); }, 'playlists.saison');
+    refuse((r) => { r.reseaux.playlists.spotify = 12; }, 'playlists.spotify');
+    refuse((r) => { r.reseaux.playlists.senscritique.bd = ['x']; }, 'senscritique.bd');
+    refuse((r) => { r.reseaux.playlists.deezer = `https://www.deezer.com/${'a'.repeat(500)}`; }, 'playlists.deezer');
+    refuse((r) => { r.reseaux.playlists.senscritique.film = 'javascript:alert(1)'; }, 'senscritique.film');
+  });
+
+  it('une adresse https hors de sa plateforme est acceptée : elle est filtrée à l\'affichage, le tableau ne se fige pas', () => {
+    const v = avec((r) => { r.reseaux.playlists.spotify = 'https://autre.example/playlist/1'; });
+    expect(v.ok).toBe(true);
+    expect(v.resume.reseaux.playlists.spotify).toBe('https://autre.example/playlist/1');
+  });
+});
+
 describe('les liens', () => {
   it('accepte un lien `https:`, ou `null`', () => {
     expect(avec((r) => { r.afaire.liste[1].href = null; }).ok).toBe(true);

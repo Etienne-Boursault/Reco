@@ -118,17 +118,36 @@ export interface AgregatVisite {
   revenants: Part | null;
   topPages: Compte[];
   pagesDistinctes: number;
+  /**
+   * La provenance compte des ARRIVÉES, pas des pages vues (décision du 2026-12-02) : pour chaque visiteur
+   * d'un jour, la provenance de sa première page du jour. La navigation interne (`null` dans la mesure)
+   * ne se mêle donc pas aux gens qui ont tapé l'adresse.
+   */
   provenances: Compte[];
   provenancesDistinctes: number;
+  /** Les arrivées des provenances au-delà de la coupe de `provenances` (la part « autres » de la barre). */
+  provenancesAutres: number;
+  /** Les arrivées sans provenance ou venues de nos domaines : « adresse tapée ou favori ». */
+  sansProvenance: number;
+  /**
+   * Le nombre d'arrivées : un visiteur et un jour, avec au moins une page vue. `provenances`, `provenancesAutres`
+   * et `sansProvenance` en font le total. Une visite sans identifiant de visiteur n'est pas comptée
+   * (shortcut : son jour d'arrivée ne se lit pas ; sous « robots compris » le total peut être plus petit que les pages vues).
+   */
+  arrivees: number;
   appareils: Compte[];
   systemes: Compte[];
   langues: Compte[];
   languesDistinctes: number;
   paysConnus: Compte[];
   paysDistincts: number;
+  /** Les pages vues des pays au-delà de la coupe de `paysConnus` (la part « autres » de la barre). */
+  paysAutres: number;
   paysIndisponible: boolean;
   erreurs404: Compte[];
   erreurs404Distinctes: number;
+  /** Toutes les requêtes 404 de la période, sondes exclues : la somme de la liste entière, pas des 12 premières. */
+  erreurs404Total: number;
   sondes: number;
   plateformes: Compte[];
   plateformesDistinctes: number;
@@ -193,6 +212,7 @@ export function agregerVisite({
   const clics: Clic[] = [];
   const tranches: string[] = [];
   const interagis: boolean[] = [];
+  const arrivees: (string | null)[] = []; // la provenance de la première page de chaque visiteur, jour par jour
   let visiteurs = 0;
   const parJour = new Map<string, number | null>();
   const brutsParcours: Brut[] = [];
@@ -209,6 +229,12 @@ export function agregerVisite({
             ? v.filter((_, i) => classes[i] !== 'robot')
             : v.filter(estHumaine);
     retenues.push(...dujour);
+    const premieres = new Map<string, Visite>();
+    for (const x of dujour.filter(estConsultation)) {
+      const p = x.visiteur ? premieres.get(x.visiteur) : undefined;
+      if (x.visiteur && (!p || Date.parse(x.ts) < Date.parse(p.ts))) premieres.set(x.visiteur, x);
+    }
+    arrivees.push(...[...premieres.values()].map((x) => (estInterne(x.provenance, hoteDuSite) ? null : x.provenance)));
     // Sous « tout », les 404 et les sondes viennent de toutes les lignes, robots compris, comme `agreger`.
     introuvables.push(...(classe === 'confirmes' ? dujour : v).filter((x) => x.statut === 404));
     const duJour = compterVisiteurs(dujour);
@@ -243,9 +269,7 @@ export function agregerVisite({
 
   const consultees = retenues.filter(estConsultation);
   const pages = compterTout(consultees.filter((x) => x.statut === 200).map((x) => cheminNormalise(x.chemin)));
-  const provenances = compterTout(
-    consultees.map((x) => (estInterne(x.provenance, hoteDuSite) ? null : x.provenance)),
-  );
+  const provenances = compterTout(arrivees);
   const parTranche = new Map(compterTout(tranches).map((t) => [t.cle, t.n]));
   const oui = interagis.filter(Boolean).length;
   const langues = compterTout(consultees.map((x) => x.langue));
@@ -254,6 +278,7 @@ export function agregerVisite({
     introuvables.filter((x) => !estSonde(x.chemin)).map((x) => cheminNormalise(x.chemin)),
   );
   const plateformes = compterTout(clics.map((x) => x.category));
+  const somme = (liste: Compte[]) => liste.reduce((n, c) => n + c.n, 0);
 
   return {
     classe,
@@ -268,15 +293,20 @@ export function agregerVisite({
     pagesDistinctes: pages.length,
     provenances: provenances.slice(0, 12),
     provenancesDistinctes: provenances.length,
+    provenancesAutres: somme(provenances.slice(12)),
+    sansProvenance: arrivees.length - somme(provenances),
+    arrivees: arrivees.length,
     appareils: compter(consultees.map((x) => (x.appareil === 'mobile' ? 'mobile (avant)' : x.appareil)), 5),
     systemes: compter(consultees.map((x) => x.systeme ?? 'inconnu'), 7),
     langues: langues.slice(0, 8),
     languesDistinctes: langues.length,
     paysConnus: pays.slice(0, 12),
     paysDistincts: pays.length,
+    paysAutres: somme(pays.slice(12)),
     paysIndisponible: consultees.length > 0 && consultees.every((x) => !x.pays),
     erreurs404: nonTrouvees.slice(0, 12),
     erreurs404Distinctes: nonTrouvees.length,
+    erreurs404Total: somme(nonTrouvees),
     sondes: introuvables.filter((x) => estSonde(x.chemin)).length,
     plateformes: plateformes.slice(0, 10),
     plateformesDistinctes: plateformes.length,

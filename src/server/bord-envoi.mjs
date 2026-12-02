@@ -45,6 +45,10 @@
  *
  * LA RÉPONSE
  * ----------
+ * Chaque clic rendu y reçoit une `remise` (décision du 2026-12-02) : dès cet
+ * instant « Annuler » le refuse, car la chaîne l'applique dans ce passage-ci,
+ * avant que le site n'en soit informé (`lib/bord/actions.mjs`).
+ *
  * `{ ok: true, actions, total }`. `actions` : les clics encore en attente, les
  * plus anciens d'abord, 50 au plus (F25) ; `total` : combien attendent en tout.
  * Si le magasin de clics est illisible, `actions` et `total` valent `null` :
@@ -62,7 +66,7 @@
  * en plusieurs processus.
  */
 import { acces } from '../lib/audience/acces.mjs';
-import { acquitter, lire } from '../lib/bord/actions.mjs';
+import { acquitter, lire, remettre } from '../lib/bord/actions.mjs';
 import { ENTETES_PRIVES, lireCorps, repondre } from '../lib/bord/requete.mjs';
 import { ecrireResume, lireResumeGarde } from '../lib/bord/resume-garde.mjs';
 import { validerResume } from '../lib/bord/resume-recu.mjs';
@@ -164,9 +168,12 @@ export function creerEnvoi(options = {}) {
       const enAttente = clics.actions
         .filter((a) => a.etat === 'demandee')
         .sort((a, b) => Date.parse(a.heure) - Date.parse(b.heure));
+      const rendues = enAttente.slice(0, MAX_ACTIONS_RENDUES);
+      // La remise s'écrit AVANT la réponse : si elle échoue (500), la chaîne ne reçoit rien et renvoie.
+      remettre(racine, rendues.map((a) => a.id), new Date(t));
       return enJson(res, 200, {
         ok: true,
-        actions: enAttente.slice(0, MAX_ACTIONS_RENDUES).map(({ id, type, cible }) => ({ id, type, cible })),
+        actions: rendues.map(({ id, type, cible }) => ({ id, type, cible })),
         total: enAttente.length,
       });
     } catch (err) {

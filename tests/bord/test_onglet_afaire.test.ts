@@ -24,7 +24,7 @@ const afaire = (resume: unknown, fichiers: Record<string, string> = {}) => rendr
 const formulaires = (html: string) => html.split('<form').slice(1).map((f) => f.split('</form>')[0]);
 const champs = (formulaire: string) =>
   Object.fromEntries([...formulaire.matchAll(/<input type="hidden" name="([^"]+)" value="([^"]*)"/g)].map((m) => [m[1], m[2]]));
-const pastille = (html: string) => /<span class="pastille">([^<]*)<\/span>/.exec(html)?.[1] ?? null;
+const pastille = (html: string) => /<span class="compte">([^<]*)<\/span>/.exec(html)?.[1] ?? null;
 
 describe('À faire : le commentaire YouTube et les liens morts du témoin', () => {
   it('montre « C’est fait » pour le commentaire à poster et « Supprimer le lien » pour le seul lien retirable', async () => {
@@ -107,14 +107,15 @@ describe('À faire : un clic déjà reçu', () => {
     expect(hrefs(html)).toContain('https://github.com/exemple/depot/pull/124');
   });
 
-  it('« fait » alors que le lien est encore proposé : le bouton revient (la PR a pu être refermée), l’état reste dit', async () => {
+  it('« fait » avec sa PR ouverte : le lien reste dans « En cours » (sinon il reviendrait), sans bouton ni Annuler ; le commentaire YouTube fait mais encore à faire revient avec son bouton', async () => {
     const html = await afaire(temoin(), avec(
       action({ type: 'retirer-lien', cible: LIEN, etat: 'faite', acquittee: '2026-12-02T12:00:00.000Z', id: '0123456789abcdef' }),
       action({ cible: 'yt-exemple12345', etat: 'faite', acquittee: '2026-12-02T12:00:00.000Z' }),
     ));
     expect(texte(html)).toContain('PR ouverte');
-    expect(html).toContain('Supprimer le lien</button>');
+    expect(html).not.toContain('Supprimer le lien</button>');
     expect(html).toContain('C’est fait</button>');
+    expect(html).not.toContain('Annuler</button>');
   });
 
   it('une PR hors de https://github.com/ s’affiche en texte, jamais en lien', async () => {
@@ -146,7 +147,7 @@ describe('À faire : le compteur de l’onglet', () => {
   });
 
   it('la pastille est sur la barre de chaque onglet', async () => {
-    expect(pastille(await rendre(temoin(), 'marche'))).toBe('5');
+    expect(pastille(await rendre(temoin(), 'coulisses'))).toBe('5');
     expect(pastille(await rendre(temoin()))).toBe('5');
   });
 
@@ -259,6 +260,14 @@ describe('À faire : les listes coupées disent combien il en reste (F23)', () =
     expect(t).toContain('+ 48 autres liens morts, non listés ici');
     expect(t).toContain('+ 3 autres fiches');
     expect(t).toContain('+ 25 autres lignes de la chaîne');
+  });
+
+  it('un seul lien mort non listé : « autre » et « listé » au singulier', async () => {
+    const r = temoin();
+    r.liensMorts.morts = r.liensMorts.liste.length + 1;
+    const t = texte(await afaire(r));
+    expect(t).toContain('+ 1 autre lien mort, non listé ici');
+    expect(t).not.toContain('autres liens morts');
   });
 });
 

@@ -15,7 +15,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 // @ts-expect-error — module `.mjs` sans déclaration de types
 import { creerAction } from '../../src/server/bord-action.mjs';
 // @ts-expect-error — module `.mjs` sans déclaration de types
-import { ajouter, cheminActions } from '../../src/lib/bord/actions.mjs';
+import { acquitter, ajouter, cheminActions, remettre } from '../../src/lib/bord/actions.mjs';
 // @ts-expect-error — module `.mjs` sans déclaration de types
 import { cheminResume, ecrireResume } from '../../src/lib/bord/resume-garde.mjs';
 import {
@@ -222,7 +222,7 @@ describe('un clic accepté : 303 vers l’onglet d’origine', () => {
     ['audience', '/bord/audience'],
     ['a-faire', '/bord/a-faire'],
     ['episode', '/bord/episode'],
-    ['marche', '/bord/marche'],
+    ['coulisses', '/bord/coulisses'],
   ];
 
   it('enregistre l’action « demandée » et renvoie à l’onglet, avec la clé dans l’adresse', async () => {
@@ -290,6 +290,91 @@ describe('un clic accepté : 303 vers l’onglet d’origine', () => {
     const r = await appeler(agir, { entetes: HOTE, corps });
     expect(r.statut).toBe(303);
     expect(actionsSurDisque()).toEqual([expect.objectContaining({ type: 'youtube-fait', cible: GUID })]);
+  });
+});
+
+describe('« Annuler » : une demande que la chaîne n’a pas encore prise (décision du 2026-12-02)', () => {
+  const demander = (cible = GUID) => ajouter(racine, { type: 'youtube-fait', cible }, new Date()).action;
+  const annulerClic = (agir: any, champs: Record<string, string>, entetes: Record<string, string> = HOTE) =>
+    clic(agir, { type: 'annuler', onglet: 'a-faire', ...champs }, entetes);
+
+  it('retire l’action demandée (sans exiger le résumé) et renvoie à l’onglet', async () => {
+    const a = demander();
+    const autre = demander('autre');
+    const { agir } = monter();
+    const r = await annulerClic(agir, { id: a.id });
+    expect(r.statut).toBe(303);
+    expect(r.entetes.Location).toBe(`/bord/a-faire?cle=${CLE}`);
+    expect(actionsSurDisque().map((x: any) => x.id)).toEqual([autre.id]);
+  });
+
+  it('refuse, et le dit, une action que la chaîne a déjà reçue (`remise`) : elle s’appliquera', async () => {
+    const a = demander();
+    remettre(racine, [a.id], new Date());
+    const avant = readFileSync(cheminActions(racine), 'utf8');
+    const { agir } = monter();
+    const r = await annulerClic(agir, { id: a.id });
+    expect(r.statut).toBe(409);
+    expect(r.texte).toContain('Déjà pris par la chaîne');
+    expect(readFileSync(cheminActions(racine), 'utf8')).toBe(avant);
+  });
+
+  it.each([
+    ['appliquee', 'Déjà traité par la chaîne'],
+    ['refusee', 'Déjà traité par la chaîne'],
+  ])('refuse une action que la chaîne a rendue « %s » : 409, « %s » (et non « il s’appliquera »), rien d’écrit', async (etat, message) => {
+    const a = demander();
+    acquitter(racine, [{ id: a.id, etat, raison: etat === 'refusee' ? 'introuvable' : null }], new Date());
+    const avant = readFileSync(cheminActions(racine), 'utf8');
+    const { agir } = monter();
+    const r = await annulerClic(agir, { id: a.id });
+    expect(r.statut).toBe(409);
+    expect(r.texte).toContain(message);
+    expect(r.texte).not.toContain('il s’appliquera');
+    expect(readFileSync(cheminActions(racine), 'utf8')).toBe(avant);
+  });
+
+  it('refuse un identifiant qui n’existe pas : 409, rien d’écrit', async () => {
+    demander();
+    const avant = readFileSync(cheminActions(racine), 'utf8');
+    const { agir } = monter();
+    const r = await annulerClic(agir, { id: '0123456789abcdef' });
+    expect(r.statut).toBe(409);
+    expect(r.texte).toContain('n’existe plus');
+    expect(readFileSync(cheminActions(racine), 'utf8')).toBe(avant);
+  });
+
+  it.each([
+    ['sans id', undefined],
+    ['un id trop court', 'abcdef12'],
+    ['des majuscules', 'ABCDEF0123456789'],
+    ['un chemin', '../../etc/passwd'],
+    ['un id de 17 signes', '0123456789abcdef0'],
+  ])('%s : 400, rien n’est écrit', async (_nom, id) => {
+    demander();
+    const avant = readFileSync(cheminActions(racine), 'utf8');
+    const { agir } = monter();
+    const r = await annulerClic(agir, id === undefined ? {} : { id });
+    expect(r.statut).toBe(400);
+    expect(readFileSync(cheminActions(racine), 'utf8')).toBe(avant);
+  });
+
+  it('un magasin illisible : 503, jamais réécrit', async () => {
+    mkdirSync(path.dirname(cheminActions(racine)), { recursive: true });
+    writeFileSync(cheminActions(racine), '{ tronqué');
+    const { agir } = monter();
+    expect((await annulerClic(agir, { id: '0123456789abcdef' })).statut).toBe(503);
+    expect(readFileSync(cheminActions(racine), 'utf8')).toBe('{ tronqué');
+  });
+
+  it('comme les autres clics : fausse clé 404, autre origine 403, rien n’est retiré', async () => {
+    const a = demander();
+    const { agir } = monter();
+    const sansCle = await appeler(agir, { entetes: HOTE, corps: formulaire({ cle: 'fausse-fausse-fausse', type: 'annuler', id: a.id }) });
+    expect(sansCle.statut).toBe(404);
+    const autreOrigine = await annulerClic(agir, { id: a.id }, { host: 'unebonnere.co', origin: 'https://autre.example' });
+    expect(autreOrigine.statut).toBe(403);
+    expect(actionsSurDisque()).toHaveLength(1);
   });
 });
 

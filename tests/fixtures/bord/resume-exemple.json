@@ -145,7 +145,19 @@
           "date": "2026-11-27T12:10:00+00:00"
         }
       }
-    ]
+    ],
+    "playlists": {
+      "saison": "Saison 6",
+      "spotify": "https://open.spotify.com/playlist/EXEMPLEspotify123",
+      "deezer": "https://www.deezer.com/playlist/1000000001",
+      "deezerTout": "https://www.deezer.com/playlist/1000000002",
+      "senscritique": {
+        "film": "https://www.senscritique.com/liste/les_films_exemple/1000001",
+        "serie": "https://www.senscritique.com/liste/les_series_exemple/1000002",
+        "livre": "https://www.senscritique.com/liste/les_livres_exemple/1000003",
+        "bd": null
+      }
+    }
   },
   "afaire": {
     "liste": [

@@ -11,9 +11,13 @@
  * « aucun » ; la page ne peut donc pas confondre « rien reçu » avec « rien à
  * faire ».
  *
+ * SIGNALEMENTS (décision du 2026-12-02) : les plus récents en attente se listent dans À faire, sans le nom
+ * ni l'adresse du visiteur ; leur titre vient de la fiche (`fiches-signalements.ts`).
+ *
  * PÉRIMÉ : au-delà de 2 h 30 sans nouvel envoi (la chaîne passe toutes les 2 h
  * au plus), les données restent affichées mais la page les dit périmées.
  */
+import { t } from '../../i18n';
 import { MAX_CORPS, ONGLETS } from '../../server/bord-action.mjs';
 import { sourcesDisponibles } from '../audience/agregat';
 import { agregerVisite } from '../audience/agregat-visite';
@@ -31,7 +35,7 @@ export const ONGLETS_BORD: { cle: string; chemin: string; libelle: string }[] = 
   { cle: 'audience', libelle: 'Audience' },
   { cle: 'a-faire', libelle: 'À faire' },
   { cle: 'episode', libelle: 'Épisode et réseaux' },
-  { cle: 'marche', libelle: 'Marche' },
+  { cle: 'coulisses', libelle: 'Coulisses' },
 ].map((o) => ({ ...o, chemin: ONGLETS[o.cle as keyof typeof ONGLETS] }));
 
 /** L'onglet d'un morceau d'adresse (`undefined` = `/bord`), ou `null` s'il n'existe pas. */
@@ -57,7 +61,7 @@ export function lireTableau(racine: string, maintenant: Date = new Date()) {
   return { resume, actions: lireActions(racine) };
 }
 
-// --- Ce que les onglets Général et Marche disent du résumé --------------------------------
+// --- Ce que les onglets Général et Coulisses disent du résumé --------------------------------
 // Fonctions pures : rien de ce qui vit dans un `.astro` n'est mesuré par la couverture.
 
 /** « 4/12 à 20 h 05 », à l'heure de Paris. */
@@ -68,6 +72,12 @@ export function quand(iso: string): string {
     }).formatToParts(new Date(iso)).map((x) => [x.type, x.value]),
   );
   return `${Number(p.day)}/${Number(p.month)} à ${Number(p.hour)} h ${p.minute}`; // « 04/12 » → « 4/12 » (fr-FR pose le zéro)
+}
+
+/** « + 1 autre lien mort », « + 2 autres liens morts » : « autre » et le nom s'accordent avec `n`. */
+export function plusDAutres(n: number, singulier = '', pluriel = singulier): string {
+  const nom = n > 1 ? pluriel : singulier;
+  return `+ ${n} ${n > 1 ? 'autres' : 'autre'}${nom ? ` ${nom}` : ''}`;
 }
 
 /** « mer. 2 déc. », pour un jour `AAAA-MM-JJ` (un jour civil, sans fuseau). */
@@ -107,7 +117,7 @@ export function conclusionDite(conclusion: string): { classe: 'ok' | 'ko' | 'neu
 
 type Course = { conclusion: string; date: string } | null;
 
-/** Contrôles et déploiement ensemble (bloc Marche de Général) : `null` si l'un des deux manque ; un échec l'emporte sur un « annulé ». */
+/** Contrôles et déploiement ensemble (bloc Coulisses de Général) : `null` si l'un des deux manque ; un échec l'emporte sur un « annulé ». */
 export function controlesDits(ci: Course, deploiement: Course): { classe: 'ok' | 'ko' | 'neutre'; libelle: string } | null {
   if (!ci || !deploiement) return null;
   const courses: [string, NonNullable<Course>][] = [['contrôles', ci], ['déploiement', deploiement]];
@@ -130,15 +140,47 @@ export function etatMarche(resume: any): 'ok' | 'ko' | 'inconnu' {
   return dernier && ci?.conclusion === 'success' && dep?.conclusion === 'success' && envoi?.etat === 'ok' ? 'ok' : 'inconnu';
 }
 
-export type Signalements = { etat: 'lu'; attente: number } | { etat: 'inconnu' };
+/**
+ * Un signalement en attente tel que la page le dit. Ni le nom ni l'adresse du visiteur n'y passent : ils
+ * ne sont pas copiés ici, donc aucune page ne peut les rendre par mégarde (décision du 2026-12-02). Le titre
+ * et la page de la reco se cherchent dans les collections du site, par `OngletAFaire` seul (`fiches-signalements.ts`) :
+ * les autres onglets ne comptent que les signalements et n'ont pas à lire 3 000 fiches.
+ */
+export type SignalementAffiche = {
+  id: string; source: string; recoId: string; categorie: string; date: string | null; message: string;
+};
 
-/** Les signalements des visiteurs en attente, lus par le site lui-même ; un fichier sauté dit « inconnu » (F22). */
+/** `liste` : les plus récents, au plus `SIGNALEMENTS_LISTES` ; `reste` : combien d'autres attendent (F23). */
+export type Signalements = { etat: 'lu'; attente: number; liste: SignalementAffiche[]; reste: number } | { etat: 'inconnu' };
+
+export const SIGNALEMENTS_LISTES = 10;
+
+const CATEGORIES: Record<string, string> = {
+  error: t('report.admin.cat.error'),
+  'broken-link': t('report.admin.cat.brokenLink'),
+  inappropriate: t('report.admin.cat.inappropriate'),
+  suggestion: t('report.admin.cat.suggestion'),
+};
+const texte = (v: unknown): string => (typeof v === 'string' ? v : '');
+
+/**
+ * Les signalements des visiteurs en attente, lus par le site lui-même, du plus récent au plus ancien ; un
+ * fichier sauté dit « inconnu » pour le tout (F22) : le compte ne serait qu'un plancher qu'on prendrait pour
+ * le total.
+ */
 export function lireSignalementsEnAttente(racine: string): Signalements {
   try {
     const sautes: string[] = [];
-    const tous = listSourcesWithReports(racine).flatMap((s) => listReports(s, { cwd: racine, sautes }));
+    const tous = listSourcesWithReports(racine).flatMap((s) => listReports(s, { cwd: racine, sautes }).map((r) => ({ s, r })));
     if (sautes.length > 0) return { etat: 'inconnu' };
-    return { etat: 'lu', attente: tous.filter((r) => r.status === 'pending').length };
+    const attente = tous.filter(({ r }) => r.status === 'pending').sort((a, b) => (a.r.submittedAt < b.r.submittedAt ? 1 : -1));
+    const liste = attente.slice(0, SIGNALEMENTS_LISTES).map(({ s, r }): SignalementAffiche => ({
+      id: texte(r.id), source: s, recoId: texte(r.recoId),
+      categorie: Object.hasOwn(CATEGORIES, r.category) ? CATEGORIES[r.category] : 'type inconnu',
+      date: Number.isNaN(Date.parse(r.submittedAt)) ? null : quand(r.submittedAt),
+      message: texte(r.details),
+    }));
+    return { etat: 'lu', attente: attente.length, liste, reste: attente.length - liste.length };
   } catch (e) {
     console.error('[bord] signalements illisibles :', e);
     return { etat: 'inconnu' };
@@ -178,6 +220,44 @@ export function nomDuPays(code: string): string {
   }
 }
 
+export type EtatActions = ReturnType<typeof lireTableau>['actions'];
+
+/** Un clic que la chaîne n'a pas fini : `annulable` tant qu'elle ne l'a pas prise (son état et sa PR : `etatDuClic`). */
+export type EnCours = { action: any; annulable: boolean };
+
+/**
+ * Les clics « en cours » (décision du 2026-12-02 : après un clic, la ligne quitte la liste et les compteurs) :
+ * une action `demandee` (annulable tant qu'elle n'a pas été remise à la chaîne), et une action `faite` dont le
+ * résumé dit encore la PR ouverte (la ligne du lien mort reviendrait tant qu'elle n'est pas fusionnée).
+ * Une `faite` sans PR ouverte au résumé (PR refermée sans fusion, case YouTube décochée) n'y est plus : sa
+ * ligne revient dans la liste avec son bouton, comme `etatDuClic` le promet. Une action `echouee` n'y est pas
+ * non plus : elle revient avec sa raison. Fichier des clics illisible : rien n'est dit en cours (F22 : la page
+ * le dit « inconnu »).
+ */
+export function gestesEnCours(resume: EtatResume, actions: EtatActions): EnCours[] {
+  if (actions.etat !== 'ok') return [];
+  const r = resume.etat === 'recu' ? resume.resume : null;
+  const prOuverte = (a: any) => r?.actions?.liste.some((x: any) => x.id === a.id && x.etat === 'pr-ouverte') === true;
+  return actions.actions.filter((a: any) => a.etat === 'demandee' || (a.etat === 'faite' && a.type === 'retirer-lien' && prOuverte(a))).map((a: any) => ({
+    action: a,
+    annulable: a.etat === 'demandee' && a.remise === null,
+  }));
+}
+
+/** La ligne de la chaîne est-elle déjà portée par un clic en cours ? (pour ne pas la compter deux fois) */
+function ligneEnCours(ligne: any, r: any, enCours: EnCours[]): boolean {
+  const cibles = (type: string) => new Set(enCours.filter((e) => e.action.type === type).map((e) => e.action.cible));
+  // Une ligne « réseaux de S6-E12 : Commentaire YouTube » ne dit que ce commentaire ; avec d'autres réseaux elle reste.
+  if (ligne.bloc === 'reseaux') return ligne.guid !== null && ligne.texte.endsWith(' : Commentaire YouTube') && cibles('youtube-fait').has(ligne.guid);
+  // « N liens morts » ne tombe que si CHAQUE lien mort de la liste est en cours et qu'aucun n'est hors liste.
+  if (ligne.bloc === 'liens' && ligne.href === null && r.liensMorts) {
+    const { liste, morts } = r.liensMorts;
+    const urls = cibles('retirer-lien');
+    return morts > 0 && liste.length === morts && liste.every((l: any) => urls.has(l.url));
+  }
+  return false;
+}
+
 /**
  * Ce qui attend un geste : les lignes de la chaîne qui ne sont ni « inconnu » ni une note, plus les
  * signalements. `auMoins` : une source manque, la liste est coupée (F23) ou une ligne « inconnu »
@@ -185,15 +265,16 @@ export function nomDuPays(code: string): string {
  * `inconnu` : rien de sûr n'est compté (`total` nul, ou zéro avec un plancher) ; Général et la pastille
  * de la barre disent alors « inconnu » (« ? »), jamais 0 (F22).
  */
-export function gestesAttendus(resume: any, signalements: Signalements) {
+export function gestesAttendus(resume: any, signalements: Signalements, actions: EtatActions = { etat: 'ok', actions: [] }) {
   const afaire = resume.etat === 'recu' ? resume.resume.afaire : null;
-  const lignes: any[] = afaire ? afaire.liste.filter((l: any) => !l.inconnu && !l.note) : [];
+  const enCours = gestesEnCours(resume, actions);
+  const lignes: any[] = afaire ? afaire.liste.filter((l: any) => !l.inconnu && !l.note && !ligneEnCours(l, resume.resume, enCours)) : [];
   const lignesInconnues = afaire ? afaire.liste.some((l: any) => l.inconnu) : false;
   const reste = afaire ? afaire.total - afaire.liste.length : 0;
   const lu = [afaire !== null, signalements.etat === 'lu'];
   const total = lu.some(Boolean) ? lignes.length + (signalements.etat === 'lu' ? signalements.attente : 0) : null;
   const auMoins = !lu.every(Boolean) || reste > 0 || lignesInconnues;
-  return { lignes, reste, total, auMoins, inconnu: total === null || (total === 0 && auMoins) };
+  return { lignes, reste, total, auMoins, inconnu: total === null || (total === 0 && auMoins), enCours };
 }
 
 /** Les cinq lignes de réseaux d'un épisode ; les deux playlists n'en font qu'une, « fait » quand les deux le sont. */
@@ -245,8 +326,6 @@ export function sourceDesPages(racine: string): string | null {
 export function pageDeReco(source: string | null, id: string): string | null {
   return source !== null && /^[A-Za-z0-9_-]{1,120}$/.test(id) ? `/${source}/report/${id}` : null;
 }
-
-export type EtatActions = ReturnType<typeof lireTableau>['actions'];
 
 /**
  * Ce que la page dit d'un clic possible sur une cible : `bouton` (le formulaire s'affiche), le texte de

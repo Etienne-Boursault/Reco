@@ -5,9 +5,8 @@
  * Inter, rayon 14 px, onglets en pastilles. Polices embarquées comme celles de
  * `global.css` : aucune requête vers un service de polices.
  *
- * SOMBRE PAR DÉFAUT, CLAIR SI LE SYSTÈME LE DEMANDE. Les teintes de texte du
- * clair (lien, vert, rouge) sont plus foncées que celles du sombre : le jaune
- * du site ne se lit pas sur fond clair.
+ * TOUJOURS SOMBRE (décision du 2026-12-02) : `color-scheme: dark` et aucune
+ * requête sur le thème du système, comme le site lui-même. Un test le garde.
  *
  * AUCUN SÉLECTEUR DE TAILLE D'ÉCRAN POUR LA TAILLE DU TEXTE : la racine suit
  * la largeur (`clamp`), tout le reste est en `rem`, donc la page tient d'un
@@ -15,6 +14,7 @@
  * replient (media queries de mise en page, pas de taille de police).
  */
 @import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
 @import '@fontsource/inter/600.css';
 @import '@fontsource/inter/700.css';
 @import '@fontsource/bebas-neue/400.css';
@@ -32,24 +32,13 @@
   --ok: #4ade80;
   --ko: #f87171;
   --alerte-fond: #26220f;
+  --c1: #ffd23f;
+  --c2: #2dd4bf;
+  --c3: #60a5fa;
+  --c4: #f97316;
+  --c5: #5b5a63;
   --display: 'Bebas Neue', 'Inter', system-ui, sans-serif;
   color-scheme: dark;
-}
-
-@media (prefers-color-scheme: light) {
-  :root {
-    --bg: #f6f4ee;
-    --carte: #ffffff;
-    --fg: #17171c;
-    --doux: #5b5a63;
-    --trait: #d9d6cc;
-    --fond2: #ebe8df;
-    --lien: #6b4f00;
-    --ok: #15803d;
-    --ko: #b42318;
-    --alerte-fond: #fff4cc;
-    color-scheme: light;
-  }
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -112,6 +101,7 @@ a { color: var(--lien); }
   border: 1px solid color-mix(in oklab, var(--fg) 30%, transparent);
 }
 .onglets a:hover { color: var(--fg); }
+.onglets .compte { background: var(--ko); color: var(--bg); border-radius: 999px; padding: 0 0.45rem; font-size: 0.72rem; margin-left: 0.4rem; }
 .onglets a[aria-current='page'] { background: var(--accent); color: var(--accent-texte); border-color: var(--accent); }
 .onglets a:focus-visible, .recap:focus-visible { outline: 2px solid var(--lien); outline-offset: 3px; }
 
@@ -121,6 +111,7 @@ a { color: var(--lien); }
 
 /* ===== Général : six blocs, cliquables ===== */
 .p-general { grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+@media (min-width: 1000px) { .p-general { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .recap {
   display: grid;
   gap: 0.55rem;
@@ -138,6 +129,8 @@ a { color: var(--lien); }
 .recap:active { transform: scale(0.99); }
 .recap.alerte { border-color: var(--accent); background: var(--alerte-fond); }
 .gros { font: 400 2.9rem/0.95 var(--display); letter-spacing: 0.01em; }
+.gros.ok, .gros.ko { font-weight: 400; } /* le grand chiffre reste en graisse normale, seule la couleur change */
+.gros.inconnu { font-size: 1.5rem; line-height: 1.2; } /* « pas encore mesuré » tient sur une ligne */
 .gros small { font: 500 0.85rem 'Inter', system-ui, sans-serif; color: var(--doux); margin-left: 0.4rem; letter-spacing: 0; text-transform: none; }
 .recap ul, .liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.2rem; font-size: 0.86rem; }
 .recap li, .liste li { display: flex; justify-content: space-between; gap: 0.5rem; }
@@ -147,9 +140,10 @@ a { color: var(--lien); }
 .liste li:last-child { border-bottom: 0; }
 .voir { font-size: 0.8rem; font-weight: 600; color: var(--lien); }
 
-/* ===== Marche ===== */
-.p-marche { grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1rem 2.2rem; }
+/* ===== Coulisses : seul le ✓ est vert quand tout va bien ===== */
+.p-coulisses { grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1rem 2.2rem; }
 .col { display: grid; gap: 0.9rem; align-content: start; min-width: 0; }
+.ok-l b { color: var(--ok); }
 .ko-note { border-left: 3px solid var(--ko); padding-left: 0.6rem; font-size: 0.8rem; color: var(--doux); margin: 0; }
 
 /* ===== Audience : filtre, chiffres clés, barres en CSS seul ===== */
@@ -162,12 +156,18 @@ a { color: var(--lien); }
 .cles { display: flex; flex-wrap: wrap; gap: 0.4rem 1.8rem; align-items: flex-end; }
 .cle b { display: block; font: 400 2.6rem/0.95 var(--display); letter-spacing: 0.01em; }
 .cle span { font-size: 0.78rem; color: var(--doux); }
-.barres { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; font-size: 0.86rem; }
-.barres li { display: grid; grid-template-columns: minmax(5rem, 9rem) minmax(0, 1fr) minmax(3rem, auto); gap: 0.6rem; align-items: center; }
-.barres li > :first-child { min-width: 0; overflow-wrap: anywhere; }
-.barres .piste { height: 0.65rem; border-radius: 999px; background: var(--fond2); overflow: hidden; }
-.barres .piste i { display: block; height: 100%; background: var(--accent); }
-.barres small { text-align: right; color: var(--doux); font-size: inherit; }
+/* Barres de la charte : visiteurs par jour, et barres empilées avec leur légende. */
+.jours { display: flex; align-items: flex-end; gap: 4px; height: 4rem; }
+.jours i { flex: 1; background: var(--accent); border-radius: 4px 4px 0 0; opacity: 0.9; }
+.jours-l { display: flex; justify-content: space-around; font-size: 0.68rem; color: var(--doux); }
+.repart { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 0.55rem 0.8rem; align-items: center; margin: 0; }
+.repart dt { font-size: 0.82rem; font-weight: 600; }
+.repart dd { margin: 0; min-width: 0; }
+.pile { display: flex; height: 0.65rem; border-radius: 999px; overflow: hidden; background: var(--fond2); }
+.leg { font-size: 0.78rem; color: var(--doux); line-height: 1.35; margin-top: 3px; }
+.leg em { font-style: normal; color: var(--fg); }
+.leg i { display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 3px; }
+.k1 { background: var(--c1); } .k2 { background: var(--c2); } .k3 { background: var(--c3); } .k4 { background: var(--c4); } .k5 { background: var(--c5); }
 
 /* ===== À faire : tâches et boutons (formulaires ordinaires) ===== */
 .p-a-faire { max-width: 60rem; }
@@ -183,7 +183,8 @@ a { color: var(--lien); }
 .btn.suppr { background: transparent; color: var(--ko); border-color: var(--ko); }
 .btn:focus-visible { outline: 2px solid var(--lien); outline-offset: 2px; }
 .taches form { margin: 0; }
-.pastille { display: inline-block; min-width: 1.4em; margin-left: 0.35em; padding: 0 0.4em; border-radius: 999px; background: var(--ko); color: #fff; font-size: 0.75em; text-align: center; }
+.encours { margin-top: 1.4rem; }
+.encours > summary { cursor: pointer; color: var(--doux); font-size: 0.85rem; margin-bottom: 0.55rem; }
 
 /* ===== Épisode et réseaux : frise des étapes, tableau des réseaux ===== */
 .p-episode { grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem 2.2rem; }
@@ -201,7 +202,18 @@ td.fait { color: var(--ok); font-weight: 600; }
 td.a-faire { color: var(--lien); font-weight: 700; }
 td.pas-enregistre { color: var(--doux); font-style: italic; }
 
+/* ===== À faire : signalements des visiteurs (Traité, Écarté) ===== */
+.taches .sig-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; justify-content: flex-end; }
+.taches .message { color: var(--fg); white-space: pre-wrap; margin-top: 0.2rem; }
+
 @media (min-width: 1000px) {
   .p-general { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .p-audience { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
 }
+
+/* ===== Audience, comme la maquette : barres par jour (sous lesquelles on lit le nombre), légendes ===== */
+.jours i.vide { background: none; border: 1px dashed var(--c5); border-bottom: 0; height: 0.6rem; opacity: 1; }
+.jours-l { gap: 4px; justify-content: stretch; margin-top: 3px; }
+.jours-l span { flex: 1; min-width: 0; display: grid; text-align: center; }
+.jours-l b { color: var(--fg); font-weight: 600; }
+.repart dd .inconnu { margin: 0; font-size: 0.78rem; }

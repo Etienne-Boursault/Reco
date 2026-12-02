@@ -1,6 +1,6 @@
 ---
 /**
- * /bord, /bord/audience, /bord/a-faire, /bord/episode, /bord/marche : le
+ * /bord, /bord/audience, /bord/a-faire, /bord/episode, /bord/coulisses : le
  * tableau de bord, sur le site (décision du 2026-12-01 ; ADR 0056).
  *
  * Comme `/audience`, la route n'est pas dans `src/pages/` : `astro.config.mjs`
@@ -10,6 +10,8 @@
  * -------
  * La clé de `/audience`, dans `?cle=`. Sans clé valide, ou pour un onglet qui
  * n'existe pas, la même 404 en texte : elle n'apprend rien à qui tâtonne.
+ * L'ancienne adresse `/bord/marche` renvoie (302) vers `/bord/coulisses`, avec
+ * la clé et `qui`, mais seulement si la clé est valide.
  *
  * CE QUE LA PAGE PROMET
  * ---------------------
@@ -23,7 +25,7 @@
  * -----------
  * Général (`Recap.astro`), À faire (`OngletAFaire.astro`, avec ses formulaires
  * de clic vers `POST /bord/action`), Épisode et réseaux (`OngletEpisode.astro`)
- * et Marche (`OngletMarche.astro`) disent le résumé reçu de la chaîne, que le
+ * et Coulisses (`OngletCoulisses.astro`) disent le résumé reçu de la chaîne, que le
  * site complète de ses signalements et de ses clics ; Audience
  * (`OngletAudience.astro`) lit les mesures du site lui-même. En tête de chaque
  * page, l'état du résumé : reçu à telle heure, périmé au-delà de 2 h 30, absent
@@ -37,12 +39,27 @@ import Onglets from '../../components/bord/Onglets.astro';
 import OngletAFaire from '../../components/bord/OngletAFaire.astro';
 import OngletAudience from '../../components/bord/OngletAudience.astro';
 import OngletEpisode from '../../components/bord/OngletEpisode.astro';
-import OngletMarche from '../../components/bord/OngletMarche.astro';
+import OngletCoulisses from '../../components/bord/OngletCoulisses.astro';
 import Recap from '../../components/bord/Recap.astro';
 import '../../styles/bord.css';
 
 const cle = Astro.url.searchParams.get('cle');
-const onglet = acces(cle).ouvert ? ongletDe(Astro.params.onglet) : null;
+const ouvert = acces(cle).ouvert;
+
+// « Marche » s'appelle « Coulisses » depuis le 2026-12-02 : les favoris gardent leur chemin, mais la clé
+// d'abord, pour que l'ancienne adresse n'apprenne rien à qui tâtonne.
+if (ouvert && Astro.params.onglet === 'marche') {
+  const suite = new URLSearchParams({ cle: cle ?? '' });
+  const qui = Astro.url.searchParams.get('qui');
+  if (qui !== null) suite.set('qui', qui);
+  // La redirection porte la clé dans son adresse : mêmes en-têtes que la page (rien en cache, pas d'indexation).
+  const renvoi = Astro.redirect(`/bord/coulisses?${suite}`, 302);
+  for (const [nom, valeur] of Object.entries(ENTETES_PRIVES)) renvoi.headers.set(nom, valeur);
+  renvoi.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  return renvoi;
+}
+
+const onglet = ouvert ? ongletDe(Astro.params.onglet) : null;
 
 if (!onglet) {
   return new Response('Page introuvable', {
@@ -71,7 +88,7 @@ const audience = general || onglet.cle === 'audience'
   : null;
 // Les signalements nourrissent aussi la pastille « À faire » de la barre, sur chaque onglet.
 const signalements = lireSignalementsEnAttente(racine);
-const compteur = gestesAttendus(resume, signalements);
+const compteur = gestesAttendus(resume, signalements, actions);
 ---
 
 <html lang="fr">
@@ -104,7 +121,7 @@ const compteur = gestesAttendus(resume, signalements);
     <Onglets courant={onglet.cle} cle={cle ?? ''} compteur={compteur} />
     <main id="main" class={`panneau p-${onglet.cle}`} aria-label={onglet.libelle}>
       {general && audience ? (
-        <Recap resume={resume} audience={audience} signalements={signalements} cle={cle ?? ''} />
+        <Recap resume={resume} audience={audience} signalements={signalements} actions={actions} cle={cle ?? ''} />
       ) : onglet.cle === 'audience' && audience ? (
         <OngletAudience audience={audience} qui={qui} cle={cle ?? ''} />
       ) : onglet.cle === 'a-faire' ? (
@@ -112,7 +129,7 @@ const compteur = gestesAttendus(resume, signalements);
       ) : onglet.cle === 'episode' ? (
         <OngletEpisode resume={resume} />
       ) : (
-        <OngletMarche resume={resume} />
+        <OngletCoulisses resume={resume} />
       )}
     </main>
   </div>

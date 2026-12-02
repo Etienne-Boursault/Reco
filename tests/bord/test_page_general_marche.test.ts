@@ -1,5 +1,5 @@
 /**
- * Tests de rendu des onglets Général et Marche de `/bord` (conteneur Astro) :
+ * Tests de rendu des onglets Général et Coulisses de `/bord` (conteneur Astro) :
  * sur le résumé témoin, sur un résumé illisible ou périmé, avec un dernier
  * passage en échec, avec un envoi refusé, avec chaque bloc à `null` (« inconnu »,
  * F22), avec des listes coupées (F23), et la garde contre l'injection (texte
@@ -61,7 +61,7 @@ describe('Général sur le témoin', () => {
     const html = await rendre(temoin());
     const liens = [...html.matchAll(/<a class="recap[^"]*" href="([^"]+)"/g)].map((m) => m[1]);
     expect(liens).toEqual(
-      ['audience', 'a-faire', 'episode', 'episode', 'marche', 'marche'].map((o) => `/bord/${o}?cle=${CLE}`),
+      ['audience', 'a-faire', 'episode', 'episode', 'coulisses', 'coulisses'].map((o) => `/bord/${o}?cle=${CLE}`),
     );
     expect(blocs(html)).toHaveLength(6);
   });
@@ -78,7 +78,7 @@ describe('Général sur le témoin', () => {
     // Sorties : le jour en français, les fiches non vérifiées (1 échec + 0 illisible)
     expect(t).toContain('Un film qui sort bientôt mer. 9 déc.');
     expect(t).toMatch(/Fiches non vérifiées 1/);
-    // Marche
+    // Coulisses
     expect(t).toContain('Tout va bien');
     expect(t).toContain('3,14 $ · 120 appels (dont 2 sans prix connu)');
     // Graphies : le total, la plus vue, et ce qui reste (F23)
@@ -143,7 +143,7 @@ describe('Général sur le témoin', () => {
     const html = await rendre(r);
     expect(blocs(html)[1]).toContain('class="gros inconnu">inconnu<');
     expect(texte(html)).not.toContain('rien n’attend ton geste');
-    expect(html).toMatch(/<span class="pastille">\?<\/span>/);
+    expect(html).toMatch(/<span class="compte">\?<\/span>/);
   });
 });
 
@@ -162,7 +162,7 @@ describe('Général : le résumé manque ou ne dit pas tout', () => {
     // le bloc « À faire » dit « inconnu », pas un grand « 0 » ; la pastille de la barre dit « ? » : même chose partout
     expect(blocs(html)[1]).toContain('class="gros inconnu">inconnu<');
     expect(t).not.toContain('rien de lu, une source est inconnue');
-    expect(html).toMatch(/<span class="pastille">\?<\/span>/);
+    expect(html).toMatch(/<span class="compte">\?<\/span>/);
     // Épisode, sorties, graphies, marche et lignes de la chaîne : tous inconnus
     expect(inconnus(html)).toBeGreaterThanOrEqual(4);
     expect(t).toContain('Inconnu');
@@ -197,10 +197,10 @@ describe('Général : le résumé manque ou ne dit pas tout', () => {
 describe('l’état du résumé, en tête de chaque page', () => {
   it('dit l’heure du résumé reçu, et le dit périmé au-delà de 2 h 30', async () => {
     const r = { ...temoin(), genere: new Date(Date.now() - 60_000).toISOString() };
-    const frais = texte(await rendre(r, 'marche'));
+    const frais = texte(await rendre(r, 'coulisses'));
     expect(frais).toContain('Résumé de la chaîne reçu le');
     expect(frais).not.toContain('Périmé');
-    const vieux = await rendre({ ...r, genere: new Date(Date.now() - 3 * 3_600_000).toISOString() }, 'marche');
+    const vieux = await rendre({ ...r, genere: new Date(Date.now() - 3 * 3_600_000).toISOString() }, 'coulisses');
     expect(texte(vieux)).toContain('Périmé : la chaîne n’a rien envoyé depuis plus de 2 h 30');
     expect(vieux).toMatch(/class="avis ko"/);
   });
@@ -218,9 +218,9 @@ describe('l’état du résumé, en tête de chaque page', () => {
   });
 });
 
-describe('Marche sur le témoin', () => {
+describe('Coulisses sur le témoin', () => {
   it('dit les passages, l’envoi, le système et les graphies', async () => {
-    const t = texte(await rendre(temoin(), 'marche'));
+    const t = texte(await rendre(temoin(), 'coulisses'));
     expect(t).toContain('Dernier passage ✓ réussi · 4/12 à 11 h 04 · 4 min 38 s');
     expect(t).toContain('Dernier passage sans erreur ✓ le même');
     expect(t).toContain('Envoi du résumé ✓ reçu par le site · 4/12 à 9 h 00');
@@ -238,7 +238,7 @@ describe('Marche sur le témoin', () => {
     const r = temoin();
     r.passages.liste[0].lancees = [];
     r.passages.enCours = '2026-12-04T10:20:00+00:00';
-    const t = texte(await rendre(r, 'marche'));
+    const t = texte(await rendre(r, 'coulisses'));
     expect(t).toContain('✓ réussi · 4/12 à 11 h 04 · rien à traiter');
     expect(t).toContain('En cours depuis 4/12 à 11 h 20');
   });
@@ -247,7 +247,7 @@ describe('Marche sur le témoin', () => {
     const r = temoin();
     r.passages.liste[0] = { ...r.passages.liste[0], echecs: ['liens', 'rapprocher'] };
     r.passages.dernierSansErreur = { debut: '2026-12-04T08:00:03+00:00', fin: '2026-12-04T08:02:00+00:00' };
-    const html = await rendre(r, 'marche');
+    const html = await rendre(r, 'coulisses');
     const t = texte(html);
     expect(t).toContain('✕ échec · 4/12 à 11 h 04');
     expect(t).toContain('Étapes en échec : liens, rapprocher. Tout allait bien jusqu’au 4/12 à 9 h 02.');
@@ -260,7 +260,7 @@ describe('Marche sur le témoin', () => {
   it('coupe la liste des étapes en échec et dit ce qui reste (F23)', async () => {
     const r = temoin();
     r.passages.liste[0].echecs = ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7'];
-    expect(texte(await rendre(r, 'marche'))).toContain('a5 + 2 autres.');
+    expect(texte(await rendre(r, 'coulisses'))).toContain('a5 + 2 autres.');
   });
 
   it.each([
@@ -270,7 +270,7 @@ describe('Marche sur le témoin', () => {
   ])('dit un envoi %s', async (_nom, envoi, attendu, raison) => {
     const r = temoin();
     r.envoi = envoi;
-    const t = texte(await rendre(r, 'marche'));
+    const t = texte(await rendre(r, 'coulisses'));
     expect(t).toContain(attendu);
     if (raison) expect(t).toContain(raison);
     if (envoi.etat !== 'inconnu') expect(texte(await rendre(r))).toContain('À regarder');
@@ -281,7 +281,7 @@ describe('Marche sur le témoin', () => {
     r.systeme.github.ci.conclusion = 'failure';
     r.systeme.github.deploiement.conclusion = 'cancelled';
     r.systeme.github.etat = 'panne';
-    const t = texte(await rendre(r, 'marche'));
+    const t = texte(await rendre(r, 'coulisses'));
     expect(t).toContain('Contrôles du code ✕ échec · 4/12 à 10 h 00');
     expect(t).toContain('Dernier déploiement – annulé');
     expect(t).toContain('GitHub n’a pas répondu : les contrôles et déploiements datent de la lecture du 4/12 à 11 h 20.');
@@ -291,7 +291,7 @@ describe('Marche sur le témoin', () => {
     for (const [conclusion, dit] of [['cancelled', 'annulé'], ['skipped', 'sauté'], ['neutral', 'neutre']]) {
       const r = temoin();
       r.systeme.github.deploiement.conclusion = conclusion;
-      const marche = texte(await rendre(r, 'marche'));
+      const marche = texte(await rendre(r, 'coulisses'));
       expect(marche).toContain(`Dernier déploiement – ${dit}`);
       expect(marche).toContain(`– déploiement ${dit}`); // l'en-tête
       expect(marche).not.toContain('en échec');
@@ -307,7 +307,7 @@ describe('Marche sur le témoin', () => {
   it('dit inconnu pour chaque bloc à null, et jamais « aucun passage » ni « tout va bien »', async () => {
     const r = temoin();
     Object.assign(r, { passages: null, systeme: null, graphies: null, envoi: null });
-    const t = texte(await rendre(r, 'marche'));
+    const t = texte(await rendre(r, 'coulisses'));
     expect(t).toContain('la chaîne n’a pas pu lire son journal de passages');
     expect(t).toContain('la chaîne ne sait pas ce que le site a répondu');
     expect(t).toContain('la chaîne n’a pas pu lire l’état du code');
@@ -320,7 +320,7 @@ describe('Marche sur le témoin', () => {
     r.systeme.github.ci = null;
     r.passages.liste = [];
     r.passages.dernierSansErreur = null;
-    const t = texte(await rendre(r, 'marche'));
+    const t = texte(await rendre(r, 'coulisses'));
     expect(t).toMatch(/Contrôles du code inconnu/);
     expect(t).toContain('Dernier passage aucun passage dans le journal');
     expect(t).toContain('Dernier passage sans erreur aucun dans les derniers passages lus');
@@ -329,7 +329,7 @@ describe('Marche sur le témoin', () => {
   it('dit « Aucune graphie apprise » seulement quand le total lu est zéro', async () => {
     const r = temoin();
     Object.assign(r.graphies, { total: 0, ecartees: 0, plusVues: [] });
-    expect(texte(await rendre(r, 'marche'))).toContain('Aucune graphie apprise');
+    expect(texte(await rendre(r, 'coulisses'))).toContain('Aucune graphie apprise');
   });
 });
 
@@ -342,7 +342,7 @@ describe('ce que le texte du résumé ne peut pas faire', () => {
     r.afaire.liste[0].texte = piege;
     r.sorties.liste[0].titre = piege;
     r.envoi = { etat: 'refuse', quand: null, raison: piege };
-    for (const onglet of [undefined, 'marche']) {
+    for (const onglet of [undefined, 'coulisses']) {
       const html = await rendre(r, onglet);
       expect(html).not.toContain('<img src=x');
       expect(html).not.toContain('<b>juste</b>');
@@ -354,7 +354,7 @@ describe('ce que le texte du résumé ne peut pas faire', () => {
     const r = temoin();
     r.systeme.github.ci.adresse = 'https://exemple.test/ci';
     r.afaire.liste[1].href = 'https://exemple.test/pr';
-    for (const onglet of [undefined, 'marche']) {
+    for (const onglet of [undefined, 'coulisses']) {
       const html = await rendre(r, onglet);
       const hrefs = [...html.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
       expect(hrefs.length).toBeGreaterThan(0);
@@ -364,12 +364,12 @@ describe('ce que le texte du résumé ne peut pas faire', () => {
   });
 
   it('ne contient ni script ni set:html, et la feuille de style est un lien', async () => {
-    for (const onglet of [undefined, 'marche']) {
+    for (const onglet of [undefined, 'coulisses']) {
       const html = await rendre(temoin(), onglet);
       expect(html).not.toMatch(/<script/i);
       expect(html).not.toMatch(/onclick|onerror|javascript:/i);
     }
-    const source = readFileSync('src/components/bord/Recap.astro', 'utf8') + readFileSync('src/components/bord/OngletMarche.astro', 'utf8');
+    const source = readFileSync('src/components/bord/Recap.astro', 'utf8') + readFileSync('src/components/bord/OngletCoulisses.astro', 'utf8');
     expect(source).not.toContain('set:html');
   });
 });

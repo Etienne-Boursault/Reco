@@ -98,7 +98,8 @@ traitement des épisodes (passages, étapes, réseaux, liens morts, sorties,
 ## Les pages `/bord`
 
 Cinq adresses, une par onglet : `/bord` (Général), `/bord/audience`,
-`/bord/a-faire`, `/bord/episode` (Épisode et réseaux), `/bord/marche`. Une
+`/bord/a-faire`, `/bord/episode` (Épisode et réseaux), `/bord/coulisses` (nommée
+« Marche » jusqu'au 2/12/2026 ; l'ancienne adresse renvoie en 302). Une
 seule route, `src/routes/bord/[...onglet].astro`, injectée par
 `astro.config.mjs` avec `RECO_SSR=1`, comme `/audience`. Même clé, dans
 `?cle=` ; sans clé valide, ou pour un onglet inconnu, la même 404 en texte.
@@ -122,10 +123,26 @@ pas comme des visites (`derive.mjs`).
   être lu). *Épisode et réseaux* : l'épisode et ses étapes, les sorties à
   venir, les liens des posts des trois derniers épisodes. *Marche* : passages,
   contrôles, déploiement, coûts, modèles, graphies, issue du dernier envoi.
-- **Un clic s'affiche « demandé »**, puis son état quand la chaîne l'a
-  appliqué (PR ouverte, refusé et pourquoi). Une cible demandée ou faite n'a
-  plus de bouton ; une cible refusée en garde un ; un fichier de clics
-  illisible se dit « inconnu » et ne propose aucun bouton.
+- **Après un clic, la ligne disparaît tout de suite** (décision du 2/12/2026,
+  l'éditeur : « la partie "à faire" ne se met pas à jour » ; avant, la ligne
+  restait « demandée » et le compteur ne baissait pas jusqu'au passage suivant
+  de la chaîne, environ 2 h). Une demande en attente, ou une action faite dont
+  la cible est encore proposée (un lien mort dont la PR n'est pas fusionnée :
+  la ligne reviendrait), quitte la liste et tous les compteurs (pastille de
+  l'onglet, bloc de Général : une seule fonction, `gestesAttendus`) et va dans
+  la section repliée « En cours : appliqué au prochain passage ». Une action
+  refusée par la chaîne revient dans la liste avec sa raison et son bouton ; un
+  fichier de clics illisible se dit « inconnu » et ne propose aucun bouton.
+- **Annuler** (type d'action `annuler`, champ `id` de 16 signes
+  hexadécimaux) retire une demande tant que la chaîne ne l'a pas prise : même
+  clé, même contrôle d'origine, sans résumé à vérifier. La chaîne applique ses
+  clics dans le passage même qui les reçoit, mais le site ne passe l'action à
+  « faite » qu'au résumé suivant : sans garde, « Annuler » dans cet
+  intervalle effacerait un clic déjà appliqué. L'envoi du résumé pose donc
+  `remise` (heure) sur chaque action qu'il rend, et `annuler` refuse (409,
+  « déjà pris par la chaîne : il s'appliquera ») toute action qui n'est pas
+  `demandee` ou qui porte `remise`. Lecture et écriture du fichier se suivent sans attente. Un
+  fichier écrit avant ce champ reste valide (l'absence vaut « pas remise »).
 - **Ce qui est inconnu se dit inconnu** (F22) : un résumé absent, illisible ou
   un bloc `null` ; « aucune sortie » ne se dit que si la liste est lue et
   vide ; un post pas encore enregistré se dit « pas encore enregistré », jamais
@@ -141,6 +158,62 @@ pas comme des visites (`derive.mjs`).
   (`/<source>/report/<id>`), seulement si l'identifiant a la forme d'un
   identifiant de reco et que le site n'a qu'une source ; sinon, le titre seul.
 
+## Les signalements des visiteurs (décision du 2/12/2026)
+
+L'éditeur : « Je vois 2 signalements des visiteurs mais je ne peux pas y accéder. » Les signalements
+sont gardés par le site (`tools/output/reports/<source>/<id>.json`) et aucune page ne les montrait :
+la page d'administration n'existe qu'avec `RECO_ADMIN=1`, le reste passe par
+`tools/manage_reports.py`. Décision : ils s'affichent dans À faire, et « Traité » / « Écarté »
+s'appliquent par le site lui-même.
+
+- **Lecture** (`lib/bord/lecture.ts`) : les signalements `pending` de toutes les sources, du plus
+  récent au plus ancien, dix au plus, avec « + N autres » (F23). Un fichier illisible rend le tout
+  « inconnu » (F22) : le compte ne serait qu'un plancher pris pour le total. Ils comptent dans les
+  gestes attendus par la même fonction que les autres lignes. Chaque ligne dit la catégorie, le
+  titre de l'œuvre, sa date et le message. Le titre vient de la fiche, **retrouvée par l'id lu dans
+  son JSON**, jamais par le nom du fichier (`3401.json` porte `ubm-3401`, F30) ; fiche introuvable :
+  « titre inconnu », le lien reste.
+- **Jamais le nom ni l'adresse du visiteur** : la lecture ne copie que les champs affichés, donc
+  aucune page ne peut les rendre par mégarde. Le message est du texte du visiteur : Astro
+  l'échappe, jamais de `set:html`.
+- **Écriture** (`lib/bord/signalements.mjs`, appelé par `bord-action.mjs`) : types `traite` et
+  `ecarte`, champs `source` et `id`. Mêmes contrôles de clé et d'origine que les autres clics,
+  mais hors `actions.json` et sans résumé gardé : le signalement vit chez le site, le clic le
+  change tout de suite. `source` doit être un dossier de `reports/`, `id` suivre `^rep-[0-9a-f-]{36}$`
+  (sinon 400, jamais 500) ; absent, illisible, d'un autre id que celui demandé ou plus `pending` :
+  409, rien d'écrit. Écriture en `.tmp` puis renommage ; seuls `status`, `resolvedAt` et
+  `resolvedBy` (`tableau-de-bord`, aucun nom) changent, avec les mêmes statuts que
+  `manage_reports.py` (`resolved`, `dismissed`). Un module `.mjs` à part, parce que le gestionnaire
+  de clics tourne sous Node seul, qui n'importe pas `storage.ts`.
+- **Limite** : pas de verrou `pipeline` (celui de `manage_reports.py`). Un traitement simultané,
+  depuis le site et depuis le script, écrirait deux fois une résolution presque identique.
+
+## Les liens des playlists et des listes (décision du 2/12/2026)
+
+L'éditeur : « sur la partie réseaux, les liens des playlists ne sont pas là ». Le tableau
+des réseaux n'avait de lien que pour Instagram et Threads. Or une playlist est **par saison**
+(Spotify : une par saison ; Deezer : une par saison, plus « Toutes les recos musicales »)
+et SensCritique a **une liste par type** (film, série, livre, BD) : ce ne sont pas des
+liens d'un épisode.
+
+- **Le champ.** `reseaux.playlists`, à côté de `reseaux.episodes` :
+  `{ saison, spotify, deezer, deezerTout, senscritique: { film, serie, livre, bd } }`.
+  `saison` est un texte court (« Saison 6 ») ; chaque autre valeur est une adresse `https:`
+  ou `null` (liste inconnue ou pas encore créée). Le bloc entier peut lui aussi être `null`.
+- **Facultatif.** Le champ peut manquer : un résumé envoyé par une chaîne plus ancienne, ou
+  déjà gardé sur disque, reste valide, et le champ reste absent de ce que le site garde.
+  C'est la seule exception à « un champ manquant est refusé » (un oubli ne doit pas passer
+  pour « inconnu »). Le site peut donc partir avant la chaîne.
+- **Qui le remplit.** La chaîne (saison lue du code de l'épisode, adresses construites
+  depuis les listes qu'elle tient). Le site ne les calcule pas.
+- **Affichage.** Sous le tableau, une ligne par réseau (Spotify, Deezer, SensCritique) avec
+  ses liens : « Playlist Saison 6 », « Toutes les recos musicales », « Films », « Séries »,
+  « Livres », « BD ». Chaque lien passe par `lienSur` et ne devient un `href` que sur sa
+  plateforme (`https://open.spotify.com/`, `https://www.deezer.com/`,
+  `https://www.senscritique.com/liste/`). Une adresse ailleurs **n'empêche pas** le résumé
+  d'être accepté (sinon une seule faute figerait tout le tableau) : elle n'est simplement
+  pas affichée. L'état de chaque ligne (fait, à faire, pas encore enregistré) ne change pas.
+
 ## Écarté
 
 - **Que le site interroge la chaîne** : il faudrait lui donner un accès et un
@@ -151,7 +224,8 @@ pas comme des visites (`derive.mjs`).
   `same-origin` règle la cause.
 - **Un témoin (cookie) à la place de la clé dans l'adresse** : un état de plus
   côté navigateur, pour un signet qui fonctionne déjà.
-- **Un bouton « Annuler »** : une PR ouverte par erreur se referme.
+- **Annuler une PR de retrait déjà ouverte** : une PR ouverte par erreur se referme ; « Annuler »
+  ne vaut que pour un clic que la chaîne n'a pas encore pris.
 - **Un `GET` à part pour les clics en attente** : la réponse à l'envoi les
   porte déjà, dans le même passage.
 - **Écrire directement sur la branche principale pour retirer un lien** : cela
@@ -181,5 +255,5 @@ pas comme des visites (`derive.mjs`).
   la seule page du site qui se bâtit de l'identifiant de la reco seul (la fiche
   de l'épisode demande son guid, que la liste des liens morts ne porte pas).
 - Une action `demandee` n'a pas de délai d'alerte : si la chaîne se tait,
-  l'onglet dit « demandé » aussi longtemps qu'elle n'a rien envoyé ; l'en-tête
+  la section « En cours » dit « demandé » aussi longtemps qu'elle n'a rien envoyé ; l'en-tête
   de page, lui, dit le résumé « périmé ».

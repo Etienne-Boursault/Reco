@@ -1,6 +1,6 @@
 ---
 /**
- * L'onglet Marche : le dernier passage de la chaîne et le dernier passage sans
+ * L'onglet Coulisses (ex-Marche, renommé le 2026-12-02) : le dernier passage de la chaîne et le dernier passage sans
  * erreur (même s'il n'a rien fait), l'issue du dernier envoi au site, les
  * contrôles du code, le dernier déploiement, le coût des modèles sur 7 jours,
  * les modèles et les graphies apprises (décision du 2026-12-01 ; ADR 0056).
@@ -12,7 +12,7 @@
  * résumé n'entre dans un `href` ; Astro échappe tout texte rendu.
  */
 import type { EtatResume } from '../../lib/bord/lecture';
-import { conclusionDite, coutsDits, duree, quand } from '../../lib/bord/lecture';
+import { conclusionDite, coutsDits, duree, plusDAutres, quand } from '../../lib/bord/lecture';
 
 interface Props {
   resume: EtatResume;
@@ -43,12 +43,12 @@ const ENVOIS: Record<string, string> = { ok: 'reçu par le site', refuse: 'refus
     <p class="inconnu">inconnu : la chaîne n’a pas pu lire son journal de passages.</p>
   ) : (
     <>
-    <ul class="liste">
+    <ul class="liste ok-l">
       <li>
         <span>Dernier passage</span>
         {dernier === null ? <small>aucun passage dans le journal</small> : (
-          <small class={dernier.echecs.length ? 'ko' : 'ok'}>
-            {dernier.echecs.length ? '✕ échec' : '✓ réussi'} · {quand(dernier.fin)}
+          <small class={dernier.echecs.length ? 'ko' : undefined}>
+            {dernier.echecs.length ? '✕ échec' : <><b>✓</b> réussi</>} · {quand(dernier.fin)}
             {!dernier.echecs.length && dernier.lancees.length === 0 && ' · rien à traiter'}
             {duree(dernier.debut, dernier.fin) && ` · ${duree(dernier.debut, dernier.fin)}`}
           </small>
@@ -57,14 +57,14 @@ const ENVOIS: Record<string, string> = { ok: 'reçu par le site', refuse: 'refus
       <li>
         <span>Dernier passage sans erreur</span>
         {sansErreur === null ? <small>aucun dans les derniers passages lus</small> : (
-          <small class="ok">✓ {memePassage ? 'le même' : quand(sansErreur.fin)}</small>
+          <small><b>✓</b> {memePassage ? 'le même' : quand(sansErreur.fin)}</small>
         )}
       </li>
       {passages.enCours !== null && <li><span>En cours</span><small>depuis {quand(passages.enCours)}</small></li>}
     </ul>
     {dernier && dernier.echecs.length > 0 && (
       <p class="ko-note">
-        Étapes en échec : {dernier.echecs.slice(0, ETAPES_VUES).join(', ')}{dernier.echecs.length > ETAPES_VUES && ` + ${dernier.echecs.length - ETAPES_VUES} autres`}.
+        Étapes en échec : {dernier.echecs.slice(0, ETAPES_VUES).join(', ')}{dernier.echecs.length > ETAPES_VUES && ` ${plusDAutres(dernier.echecs.length - ETAPES_VUES)}`}.
         {sansErreur && ` Tout allait bien jusqu’au ${quand(sansErreur.fin)}.`}
       </p>
     )}
@@ -136,7 +136,7 @@ const ENVOIS: Record<string, string> = { ok: 'reçu par le site', refuse: 'refus
     <>
       <ul class="liste">
         {graphies.plusVues.map((g: any) => <li><span>{g.fausse} → <b>{g.juste}</b></span><small>vue {g.vu} fois</small></li>)}
-        {graphies.total > graphies.plusVues.length && <li><span class="petit">+ {graphies.total - graphies.plusVues.length} autres</span></li>}
+        {graphies.total > graphies.plusVues.length && <li><span class="petit">{plusDAutres(graphies.total - graphies.plusVues.length)}</span></li>}
         {graphies.total === 0 && <li><span>Aucune graphie apprise</span></li>}
       </ul>
       {graphies.ecartees > 0 && <p class="petit">{graphies.ecartees} entrée{graphies.ecartees > 1 ? 's' : ''} mal formée{graphies.ecartees > 1 ? 's' : ''} ignorée{graphies.ecartees > 1 ? 's' : ''}, gardée{graphies.ecartees > 1 ? 's' : ''} dans le fichier.</p>}

@@ -1,5 +1,5 @@
 /**
- * Tests des fonctions pures que les onglets Général et Marche appellent
+ * Tests des fonctions pures que les onglets Général et Coulisses appellent
  * (`src/lib/bord/lecture.ts`) : dates à l'heure de Paris, coûts, état de la
  * marche, gestes attendus, réseaux, et les deux lectures du site (signalements
  * et audience). Racine toujours jetable.
@@ -173,6 +173,33 @@ describe('gestesAttendus', () => {
     expect(gestesAttendus({ etat: 'inconnu', raison: 'absent' }, { etat: 'lu', attente: 2 })).toMatchObject({ total: 2, auMoins: true, inconnu: false });
     expect(gestesAttendus(recu(temoin()), { etat: 'lu', attente: 0 }).inconnu).toBe(false);
   });
+
+  describe('avec les clics (la ligne d’un clic en cours ne compte plus)', () => {
+    const clics = (...actions: any[]) => ({ etat: 'ok' as const, actions: actions.map((a) => ({ remise: null, acquittee: null, raison: null, heure: '2026-12-02T10:00:00.000Z', ...a })) });
+    const YT = { id: 'a1b2c3d4e5f60718', type: 'youtube-fait', cible: 'yt-exemple12345' };
+
+    it('une demande retire sa ligne du compte ; annulable tant qu’elle n’est pas remise', () => {
+      const g = gestesAttendus(recu(temoin()), { etat: 'lu', attente: 0 }, clics({ ...YT, etat: 'demandee' }));
+      expect(g.total).toBe(4);
+      expect(g.enCours.map((e: any) => e.annulable)).toEqual([true]);
+      const remise = gestesAttendus(recu(temoin()), { etat: 'lu', attente: 0 }, clics({ ...YT, etat: 'demandee', remise: '2026-12-02T10:30:00.000Z' }));
+      expect(remise.enCours.map((e: any) => e.annulable)).toEqual([false]);
+    });
+
+    it('une action « faite » n’est en cours que si le résumé dit sa PR ouverte ; « echouee » n’y est jamais', () => {
+      const RETRAIT = { ...YT, type: 'retirer-lien', cible: 'https://exemple.invalid/film/mort', id: '0123456789abcdef', etat: 'faite' };
+      expect(gestesAttendus(recu(temoin()), { etat: 'lu', attente: 0 }, clics(RETRAIT)).enCours).toHaveLength(1); // PR ouverte au témoin
+      expect(gestesAttendus(recu(temoin()), { etat: 'lu', attente: 0 }, clics({ ...RETRAIT, id: 'bbbbbbbb22222222' })).enCours).toEqual([]); // PR refermée
+      expect(gestesAttendus(recu(temoin()), { etat: 'lu', attente: 0 }, clics({ ...YT, etat: 'faite' })).enCours).toEqual([]); // case décochée : encore à faire
+      expect(gestesAttendus(recu(temoin()), { etat: 'lu', attente: 0 }, clics({ ...RETRAIT, etat: 'echouee' })).enCours).toEqual([]);
+    });
+
+    it('sans résumé, une demande reste en cours ; un fichier de clics illisible ne cache rien', () => {
+      expect(gestesAttendus({ etat: 'inconnu', raison: 'absent' }, { etat: 'lu', attente: 0 }, clics({ ...YT, etat: 'demandee' })).enCours).toHaveLength(1);
+      expect(gestesAttendus({ etat: 'inconnu', raison: 'absent' }, { etat: 'lu', attente: 0 }, clics({ ...YT, etat: 'faite' })).enCours).toEqual([]);
+      expect(gestesAttendus(recu(temoin()), { etat: 'lu', attente: 0 }, { etat: 'inconnu' }).total).toBe(5);
+    });
+  });
 });
 
 describe('suiteDuTitre', () => {
@@ -226,13 +253,13 @@ describe('les lectures du site', () => {
     JSON.stringify({ id, sourceId: 'un-bon-moment', recoId: 'r', category: 'autre', status, submittedAt: '2026-12-01T10:00:00.000Z' });
 
   it('signalements : aucun dossier veut dire zéro lu, pas inconnu', () => {
-    expect(lireSignalementsEnAttente(dossier)).toEqual({ etat: 'lu', attente: 0 });
+    expect(lireSignalementsEnAttente(dossier)).toMatchObject({ etat: 'lu', attente: 0, liste: [], reste: 0 });
   });
 
   it('signalements : ne compte que ceux en attente', () => {
     signalement('rep-1', rapport('rep-1', 'pending'));
     signalement('rep-2', rapport('rep-2', 'resolved'));
-    expect(lireSignalementsEnAttente(dossier)).toEqual({ etat: 'lu', attente: 1 });
+    expect(lireSignalementsEnAttente(dossier)).toMatchObject({ etat: 'lu', attente: 1 });
   });
 
   it('signalements : un fichier illisible rend tout « inconnu », jamais « aucun » (F22)', () => {

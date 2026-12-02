@@ -20,6 +20,7 @@ import Page from '../../src/routes/bord/[...onglet].astro';
 import { agregerVisite, type AgregatVisite } from '../../src/lib/audience/agregat-visite';
 import { TRANCHES } from '../../src/lib/audience/signal.mjs';
 import { jourCourt, nomDuPays, quiDemande } from '../../src/lib/bord/lecture';
+import { agregat } from './_agregat_visite_aide';
 import { SOURCE, clic, ecrire, effacerLaRacine, installerLaRacine, racine, visite } from '../audience/_agregat_aide';
 
 const CLE = 'cle-de-test-de-vingt-huit-signes';
@@ -139,7 +140,7 @@ describe('l’onglet Audience, page entière', () => {
     const t = texte(await rendrePage());
 
     expect(t).toMatch(/Durée de visite pas encore mesuré/);
-    expect(t).toMatch(/Système pas encore mesuré/);
+    expect(t).not.toContain('Système');
     expect(t).toContain('mobile (avant)');
     expect(t).not.toMatch(/a interagi/);
     for (const mot of ['moins de 10 s', 'plus de 5 min']) expect(t).not.toContain(mot);
@@ -187,7 +188,8 @@ describe('les revenants et les visiteurs par jour, page entière', () => {
     const ref = agregerVisite({ racine, sourceId: SOURCE, nbJours: 7, aujourdhui: MAINTENANT, hoteDuSite: 'exemple.test', classe: 'confirmes' });
 
     expect(ref.revenants).toEqual({ oui: 12, total: 25, pct: 48 });
-    expect(texte(html)).toContain('48 % des visiteurs confirmés étaient déjà venus (12 sur 25)');
+    expect(texte(html)).toContain('48 % revenants');
+    expect(html).toContain('title="12 des 25 visiteurs confirmés étaient déjà venus."');
   });
 
   it('dit « pas assez de visites » sous le seuil, jamais 0 %', async () => {
@@ -195,12 +197,12 @@ describe('les revenants et les visiteurs par jour, page entière', () => {
     const t = texte(await rendrePage());
 
     expect(t).toContain('revenants : pas assez de visites');
-    expect(t).not.toMatch(/\b\d+(,\d)? % des visiteurs confirmés/);
+    expect(t).not.toMatch(/\b\d+(,\d)? % revenants/);
   });
 
   it('garde les revenants parmi les confirmés sous les autres filtres', async () => {
     monterLesRevenants(12, 13);
-    for (const qui of ['incertains', 'tout']) expect(texte(await rendrePage(`&qui=${qui}`))).toContain('48 % des visiteurs confirmés');
+    for (const qui of ['incertains', 'tout']) expect(texte(await rendrePage(`&qui=${qui}`))).toContain('48 % revenants');
   });
 
   it('écrit chaque jour avec ses visiteurs, et suit le filtre', async () => {
@@ -242,15 +244,6 @@ describe('les valeurs de ?qui= et les noms de pays', () => {
   });
 });
 
-const agregat = (over: Partial<AgregatVisite> = {}): AgregatVisite => ({
-  classe: 'confirmes', du: '2026-11-26', au: '2026-12-02', bascule: '2026-12-01', pagesVues: 10, visiteurs: 4,
-  topPages: [], pagesDistinctes: 0, provenances: [], provenancesDistinctes: 0, appareils: [], systemes: [],
-  langues: [], languesDistinctes: 0, paysConnus: [], paysDistincts: 0, paysIndisponible: false,
-  erreurs404: [], erreurs404Distinctes: 0, sondes: 0, plateformes: [], plateformesDistinctes: 0, clicsFiltrables: false,
-  durees: { etat: 'pas-mesure', mesure: false, rattachees: 0, tranches: TRANCHES.map((cle) => ({ cle, n: 0 })), interagi: null },
-  jours: [], revenants: null,
-  ...over,
-});
 
 async function rendreHtml(audience: unknown, qui = 'confirmes') {
   const container = await AstroContainer.create();
@@ -276,9 +269,14 @@ describe('le composant, états limites', () => {
 
     expect(t).toContain('mobile (avant)');
     expect(t).toContain('Téléphone');
-    expect(t).toContain('iPhone');
-    expect(t).toMatch(/Tablette.*iPad se présente comme un Mac/);
-    expect(t).not.toContain('Système pas encore mesuré');
+    expect(t).not.toContain('iPhone'); // le système n'a pas de rangée ici
+  });
+
+  it('range l’avertissement sur l’iPad et « mobile (avant) » dans l’infobulle de l’appareil', async () => {
+    const html = await rendreHtml(lu({ appareils: [{ cle: 'telephone', n: 5 }, { cle: 'mobile (avant)', n: 3 }] }));
+
+    expect(/<dt title="([^"]*)">Appareil/.exec(html)?.[1]).toMatch(/iPad se présente comme un Mac.*mobile \(avant\)/);
+    expect(texte(html)).not.toContain('iPad');
   });
 
   it('répartit les quatre durées, dans l’ordre, avec la part qui a interagi', async () => {
@@ -315,32 +313,36 @@ describe('le composant, états limites', () => {
     expect(t).toContain('x0');
     expect(t).not.toContain('x7');
     expect(t).toContain('+ 35 autres pages');
-    expect(t).toContain('+ 25 autres provenances');
-    expect(t).toContain('+ 4 autres pays');
+    // la légende nomme les quatre plus grands ; le reste (30 - 4 provenances, 9 - 4 pays) est dans la part « autres »
+    expect(t).toContain('+ 26 autres provenances');
+    expect(t).toContain('+ 5 autres pays');
   });
 
   it('dessine une barre par jour, relative au plus grand, lisible sans la barre', async () => {
     const html = await rendreHtml(lu({ jours: [{ jour: '2026-12-01', visiteurs: 8 }, { jour: '2026-12-02', visiteurs: 2 }, { jour: '2026-12-03', visiteurs: null }] }));
-    const bloc = /Visiteurs par jour[\s\S]*?<\/ul>/.exec(html)?.[0] ?? '';
+    const bloc = /Visiteurs par jour[\s\S]*?<p class="petit">/.exec(html)?.[0] ?? '';
 
-    expect(bloc).toContain('width:100%');
-    expect(bloc).toContain('width:25%');
-    expect(bloc.match(/<i /g)).toHaveLength(2);
-    expect(bloc.match(/aria-hidden="true"/g)).toHaveLength(3);
+    expect(bloc).toContain('height:100%');
+    expect(bloc).toContain('height:25%');
+    expect(bloc.match(/<i /g)).toHaveLength(3);
+    expect(bloc.match(/<i class="vide">/g)).toHaveLength(1); // le jour inconnu a sa case, pas de hauteur
+    expect(bloc).toContain('class="jours" aria-hidden="true"');
     expect(texte(bloc)).toContain(`${jourCourt('2026-12-01')} 8 ${jourCourt('2026-12-02')} 2 ${jourCourt('2026-12-03')} inconnu`);
   });
 
   it('écrit la part de revenants, ou « pas assez de visites » quand l’agrégat la rend null', async () => {
-    expect(await rendreComposant(lu({ revenants: { oui: 10, total: 40, pct: 25 } }))).toContain('25 % des visiteurs confirmés étaient déjà venus (10 sur 40)');
+    expect(await rendreComposant(lu({ revenants: { oui: 10, total: 40, pct: 25 } }))).toContain('25 % revenants');
     const t = await rendreComposant(lu({ revenants: null }));
     expect(t).toContain('revenants : pas assez de visites');
     expect(t).not.toContain(' 0 %');
   });
 
   it('dit que les clics ne se filtrent pas', async () => {
-    const t = await rendreComposant(lu({ plateformes: [{ cle: 'spotify', n: 3 }] }), 'confirmes');
+    const html = await rendreHtml(lu({ plateformes: [{ cle: 'spotify', n: 3 }] }), 'confirmes');
+    const t = texte(html);
 
-    expect(t).toContain('Tous les clics sont comptés');
-    expect(t).toContain('spotify 3');
+    expect(html).toContain('Tous les clics de la période, quel que soit le filtre');
+    expect(t).toMatch(/Clics vers les plateformes Spotify 3/);
+    expect(t).toMatch(/3 clics vers une plateforme/);
   });
 });

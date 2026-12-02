@@ -244,7 +244,8 @@ leur acquittement). Les clics ne retirent jamais un lien
 eux-mêmes : la chaîne le fait dans une branche de contenu.
 
 **Les pages `/bord`.** Cinq adresses, une par onglet : `/bord` (Général), `/bord/audience`,
-`/bord/a-faire`, `/bord/episode` (Épisode et réseaux) et `/bord/marche`. Elles ne sont pas dans
+`/bord/a-faire`, `/bord/episode` (Épisode et réseaux) et `/bord/coulisses` (l'ancienne
+`/bord/marche` renvoie ici, 302, avec la clé). Elles ne sont pas dans
 `src/pages/` : `astro.config.mjs` injecte la route `/bord/[...onglet]` seulement avec
 `RECO_SSR=1`, comme `/audience`. Même clé, dans `?cle=` ; sans clé, avec une fausse, ou pour un
 onglet qui n'existe pas, la même 404 en texte. Chaque page est faite par le serveur, sans script,
@@ -254,19 +255,24 @@ serveur le refuserait). `/bord` et ses onglets ne comptent pas comme des visites
 
 - **Audience** lit les mesures du site lui-même : les humains confirmés par défaut, et deux liens
   (`?qui=incertains`, `?qui=tout`) pour ajouter les incertains puis les robots. Une mesure qui
-  n'existe pas encore se dit « pas encore mesuré », jamais 0.
+  n'existe pas encore se dit « pas encore mesuré », jamais 0. La barre de provenance compte des
+  arrivées (la provenance de la première page du jour de chaque visiteur), sous un nom lisible
+  (« Google », « Instagram »). **Un fork adapte la liste `NOS_DOMAINES`** de
+  `src/lib/audience/agregat.ts` à ses propres noms de domaine : les visites venues de ces
+  domaines ne sont pas des provenances extérieures.
 - **À faire** montre le commentaire YouTube à poster à la main (bouton « C'est fait »), chaque lien
   mort avec « Supprimer le lien » quand la chaîne peut le retirer (sinon la raison : « à corriger à
   la main », « lien de TMDB », « sans page »), les autres lignes de la chaîne et les signalements
   des visiteurs, que le site lit lui-même. Le nombre de choses à faire est sur l'onglet. Les clics
-  sont des formulaires `POST /bord/action` (champs `cle`, `type`, `cible`, `onglet`) : un clic
-  s'affiche « demandé », puis son état (PR ouverte, refusé et pourquoi) quand la chaîne l'a
-  appliqué à son passage suivant.
+  sont des formulaires `POST /bord/action` (champs `cle`, `type`, `cible`, `onglet`) : après un
+  clic, la ligne quitte la liste et les compteurs et va dans la section repliée « En cours :
+  appliqué au prochain passage », d'où « Annuler » (type `annuler`, champ `id`) la retire tant que
+  la chaîne ne l'a pas prise ; une action refusée revient dans la liste avec sa raison.
 - **Épisode et réseaux** montre l'épisode de la semaine et ses étapes, les sorties à venir (« aucune
   sortie » seulement si la liste est lue et vide ; « N fiches non vérifiées » dès qu'il y en a) et,
   pour les trois derniers épisodes, les liens des posts Instagram et Threads (« pas encore
   enregistré » tant qu'ils ne le sont pas).
-- **Général** et **Marche** disent le résumé reçu : dernier passage, contrôles du code, déploiement,
+- **Général** et **Coulisses** disent le résumé reçu : dernier passage, contrôles du code, déploiement,
   coût des modèles, graphies, issue du dernier envoi.
 
 **Ce que la chaîne doit envoyer.** Le résumé de la version 1, dont la forme exacte est le fichier
@@ -283,6 +289,37 @@ le préfixe attendu (`https://github.com/`, `https://www.instagram.com/`,
 `https://www.threads.com/`) ; sinon elle s'affiche en texte. La page d'une reco se fait de son
 identifiant, seulement s'il a la forme d'un identifiant de reco et que la source du site est
 connue ; aucun `set:html` n'est utilisé.
+
+**Les signalements des visiteurs dans `/bord`.** Un signalement envoyé depuis une fiche est un
+fichier `tools/output/reports/<source>/rep-<uuid>.json` sur le serveur (rien dans le dépôt). Avant
+le 2/12/2026, seule la ligne de commande (`python tools/manage_reports.py --list`) ou une page
+d'administration construite avec `RECO_ADMIN=1` les montrait. Désormais l'onglet **À faire** de
+`/bord` liste ceux qui sont en attente, du plus récent au plus ancien : catégorie, titre de l'œuvre
+(lien vers sa fiche d'œuvre, ou à défaut vers la page de l'épisode), date et message du visiteur.
+Les titres se lisent dans la collection `recos` d'Astro, pour cet onglet seulement. Au plus dix
+sont listés ; une ligne dit combien
+d'autres attendent, et ils s'affichent quand les premiers sont traités. Ils comptent dans la
+pastille de l'onglet et dans Général. Le nom et l'adresse e-mail laissés par le visiteur ne sont
+jamais lus par la page. Si un fichier de signalement est illisible, la page dit « inconnu » pour
+l'ensemble plutôt que de montrer une liste partielle.
+
+Deux boutons par ligne : **Traité** et **Écarté**. Ils appellent `POST /bord/action` (champs `cle`,
+`type` = `traite` ou `ecarte`, `source`, `id`, `onglet`) avec la même clé et le même contrôle
+d'origine que les autres clics, mais sans passer par la chaîne : le site réécrit le fichier tout de
+suite (`status` devient `resolved` ou `dismissed`, `resolvedAt` prend l'heure, `resolvedBy` vaut
+`tableau-de-bord`, le reste est conservé), comme `tools/manage_reports.py --resolve` ou
+`--dismiss`. Un signalement déjà traité, absent ou illisible est refusé sans rien écrire, et un
+identifiant ou une source qui n'a pas la bonne forme reçoit un 400.
+
+**Les liens des playlists et des listes (facultatif).** Le bloc `reseaux` du résumé peut porter
+`playlists: { saison, spotify, deezer, deezerTout, senscritique: { film, serie, livre, bd } }` :
+`saison` est un texte court (« Saison 6 »), chaque autre valeur une adresse `https:` ou `null`.
+Le champ est **facultatif** : un résumé qui ne l'a pas (chaîne plus ancienne, fork sans chaîne)
+reste valide et l'onglet Épisode n'affiche simplement aucun de ces liens. C'est la chaîne qui le
+remplit. L'onglet ne rend un lien que sur sa plateforme (`https://open.spotify.com/`,
+`https://www.deezer.com/`, `https://www.senscritique.com/liste/`) ; une autre adresse est
+acceptée par le validateur mais pas affichée. `playlists: null` veut dire que la chaîne n'a pas
+pu lire ses tables : l'onglet dit « inconnu », alors qu'un champ absent n'affiche rien.
 
 ### Modèle d'extraction (chaîne venus)
 

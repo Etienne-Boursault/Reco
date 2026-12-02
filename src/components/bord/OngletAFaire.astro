@@ -8,15 +8,28 @@
  *   quand la chaîne peut le retirer (`retirable`), sinon la raison (« à corriger
  *   à la main », « lien de TMDB », « sans page ») ;
  * - les autres lignes de la chaîne (relecture, PR à fusionner) ;
- * - les signalements des visiteurs, que le site lit lui-même.
+ * - les signalements des visiteurs, que le site lit lui-même : catégorie, titre
+ *   de l'œuvre (lien vers sa fiche, ou à défaut la page de l'épisode ; jamais
+ *   le formulaire de signalement), date et message, avec « Traité » et
+ *   « Écarté » (décision du 2026-12-02). Ni le nom ni l'adresse du visiteur
+ *   n'arrivent ici : `lecture.ts` ne les copie pas. Le message est du texte du
+ *   visiteur : Astro l'échappe, jamais de `set:html`.
+ *
+ * Leurs boutons sont des formulaires comme les autres, vers `POST /bord/action`
+ * (`type` `traite` ou `ecarte`, `source`, `id`) : le signalement change tout de
+ * suite chez le site et quitte la liste, sans « En cours » ni « Annuler ».
  *
  * LES CLICS. Des formulaires HTML ordinaires, sans script : `POST /bord/action`
  * avec les champs que `src/server/bord-action.mjs` attend (`cle`, `type`,
  * `cible`, `onglet`). Un clic ne fait rien tout de suite : il s'affiche
  * « demandé », puis son état quand la chaîne l'a appliqué (PR ouverte, refusé et
- * pourquoi). Un clic en attente n'a plus de bouton ; un clic fait ou refusé le
- * retrouve tant que le résumé propose la cible (la PR de retrait a pu être
- * refermée) ; un fichier de clics illisible se dit « inconnu », sans bouton.
+ * pourquoi). Décision du 2026-12-02 : « la ligne disparaît tout de suite ». Un
+ * clic demandé, ou fait dont la cible est encore proposée (lien mort dont la PR
+ * n'est pas fusionnée), quitte la liste et tous les compteurs et va dans la
+ * section repliée « En cours », avec « Annuler » tant que la chaîne ne l'a pas
+ * prise (`remise`, voir `lib/bord/actions.mjs`). Un clic refusé revient dans la
+ * liste avec sa raison et son bouton ; un fichier de clics illisible se dit
+ * « inconnu », sans bouton.
  *
  * LES LIENS. Le texte d'un lien mort ne va JAMAIS dans un `href` : il s'affiche
  * comme texte. Une PR ne devient un lien que si elle commence par
@@ -27,8 +40,9 @@
  * disent « inconnu », jamais « aucun ». F23 : une liste coupée dit combien il en
  * reste.
  */
+import { lireLesFiches } from '../../lib/bord/fiches-signalements';
 import type { EtatActions, EtatResume, Signalements } from '../../lib/bord/lecture';
-import { PREFIXES, codeEpisode, empechementDuClic, etatDuClic, jourCourt, lienSur, pageDeReco } from '../../lib/bord/lecture';
+import { PREFIXES, codeEpisode, empechementDuClic, etatDuClic, gestesAttendus, jourCourt, lienSur, pageDeReco, plusDAutres } from '../../lib/bord/lecture';
 
 interface Props {
   resume: EtatResume;
@@ -41,17 +55,24 @@ const { resume, actions, signalements, source, cle } = Astro.props;
 
 const r = resume.etat === 'recu' ? resume.resume : null;
 const episodes: any[] | null = r?.reseaux?.episodes ?? null;
-const youtube = episodes ? episodes.filter((e) => e.youtube.etat === 'a-faire') : [];
+// Un clic en cours (demandé, ou appliqué et pas encore fusionné) quitte la liste et les compteurs, et va dans « En cours ».
+const gestes = gestesAttendus(resume, signalements, actions);
+const enCours = gestes.enCours;
+const enCoursPour = (type: string, cible: string) => enCours.some((e) => e.action.type === type && e.action.cible === cible);
+const youtube = episodes ? episodes.filter((e) => e.youtube.etat === 'a-faire' && !enCoursPour('youtube-fait', e.guid)) : [];
 const morts = r?.liensMorts ?? null;
 // Une ligne de la chaîne n'est cachée que si une rangée de la page la montre déjà : la rangée du commentaire
 // YouTube du même épisode, ou la liste des liens morts pour « N liens morts ». Sinon elle est montrée : le
 // compteur de la barre compte toutes les lignes, il ne doit donc compter que ce que l'onglet dit.
 const guidsYoutube = new Set(youtube.map((e: any) => e.guid));
-const autres: any[] = r?.afaire ? r.afaire.liste.filter((l: any) => l.inconnu || l.note || !(
+const autres: any[] = r?.afaire ? r.afaire.liste.filter((l: any) => l.inconnu || l.note || (gestes.lignes.includes(l) && !(
   (l.bloc === 'reseaux' && l.guid !== null && guidsYoutube.has(l.guid))
   || (morts !== null && morts.liste.length > 0 && l.bloc === 'liens' && l.href === null)
-)) : [];
+))) : [];
 const coupees = r?.afaire ? r.afaire.total - r.afaire.liste.length : 0;
+// Les titres des recos signalées : lus ici seulement, pas à l'affichage des autres onglets.
+const ficheDe = signalements.etat === 'lu' && signalements.liste.length > 0 ? await lireLesFiches() : null;
+const mortsAGarder = morts?.liste.filter((l: any) => !enCoursPour('retirer-lien', l.url)) ?? [];
 
 const RAISONS: Record<string, string> = { 'a-la-main': 'à corriger à la main', tmdb: 'lien de TMDB', 'sans-page': 'sans page' };
 ---
@@ -98,16 +119,38 @@ const RAISONS: Record<string, string> = { 'a-la-main': 'à corriger à la main',
         </li>
       );
     })}
-    {coupees > 0 && <li class="calme"><span>+ {coupees} autres lignes de la chaîne</span></li>}
+    {coupees > 0 && <li class="calme"><span>{plusDAutres(coupees, 'ligne', 'lignes')} de la chaîne</span></li>}
 
-    <li class="calme">
-      <span>
-        Signalements des visiteurs :
-        {signalements.etat === 'lu'
-          ? (signalements.attente === 0 ? ' aucun en attente' : ` ${signalements.attente} en attente`)
-          : <span class="inconnu"> inconnu</span>}
-      </span>
-    </li>
+    {signalements.etat === 'lu' && signalements.liste.map((s) => {
+      const fiche = ficheDe?.(s.source, s.recoId);
+      return (
+      <li>
+        <span>
+          {s.categorie} · {fiche?.page ? <a href={fiche.page}>{fiche.titre ?? s.recoId}</a> : (fiche?.titre ?? s.recoId)}
+          {fiche?.manque && <small class="inconnu">{fiche.manque === 'absente' ? 'titre inconnu : aucune fiche de cet identifiant' : 'inconnu : les fiches n’ont pas pu être lues'}</small>}
+          <small>signalement du visiteur · {s.date ?? 'date inconnue'}</small>
+          {s.message && <small class="message">{s.message}</small>}
+        </span>
+        <span class="sig-actions">
+          {[['traite', 'Traité', 'btn'], ['ecarte', 'Écarté', 'btn suppr']].map(([type, libelle, classe]) => (
+            <form method="post" action="/bord/action">
+              <input type="hidden" name="cle" value={cle} />
+              <input type="hidden" name="type" value={type} />
+              <input type="hidden" name="source" value={s.source} />
+              <input type="hidden" name="id" value={s.id} />
+              <input type="hidden" name="onglet" value="a-faire" />
+              <button class={classe} type="submit">{libelle}</button>
+            </form>
+          ))}
+        </span>
+      </li>
+      );
+    })}
+    {signalements.etat === 'lu' && signalements.reste > 0 && (
+      <li class="calme"><span>{plusDAutres(signalements.reste, 'signalement', 'signalements')} en attente, non listé{signalements.reste > 1 ? 's' : ''} ici : ils s’afficheront quand ceux-ci seront traités</span></li>
+    )}
+    {signalements.etat === 'lu' && signalements.attente === 0 && <li class="calme"><span>Signalements des visiteurs : aucun en attente</span></li>}
+    {signalements.etat === 'inconnu' && <li class="calme"><span>Signalements des visiteurs : <span class="inconnu">inconnu</span></span></li>}
   </ul>
 
   <h2>Liens morts</h2>
@@ -116,7 +159,7 @@ const RAISONS: Record<string, string> = { 'a-la-main': 'à corriger à la main',
   ) : (
     <>
       <ul class="taches">
-        {morts.liste.map((l: any) => {
+        {mortsAGarder.map((l: any) => {
           const clic = l.retirable ? etatDuClic(actions, resume, 'retirer-lien', l.url) : null;
           // Une adresse que le serveur refuserait (pas en http(s), formulaire trop gros) n'a pas de bouton : la ligne le dit.
           const empeche = l.retirable ? empechementDuClic('retirer-lien', cle, l.url) : null;
@@ -127,7 +170,7 @@ const RAISONS: Record<string, string> = { 'a-la-main': 'à corriger à la main',
                   const page = pageDeReco(source, reco.id);
                   return <>{i > 0 && ', '}{page ? <a href={page}>{reco.titre ?? reco.id}</a> : (reco.titre ?? reco.id)}</>;
                 })}
-                {l.recos.total > l.recos.liste.length && ` + ${l.recos.total - l.recos.liste.length} autres fiches`}
+                {l.recos.total > l.recos.liste.length && ` ${plusDAutres(l.recos.total - l.recos.liste.length, "fiche", "fiches")}`}
                 {' '}· lien mort <span class="url">{l.url}</span>
                 <small>
                   répond {l.reponse}
@@ -152,13 +195,50 @@ const RAISONS: Record<string, string> = { 'a-la-main': 'à corriger à la main',
             </li>
           );
         })}
+        {morts.liste.length > 0 && mortsAGarder.length === 0 && <li class="calme"><span>Tous les liens morts listés sont en cours : voir « En cours » plus bas</span></li>}
         {morts.morts === 0 && <li class="calme"><span>Aucun lien mort au dernier contrôle</span></li>}
-        {morts.morts > morts.liste.length && <li class="calme"><span>+ {morts.morts - morts.liste.length} autres liens morts, non listés ici</span></li>}
+        {morts.morts > morts.liste.length && <li class="calme"><span>{plusDAutres(morts.morts - morts.liste.length, 'lien mort', 'liens morts')}, non listé{morts.morts - morts.liste.length > 1 ? 's' : ''} ici</span></li>}
       </ul>
       <p class="petit">
         Contrôle du {jourCourt(morts.date)}{morts.ancien && ` (ancien : ${morts.age} jours)`} : {morts.vivants} vivants, {morts.morts} morts, {morts.inconnus} sans réponse sûre.
         « Supprimer le lien » le retire de la fiche au passage suivant de la chaîne et le range dans les liens refusés, pour qu’il ne revienne pas.
       </p>
     </>
+  )}
+
+  {enCours.length > 0 && (
+    <details class="encours">
+      <summary>En cours : appliqué au prochain passage ({enCours.length})</summary>
+      <ul class="taches">
+        {enCours.map(({ action: a, annulable }) => {
+          const clic = etatDuClic(actions, resume, a.type, a.cible);
+          const ep = a.type === 'youtube-fait' ? episodes?.find((e) => e.guid === a.cible) : null;
+          const pr = lienSur(clic?.pr, PREFIXES.pr);
+          return (
+            <li class="calme">
+              <span>
+                {a.type === 'youtube-fait'
+                  ? <>Commentaire YouTube de {ep ? codeEpisode(ep) : a.cible}</>
+                  : <>Retrait du lien <span class="url">{a.cible}</span></>}
+                {clic?.texte && <small>{clic.texte}</small>}
+                {!annulable && a.etat === 'demandee' && <small>déjà pris par la chaîne : il s’appliquera</small>}
+                {pr
+                  ? <small><a href={pr}>Fusionner la PR des liens retirés ↗</a></small>
+                  : clic?.pr && <small>PR : <span class="url">{clic.pr}</span></small>}
+              </span>
+              {annulable && (
+                <form method="post" action="/bord/action">
+                  <input type="hidden" name="cle" value={cle} />
+                  <input type="hidden" name="type" value="annuler" />
+                  <input type="hidden" name="id" value={a.id} />
+                  <input type="hidden" name="onglet" value="a-faire" />
+                  <button class="btn suppr" type="submit">Annuler</button>
+                </form>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </details>
   )}
 </div>

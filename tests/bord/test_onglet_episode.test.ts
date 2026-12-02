@@ -162,13 +162,86 @@ describe('Épisode : les réseaux des trois derniers épisodes', () => {
     expect(t).not.toContain('Aucune sortie');
   });
 
-  it('aucun script, aucun texte du résumé dans un href hors adresses de posts', async () => {
+  it('aucun script, aucun texte du résumé dans un href hors adresses de posts et de listes', async () => {
     const html = await episode(temoin());
     expect(html).not.toMatch(/<script/i);
     expect(hrefs(html).filter((h) => !h.startsWith('/bord') && !h.startsWith('#'))).toEqual([
       'https://www.instagram.com/unebonnere.co/p/EXEMPLE123/',
       'https://www.instagram.com/unebonnere.co/p/EXEMPLE456/',
       'https://www.threads.com/@unebonnere.co/post/EXEMPLE456',
+      ...LIENS_TEMOIN,
     ]);
+  });
+});
+
+const LIENS_TEMOIN = [
+  'https://open.spotify.com/playlist/EXEMPLEspotify123',
+  'https://www.deezer.com/playlist/1000000001',
+  'https://www.deezer.com/playlist/1000000002',
+  'https://www.senscritique.com/liste/les_films_exemple/1000001',
+  'https://www.senscritique.com/liste/les_series_exemple/1000002',
+  'https://www.senscritique.com/liste/les_livres_exemple/1000003',
+];
+
+describe('Épisode : les liens des playlists et des listes (décision du 2026-12-02)', () => {
+  it('Spotify et Deezer vers la playlist de la saison, Deezer « toutes les recos », SensCritique une liste par type', async () => {
+    const html = await episode(temoin());
+    expect(hrefs(html).filter((h) => LIENS_TEMOIN.includes(h))).toEqual(LIENS_TEMOIN);
+    const t = texte(html);
+    expect(t).toContain('Spotify Playlist Saison 6 ↗');
+    expect(t).toContain('Deezer Playlist Saison 6 ↗ · Toutes les recos musicales ↗');
+    expect(t).toContain('SensCritique Films ↗ · Séries ↗ · Livres ↗');
+  });
+
+  it('un type sans liste (null) n’a pas de lien, et ne s’écrit pas', async () => {
+    expect(texte(await episode(temoin()))).not.toContain('BD ↗');
+  });
+
+  it('sans saison, la playlist se dit « de la saison »', async () => {
+    const r = temoin();
+    r.reseaux.playlists.saison = null;
+    expect(texte(await episode(r))).toContain('Playlist de la saison ↗');
+  });
+
+  it('un résumé sans `playlists` n’affiche aucun lien de liste, ni ne casse la page', async () => {
+    const r = temoin();
+    delete r.reseaux.playlists;
+    const html = await episode(r);
+    expect(hrefs(html).filter((h) => LIENS_TEMOIN.includes(h))).toEqual([]);
+    expect(texte(html)).not.toContain('Spotify');
+    expect(texte(html)).toContain('Instagram');
+    expect(texte(html)).not.toContain('inconnu : la chaîne n’a pas pu lire les liens des playlists'); // absent n'est pas illisible
+  });
+
+  it('`playlists: null` (tables illisibles côté chaîne) se dit « inconnu », sans lien ni « aucune playlist » (F22)', async () => {
+    const r = temoin();
+    r.reseaux.playlists = null;
+    const html = await episode(r);
+    expect(texte(html)).toContain('inconnu : la chaîne n’a pas pu lire les liens des playlists et des listes SensCritique');
+    expect(hrefs(html).filter((h) => LIENS_TEMOIN.includes(h))).toEqual([]);
+    expect(texte(html)).toContain('Instagram'); // les épisodes restent
+  });
+
+  it('une adresse hors de sa plateforme (garde : acceptée) n’est pas affichée', async () => {
+    const r = temoin();
+    r.reseaux.playlists.spotify = 'https://www.deezer.com/playlist/1'; // une adresse Deezer sous Spotify
+    r.reseaux.playlists.deezer = 'https://open.spotify.com/playlist/x'; // et l'inverse
+    r.reseaux.playlists.deezerTout = 'https://exemple.invalid/';
+    r.reseaux.playlists.senscritique.film = 'https://www.senscritique.com/film/x'; // pas une liste
+    r.reseaux.playlists.senscritique.serie = 'https://www.senscritique.com.autre.example/liste/x';
+    const html = await episode(r);
+    const lus = hrefs(html);
+    expect(lus.some((h) => h.includes('exemple.invalid') || h.includes('autre.example') || h.endsWith('/film/x'))).toBe(false);
+    expect(lus).not.toContain('https://www.deezer.com/playlist/1');
+    expect(lus).not.toContain('https://open.spotify.com/playlist/x');
+    expect(texte(html)).not.toContain('Spotify Playlist');
+    expect(lus).toContain('https://www.senscritique.com/liste/les_livres_exemple/1000003');
+  });
+
+  it('un lien de liste ne sort jamais en texte brut ni dans un attribut piégé', async () => {
+    const r = temoin();
+    r.reseaux.playlists.senscritique.bd = 'https://www.senscritique.com/liste/x/" onclick="alert(1)';
+    const html = await episode(r);
+    expect(html).not.toContain('" onclick="');
   });
 });

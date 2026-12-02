@@ -26,6 +26,16 @@
  * chaîne en rend compte dans le champ `actions` de son résumé suivant :
  * `faite` (appliquée, ou PR ouverte) ou `echouee` (refusée, avec sa raison).
  *
+ * `remise` ET ANNULER (décision du 2026-12-02 : « la ligne disparaît tout de
+ * suite », avec « Annuler » tant que la chaîne ne l'a pas prise)
+ * ---------------------------------------------------------------------------
+ * Quand le site rend un clic à la chaîne (`remettre`), il y pose l'heure dans
+ * `remise`. La chaîne applique ses clics dans le MÊME passage que l'envoi du
+ * résumé, mais le site ne passe l'action à `faite` qu'au résumé suivant : sans
+ * ce champ, « Annuler » pendant ce temps effacerait un clic déjà appliqué.
+ * `annuler` ne retire donc qu'une action `demandee` SANS `remise`. Un fichier
+ * écrit avant ce champ reste valide : l'absence vaut « pas remise ».
+ *
  * F22 : UN FICHIER ILLISIBLE N'EST JAMAIS RÉÉCRIT
  * -----------------------------------------------
  * Un fichier absent est une liste vide. Un fichier qui ne se lit pas, ou dont
@@ -85,7 +95,8 @@ const actionValide = (a) =>
   && instantValide(a.heure)
   && ETATS.includes(a.etat)
   && (a.raison === null || (typeof a.raison === 'string' && a.raison.length <= 120))
-  && (a.acquittee === null || instantValide(a.acquittee));
+  && (a.acquittee === null || instantValide(a.acquittee))
+  && (a.remise === undefined || a.remise === null || instantValide(a.remise));
 
 /**
  * Lit le magasin. `{ etat: 'ok', actions }` (liste vide si le fichier est absent)
@@ -106,8 +117,8 @@ export function lire(racine) {
   return bonneForme
     ? {
       etat: 'ok',
-      actions: brut.actions.map(({ id, type, cible, heure, etat, raison, acquittee }) => ({
-        id, type, cible, heure, etat, raison, acquittee,
+      actions: brut.actions.map(({ id, type, cible, heure, etat, raison, acquittee, remise = null }) => ({
+        id, type, cible, heure, etat, raison, acquittee, remise,
       })),
     }
     : { etat: 'inconnu' };
@@ -142,7 +153,7 @@ export function ajouter(racine, demande, maintenant = new Date()) {
   // Seule une action encore `demandee` est un doublon (un double clic).
   if (lu.actions.some((a) => a.cible === cible && a.etat === 'demandee')) return { ok: false, raison: 'deja-demandee' };
 
-  const action = { id, type, cible, heure: maintenant.toISOString(), etat: 'demandee', raison: null, acquittee: null };
+  const action = { id, type, cible, heure: maintenant.toISOString(), etat: 'demandee', raison: null, acquittee: null, remise: null };
   const place = lu.actions.findIndex((a) => a.id === id); // forcément faite ou échouée ici
   if (place >= 0) {
     lu.actions[place] = action;
@@ -153,6 +164,38 @@ export function ajouter(racine, demande, maintenant = new Date()) {
   }
   ecrire(racine, lu.actions);
   return { ok: true, action };
+}
+
+/**
+ * Note l'heure à laquelle ces actions ont été rendues à la chaîne : dès lors, `annuler` les refuse.
+ * La première remise est gardée (un renvoi ne la repousse pas). Rien n'est écrit s'il n'y a rien à noter.
+ * `{ ok: true }` ou `{ ok: false, raison: 'inconnu' }` (fichier illisible, rien écrit).
+ */
+export function remettre(racine, ids, maintenant = new Date()) {
+  const lu = lire(racine);
+  if (lu.etat !== 'ok') return { ok: false, raison: 'inconnu' };
+  const aNoter = lu.actions.filter((a) => a.etat === 'demandee' && a.remise === null && ids.includes(a.id));
+  for (const a of aNoter) a.remise = maintenant.toISOString();
+  if (aNoter.length > 0) ecrire(racine, lu.actions);
+  return { ok: true };
+}
+
+/**
+ * Retire une action demandée que la chaîne n'a pas encore prise : la ligne revient dans la liste.
+ * `{ ok: true }` ou `{ ok: false, raison }` : `introuvable` (aucune action de cet id), `prise` (demandée, déjà rendue
+ * à la chaîne : elle s'appliquera), `traitee` (la chaîne l'a déjà traitée : `faite` ou `echouee`), `inconnu`
+ * (fichier illisible, rien écrit).
+ * Lecture et écriture se suivent sans attente : aucun envoi du résumé ne s'intercale.
+ */
+export function annuler(racine, id) {
+  const lu = lire(racine);
+  if (lu.etat !== 'ok') return { ok: false, raison: 'inconnu' };
+  const action = lu.actions.find((a) => a.id === id);
+  if (!action) return { ok: false, raison: 'introuvable' };
+  if (action.etat !== 'demandee') return { ok: false, raison: 'traitee' };
+  if (action.remise !== null) return { ok: false, raison: 'prise' };
+  ecrire(racine, lu.actions.filter((a) => a !== action));
+  return { ok: true };
 }
 
 /**

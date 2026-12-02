@@ -108,7 +108,23 @@ describe('ce qui compte comme une visite', () => {
     const a = agreger({
       racine, sourceId: SOURCE, aujourdhui: AUJOURDHUI, hoteDuSite: 'unebonnere.co',
     });
-    expect(a.provenances).toEqual([{ cle: 'unebonnereco.fr', n: 1 }]);
+    expect(a.provenances).toEqual([]);
+  });
+
+  it('range nos deux domaines parmi les visites internes, même sans hôte passé', () => {
+    // `unebonnereco.fr` redirige vers `unebonnere.co` : il arrivait en tête des provenances extérieures.
+    ecrire('audience', '2026-08-25', [
+      visite({ provenance: 'unebonnere.co' }),
+      visite({ provenance: 'www.unebonnere.co' }),
+      visite({ provenance: 'unebonnereco.fr' }),
+      visite({ provenance: 'www.unebonnereco.fr' }),
+      visite({ provenance: 'google.com' }),
+      visite({ provenance: 'exemple-unebonnere.co' }),
+    ]);
+    expect(lire().provenances).toEqual([
+      { cle: 'exemple-unebonnere.co', n: 1 },
+      { cle: 'google.com', n: 1 },
+    ]);
   });
 
   it('garde 12 pages et 12 provenances, mais dit combien il y en avait avant la coupe (tableau de bord)', () => {

@@ -18,7 +18,7 @@ import { creerEnvoi } from '../../src/server/bord-envoi.mjs';
 // @ts-expect-error — module `.mjs` sans déclaration de types
 import { acquitter, ajouter, cheminActions } from '../../src/lib/bord/actions.mjs';
 // @ts-expect-error — module `.mjs` sans déclaration de types
-import { cheminResume } from '../../src/lib/bord/resume-garde.mjs';
+import { cheminResume, lireResumeGarde } from '../../src/lib/bord/resume-garde.mjs';
 import {
   CLE, ENV, appeler, journalMuet, racineTemporaire, resumeTemoin,
 } from './_bord_aide';
@@ -289,6 +289,39 @@ describe('5. le rejeu : un résumé pas plus récent que le gardé est refusé',
   });
 });
 
+describe('les playlists, brique facultative (décision du 2026-12-02)', () => {
+  const sansPlaylists = () => {
+    const r = resumeTemoin();
+    delete r.reseaux.playlists;
+    return r;
+  };
+
+  it('un résumé reçu sans `playlists` (chaîne plus ancienne) est accepté et gardé tel quel', async () => {
+    const { envoyer } = monter();
+    const r = await appeler(envoyer, { entetes: AVEC_CLE, corps: JSON.stringify(sansPlaylists()) });
+    expect(r.statut).toBe(200);
+    expect(Object.hasOwn(gardeSurDisque().reseaux, 'playlists')).toBe(false);
+  });
+
+  it('un résumé reçu avec `playlists` mal formé : 400, rien d’écrit', async () => {
+    const { envoyer } = monter();
+    const mauvais = resumeTemoin();
+    mauvais.reseaux.playlists.spotify = 12;
+    const r = await appeler(envoyer, { entetes: AVEC_CLE, corps: JSON.stringify(mauvais) });
+    expect(r.statut).toBe(400);
+    expect(r.json.erreur).toContain('playlists.spotify');
+    expect(existsSync(cheminResume(racine))).toBe(false);
+  });
+
+  it('un résumé déjà gardé sans `playlists` est relu valide, jamais « inconnu »', () => {
+    mkdirSync(path.dirname(cheminResume(racine)), { recursive: true });
+    writeFileSync(cheminResume(racine), JSON.stringify(sansPlaylists()));
+    const lu = lireResumeGarde(racine);
+    expect(lu.etat).toBe('ok');
+    expect(Object.hasOwn(lu.resume.reseaux, 'playlists')).toBe(false);
+  });
+});
+
 describe('l’écriture', () => {
   it('écrit le résumé validé, de façon atomique, sous la racine donnée seulement', async () => {
     const { envoyer } = monter();
@@ -329,6 +362,17 @@ describe('les clics : acquittement puis réponse', () => {
     expect(r.json.total).toBe(1);
     const stock = JSON.parse(readFileSync(cheminActions(racine), 'utf8')).actions;
     expect(stock.find((a: any) => a.id === faite.id)).toMatchObject({ etat: 'faite' });
+  });
+
+  it('pose `remise` sur chaque action rendue à la chaîne, et garde la première heure au renvoi (l’annulation s’arrête là)', async () => {
+    const a = clic('guid-rendu');
+    const { envoyer } = monter();
+    expect((await poster(envoyer)).json.actions).toHaveLength(1);
+    const stock = () => JSON.parse(readFileSync(cheminActions(racine), 'utf8')).actions.find((x: any) => x.id === a.id);
+    expect(stock().remise).toBe(new Date(T0).toISOString());
+    maintenant = T0 + 120_000;
+    await poster(envoyer); // même résumé : un renvoi
+    expect(stock().remise).toBe(new Date(T0).toISOString());
   });
 
   it('une action refusée par la chaîne devient « echouee », avec sa raison', async () => {

@@ -205,11 +205,18 @@ export function estSonde(chemin: string): boolean {
  * `SITE_URL` — absente de la commande de démarrage chez Infomaniak, si bien
  * que `unebonnere.co` arrivait en tête des provenances. La page passe donc
  * aussi l'hôte sous lequel on la consulte, pour nettoyer l'historique.
+ *
+ * Décision du 2026-12-02 : `unebonnereco.fr`, notre second domaine, redirige
+ * vers `unebonnere.co` et arrivait en tête des provenances extérieures. Les deux
+ * domaines (avec ou sans `www.`, sous-domaines compris) sont internes, quel que
+ * soit l'hôte passé. Liste en dur : à compléter si le site prend un autre nom.
  */
+const NOS_DOMAINES = ['unebonnere.co', 'unebonnereco.fr'];
+
 export function estInterne(provenance: string | null, hote: string | null): boolean {
-  if (!provenance || !hote) return false;
-  const racine = hote.replace(/^www\./, '');
-  return provenance === racine || provenance.endsWith(`.${racine}`);
+  if (!provenance) return false;
+  const racines = hote ? [...NOS_DOMAINES, hote.replace(/^www\./, '')] : NOS_DOMAINES;
+  return racines.some((racine) => provenance === racine || provenance.endsWith(`.${racine}`));
 }
 
 /**
