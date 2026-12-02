@@ -314,11 +314,11 @@ describe('remise et annuler (la ligne disparaît tout de suite, l’annulation s
     expect(brut()).toBe(avant);
   });
 
-  it('annuler refuse une action déjà acquittée, un identifiant inconnu et un fichier illisible', () => {
+  it('annuler refuse une action déjà acquittée (traitée, pas « prise »), un identifiant inconnu et un fichier illisible', () => {
     const a = ajouter(racine, { type: 'youtube-fait', cible: 'g1' }, T0).action;
     acquitter(racine, [{ id: a.id, etat: 'appliquee', raison: null }], T1);
 
-    expect(annuler(racine, a.id)).toEqual({ ok: false, raison: 'prise' });
+    expect(annuler(racine, a.id)).toEqual({ ok: false, raison: 'traitee' });
     expect(annuler(racine, '0123456789abcdef')).toEqual({ ok: false, raison: 'introuvable' });
     ecrire('{ tronqué');
     expect(annuler(racine, a.id)).toEqual({ ok: false, raison: 'inconnu' });

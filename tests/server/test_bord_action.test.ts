@@ -319,13 +319,28 @@ describe('« Annuler » : une demande que la chaîne n’a pas encore prise (dé
     expect(readFileSync(cheminActions(racine), 'utf8')).toBe(avant);
   });
 
-  it('refuse une action déjà appliquée et un identifiant qui n’existe pas : 409, rien d’écrit', async () => {
+  it.each([
+    ['appliquee', 'Déjà traité par la chaîne'],
+    ['refusee', 'Déjà traité par la chaîne'],
+  ])('refuse une action que la chaîne a rendue « %s » : 409, « %s » (et non « il s’appliquera »), rien d’écrit', async (etat, message) => {
     const a = demander();
-    acquitter(racine, [{ id: a.id, etat: 'appliquee', raison: null }], new Date());
+    acquitter(racine, [{ id: a.id, etat, raison: etat === 'refusee' ? 'introuvable' : null }], new Date());
     const avant = readFileSync(cheminActions(racine), 'utf8');
     const { agir } = monter();
-    expect((await annulerClic(agir, { id: a.id })).statut).toBe(409);
-    expect((await annulerClic(agir, { id: '0123456789abcdef' })).statut).toBe(409);
+    const r = await annulerClic(agir, { id: a.id });
+    expect(r.statut).toBe(409);
+    expect(r.texte).toContain(message);
+    expect(r.texte).not.toContain('il s’appliquera');
+    expect(readFileSync(cheminActions(racine), 'utf8')).toBe(avant);
+  });
+
+  it('refuse un identifiant qui n’existe pas : 409, rien d’écrit', async () => {
+    demander();
+    const avant = readFileSync(cheminActions(racine), 'utf8');
+    const { agir } = monter();
+    const r = await annulerClic(agir, { id: '0123456789abcdef' });
+    expect(r.statut).toBe(409);
+    expect(r.texte).toContain('n’existe plus');
     expect(readFileSync(cheminActions(racine), 'utf8')).toBe(avant);
   });
 

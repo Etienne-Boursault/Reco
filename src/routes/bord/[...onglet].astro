@@ -52,7 +52,11 @@ if (ouvert && Astro.params.onglet === 'marche') {
   const suite = new URLSearchParams({ cle: cle ?? '' });
   const qui = Astro.url.searchParams.get('qui');
   if (qui !== null) suite.set('qui', qui);
-  return Astro.redirect(`/bord/coulisses?${suite}`, 302);
+  // La redirection porte la clé dans son adresse : mêmes en-têtes que la page (rien en cache, pas d'indexation).
+  const renvoi = Astro.redirect(`/bord/coulisses?${suite}`, 302);
+  for (const [nom, valeur] of Object.entries(ENTETES_PRIVES)) renvoi.headers.set(nom, valeur);
+  renvoi.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  return renvoi;
 }
 
 const onglet = ouvert ? ongletDe(Astro.params.onglet) : null;

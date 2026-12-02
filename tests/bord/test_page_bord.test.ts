@@ -139,6 +139,14 @@ describe('Coulisses (ancien onglet Marche)', () => {
     expect(avecQui.headers.get('location')).toBe(`/bord/coulisses?cle=${CLE}&qui=tout`);
   });
 
+  it('la redirection de /bord/marche porte les en-têtes privés : l’adresse a la clé, rien en cache ni dans les moteurs', async () => {
+    const reponse = await rendre('marche');
+    expect(reponse.status).toBe(302);
+    expect(reponse.headers.get('cache-control')).toBe('no-store');
+    expect(reponse.headers.get('x-robots-tag')).toBe('noindex, nofollow');
+    expect(reponse.headers.get('referrer-policy')).toBe('same-origin');
+  });
+
   it('/bord/marche répond la même 404 sans clé ou avec une fausse clé : l’ancienne adresse n’apprend rien', async () => {
     for (const query of ['', '?cle=fausse-cle-de-la-bonne-taille-ici&qui=tout']) {
       const reponse = await rendre('marche', query);

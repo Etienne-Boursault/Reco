@@ -116,6 +116,7 @@ const REFUS_SIGNALEMENT = {
 const REFUS_ANNULER = {
   introuvable: [409, 'Cette demande n’existe plus : rien n’a été annulé.'],
   prise: [409, 'Déjà pris par la chaîne : il s’appliquera.'],
+  traitee: [409, 'Déjà traité par la chaîne : rien n’a été annulé.'],
   inconnu: REFUS.inconnu,
 };
 

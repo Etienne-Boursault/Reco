@@ -182,8 +182,9 @@ export function remettre(racine, ids, maintenant = new Date()) {
 
 /**
  * Retire une action demandée que la chaîne n'a pas encore prise : la ligne revient dans la liste.
- * `{ ok: true }` ou `{ ok: false, raison }` : `introuvable` (aucune action de cet id), `prise` (déjà rendue à la
- * chaîne, ou déjà appliquée : elle s'appliquera), `inconnu` (fichier illisible, rien écrit).
+ * `{ ok: true }` ou `{ ok: false, raison }` : `introuvable` (aucune action de cet id), `prise` (demandée, déjà rendue
+ * à la chaîne : elle s'appliquera), `traitee` (la chaîne l'a déjà traitée : `faite` ou `echouee`), `inconnu`
+ * (fichier illisible, rien écrit).
  * Lecture et écriture se suivent sans attente : aucun envoi du résumé ne s'intercale.
  */
 export function annuler(racine, id) {
@@ -191,7 +192,8 @@ export function annuler(racine, id) {
   if (lu.etat !== 'ok') return { ok: false, raison: 'inconnu' };
   const action = lu.actions.find((a) => a.id === id);
   if (!action) return { ok: false, raison: 'introuvable' };
-  if (action.etat !== 'demandee' || action.remise !== null) return { ok: false, raison: 'prise' };
+  if (action.etat !== 'demandee') return { ok: false, raison: 'traitee' };
+  if (action.remise !== null) return { ok: false, raison: 'prise' };
   ecrire(racine, lu.actions.filter((a) => a !== action));
   return { ok: true };
 }
