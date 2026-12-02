@@ -9,11 +9,12 @@ Quatre appels à l'API publique de GitHub, du dépôt d'origine du clone (`git r
 CE QUI VIENT DE `bord_distant`
 ------------------------------
 Rien n'est recopié : le cache `distant.json` (clé `github`, à côté de `audience`), le
-verrou `distant.lock`, la fraîcheur de 10 min (succès comme échec, F6), le processus
-détaché et son `distant.log` (F24), la lecture bornée en taille et en durée, et l'ouvreur
-qui refuse toute redirection. Un 3xx compte donc comme une panne, et la réponse doit venir
-exactement de `api.github.com`. Ce module n'ajoute que les appels et leur lecture.
-La page ne lit que le cache : `lire()` ne touche ni le réseau ni git.
+verrou `distant.lock`, la fraîcheur de 10 min (succès comme échec, F6), la lecture bornée en
+taille et en durée, et l'ouvreur qui refuse toute redirection. Un 3xx compte donc comme une
+panne, et la réponse doit venir exactement de `api.github.com`. Ce module n'ajoute que les
+appels et leur lecture. `lire()` ne lit que le cache : ni réseau ni git. Le cache est
+rafraîchi par chaque envoi du résumé au site (`bord_envoi`) et par le message du dimanche
+(`rappel_dimanche`), plus par aucun affichage.
 
 LES PR : SEULES CELLES DU DÉPÔT
 -------------------------------
@@ -61,7 +62,6 @@ import os
 import urllib.error
 import urllib.request
 from datetime import UTC, datetime
-from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -271,10 +271,10 @@ def rafraichir(*, maintenant: datetime | None = None) -> str:
     return bd.rafraichir_source(SOURCE, _appeler, maintenant=maintenant, cumuler=_cumuler)
 
 
-def lire(*, maintenant: datetime | None = None, relancer: bool = True) -> dict[str, Any]:
-    """L'état de GitHub pour la page, sans jamais toucher le réseau ni git.
+def lire(*, maintenant: datetime | None = None) -> dict[str, Any]:
+    """L'état de GitHub lu dans le cache, sans jamais toucher le réseau ni git.
 
-    `{"source", "etat", "libelle", "detail", "donnees", "lu", "essai", "age", "relance"}`, comme
+    `{"source", "etat", "libelle", "detail", "donnees", "lu", "essai", "age"}`, comme
     `bord_distant.lire`. `etat` : `ok`, `inconnu` (aucun cache, ou un état que l'on ne connaît
     pas), `panne`, `limite`, `reponse-illisible` ou `cache-illisible` ; il dit le dernier essai, et
     `donnees` reste celles d'avant une panne (`lu`, `age`). `donnees` :
@@ -295,14 +295,11 @@ def lire(*, maintenant: datetime | None = None, relancer: bool = True) -> dict[s
         if etat not in LIBELLES:
             etat = "inconnu"
     entree = entree or {}
-    relance = (relancer and etat != "cache-illisible" and bd._perime(entree or None, maintenant)
-               and bd._lancer(Path(__file__).resolve(), SOURCE, maintenant))
     lu = entree.get("lu")
     return {"source": SOURCE, "etat": etat, "libelle": LIBELLES[etat],
             "detail": entree.get("detail"), "donnees": entree.get("donnees"), "lu": lu,
             "essai": entree.get("essai"),
-            "age": int((maintenant - bd._date(lu)).total_seconds()) if lu else None,
-            "relance": relance}
+            "age": int((maintenant - bd._date(lu)).total_seconds()) if lu else None}
 
 
 def main(argv: list[str] | None = None) -> int:

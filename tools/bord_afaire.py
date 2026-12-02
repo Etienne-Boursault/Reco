@@ -2,8 +2,9 @@
 
 Décision : tableau de bord, R2 B du 27/11/2026 et TB-1 C du 28/11/2026.
 
-La même liste fait la colonne « À faire d'abord » de `/bord` et le message du
-dimanche soir : les deux disent donc toujours la même chose.
+La même liste sert le résumé envoyé au site (`bord_resume`, qui en retire la ligne des
+signalements : le site lit les siens) et le message du dimanche soir (`rappel_dimanche`, qui la garde) :
+hors cette ligne, les deux disent donc toujours la même chose.
 
 L'ordre est fixe : relecture, publication, réseaux, signalements, liens morts,
 sorties. Une source qu'on n'a pas pu lire (None) donne une ligne « inconnu »,
@@ -54,8 +55,9 @@ COMPLÉMENTS DU 28/11/2026
 from __future__ import annotations
 
 import re
-from datetime import date
+from datetime import UTC, date
 from typing import Any
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import bord_distant
 from bord_reseaux import LIBELLES, N_PUBLICATION, RESEAUX, branche_de
@@ -65,8 +67,16 @@ from review_render_focus import _ep_label, entry_state, short_title
 
 #: `propriétaire/nom` en caractères sûrs : seul un dépôt de cette forme entre dans un lien.
 _DEPOT = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
-#: Début de la ligne d'un épisode poussé sans PR : `bord_rendu_blocs` y règle son bouton « Créer la PR ».
+#: Début de la ligne d'un épisode poussé sans PR.
 A_CREER = "ouvrir puis fusionner"
+
+
+def _fuseau():
+    """L'heure de Paris ; repli sur UTC sans `tzdata` (même choix que `date_sortie`)."""
+    try:
+        return ZoneInfo("Europe/Paris")
+    except ZoneInfoNotFoundError:
+        return UTC
 
 
 class Note(str):
@@ -149,7 +159,7 @@ def _textes(bloc: str, nom: str, textes: list | None) -> list[dict]:
 
 def signalements_en_attente(audience: dict | None) -> list[dict] | None:
     """La liste lue par le site, ou None (inconnu) : pas de données, signalements non lus, ou
-    forme inattendue (un site qui répond de travers ne fait pas tomber `/bord`).
+    forme inattendue (un site qui répond de travers ne fait pas tomber le message du dimanche).
     """
     signalements = ((audience or {}).get("donnees") or {}).get("signalements")
     if not isinstance(signalements, dict) or signalements.get("etat") != "lu":
@@ -383,8 +393,8 @@ def a_faire_depuis(*, episodes: dict[str, dict], groups: dict[str, list[dict]],
                    audience: dict | None, github: dict | None,
                    contenu: dict | None, publies: list[dict] | None = None,
                    non_verifies: int = 0) -> list[dict[str, Any]]:
-    """La liste « À faire d'abord » depuis les sources lues (`/bord` et le rappel du
-    dimanche l'appellent toutes deux, donc ne divergent jamais).
+    """La liste « À faire d'abord » depuis les sources lues (le résumé envoyé au site et le message
+    du dimanche l'appellent tous deux, donc ne divergent jamais, sauf la ligne des signalements).
 
     `recents` : les 3 derniers publiés, pour les cases des réseaux ; `publies` : la fenêtre de
     publication, `recents` à défaut ; `non_verifies` : les plus anciens.

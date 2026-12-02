@@ -3,8 +3,8 @@
 Décision du 2026-12-01 (tableau de bord sur le site) : le site ne peut pas joindre la machine de la chaîne,
 c'est donc elle qui lui envoie, à la fin de chaque passage, ce qu'elle seule connaît. Ce module ASSEMBLE ce
 résumé et ne fait rien d'autre : aucun appel réseau, aucune écriture. `construire` lit des fichiers d'état
-et des caches locaux, avec les lectures de l'ancien `/bord` (`bord_chaine`, `bord_contenu`, `bord_systeme`,
-`bord_github.lire`, `bord_reseaux`, `bord_afaire`) ; l'envoi et le rafraîchissement de GitHub sont ailleurs.
+et des caches locaux, avec les lectures de `bord_chaine`, `bord_contenu`, `bord_systeme`,
+`bord_github.lire`, `bord_reseaux` et `bord_afaire` ; l'envoi et le rafraîchissement de GitHub sont ailleurs.
 
 LE CONTRAT
 ----------
@@ -415,10 +415,10 @@ def construire(source_id: str = "un-bon-moment", *, maintenant: datetime | None 
     """Le résumé complet, prêt à être envoyé (JSON). Ne lève pas : un bloc illisible vaut `None`.
 
     `envoi` et `actions` sont ceux de l'envoi (voir « Ce qui reste à d'autres »). GitHub se lit dans son
-    cache (`relancer=False`) : le rafraîchir, avec son heure de lecture, est le travail de l'envoi.
+    cache, sans rien lancer : le rafraîchir, avec son heure de lecture, est le travail de l'envoi.
     """
     maintenant = maintenant or datetime.now(UTC)
-    github = bord_github.lire(maintenant=maintenant, relancer=False)
+    github = bord_github.lire(maintenant=maintenant)
     contenu = bord_contenu.lire(source_id, maintenant=maintenant)
     coches, posts = bord_reseaux.charger()
     chaine = _bloc("chaîne", lambda: bord_chaine.etat_chaine(
@@ -449,7 +449,7 @@ def construire(source_id: str = "un-bon-moment", *, maintenant: datetime | None 
 
 
 def _monde(source_id: str) -> dict[str, Any]:
-    """Les épisodes, les recos par épisode et les publiés : ce que la page « À faire » et les réseaux lisent."""
+    """Les épisodes, les recos par épisode et les publiés : ce que « À faire » et les réseaux lisent."""
     _, episodes, groups = review_render._load_groups(source_id)
     etat = review_render_page._pipeline_state(source_id)
     # La publication regarde 10 épisodes, les cases les 3 derniers.

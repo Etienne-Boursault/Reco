@@ -44,7 +44,7 @@ x-atelier: &atelier
     - /home/etienne/.ssh/reco_deploy:/home/etienne/.ssh/reco_deploy:ro
 
 services:
-  # Page de validation, et son tableau de bord `/bord`. Elle n'a AUCUNE
+  # Page de validation. Elle n'a AUCUNE
   # authentification : ce qui la protège est le pare-feu. La garde des hôtes
   # (28/11/2026, README.md) refuse en plus tout nom de domaine étranger, contre
   # le « DNS rebinding » ; un autre nom se déclare dans RECO_REVIEW_HOTES.

@@ -28,6 +28,11 @@ def _textes(items):
     return [i["texte"] for i in items]
 
 
+def _taches(items):
+    """Ce que le site et le message du dimanche comptent : les lignes qui ne sont pas « inconnu »."""
+    return sum(not i["inconnu"] for i in items)
+
+
 def test_la_liste_vide_quand_tout_est_connu_et_fait():
     assert _appel() == []
     recent = {"guid": "yt-11", "fusionne": True, "episode": EP11}
@@ -233,7 +238,6 @@ def test_un_episode_dont_la_pr_est_fusionnee_ne_donne_aucune_ligne_meme_si_le_cl
 
 def test_une_pr_de_contenu_faite_a_la_main_est_une_vraie_tache():
     """Une PR ouverte reste à fusionner ou à fermer ; elle compte, avec son lien."""
-    import bord_rendu_blocs as bb
     github = _github(episodes=[_pr(41, "contenu/yt-11"),
                                _pr(60, "contenu/liens-rebelle", "Liens de Rebelle"),
                                _pr(61, "contenu/autre", "<b>Autre</b>")])
@@ -241,47 +245,36 @@ def test_une_pr_de_contenu_faite_a_la_main_est_une_vraie_tache():
     assert lignes == [("fusionner la PR de S6·E11 (#41)", f"{PR_URL}41"),
                       ("fusionner la PR #60 : Liens de Rebelle", f"{PR_URL}60"),
                       ("fusionner la PR #61 : <b>Autre</b>", f"{PR_URL}61")]
-    contenu, nb = bb.bloc_afaire(_appel(recents=[_recent("yt-11", EP11)],
-                                        coches={"yt-11": TOUT_COCHE}, publication=lignes))
-    assert nb == 3 and "data-inconnu" not in contenu
-    assert "&lt;b&gt;Autre&lt;/b&gt;" in contenu and "<b>" not in contenu
+    items = _appel(recents=[_recent("yt-11", EP11)], coches={"yt-11": TOUT_COCHE}, publication=lignes)
+    assert _taches(items) == 3 and not any(i["inconnu"] for i in items)
 
 
-def test_le_titre_d_une_pr_a_la_main_est_coupe_a_l_affichage():
-    import bord_rendu_blocs as bb
-    lignes = ba.lignes_publication(_github(episodes=[_pr(60, "contenu/x", "é" * 500)]), [])
-    contenu, _ = bb.bloc_afaire(_appel(publication=lignes))
-    assert "é" * 500 not in contenu and "…" in contenu
-
-
-def test_une_pr_ouverte_n_affiche_jamais_rien_a_faire():
-    import bord_rendu_blocs as bb
+def test_une_pr_ouverte_est_toujours_une_tache():
     lignes = ba.lignes_publication(_github(episodes=[_pr(60, "contenu/x")]), [])
-    assert "Rien à faire" not in bb.bloc_afaire(_appel(publication=lignes))[0]
+    assert _taches(_appel(publication=lignes)) == 1
 
 
 def test_sans_etat_de_la_chaine_les_pr_ouvertes_se_listent_et_la_publication_est_inconnue():
     """`recents` illisible. Aucun « ouvrir puis fusionner », une note grisée qui ne compte pas."""
-    import bord_rendu_blocs as bb
     lignes = ba.lignes_publication(_github(episodes=[_pr(41, "contenu/yt-11")]), None)
     assert lignes == [ba.Note("publication des épisodes : inconnu"),
                       ("fusionner la PR #41 : Un titre", f"{PR_URL}41")]
-    contenu, nb = bb.bloc_afaire(_appel(recents=None, coches=None, publication=lignes))
-    assert nb == 1 and contenu.count("data-inconnu") == 2     # la note et « réseaux : inconnu »
+    items = _appel(recents=None, coches=None, publication=lignes)
+    assert _taches(items) == 1 and sum(i["inconnu"] for i in items) == 2  # la note et « réseaux : inconnu »
     seul = ba.lignes_publication(_github(), None)
     assert seul == [ba.Note("publication des épisodes : inconnu")]
-    assert "Rien à faire" not in bb.bloc_afaire(_appel(publication=seul))[0]
+    items = _appel(publication=seul)
+    assert items and _taches(items) == 0  # une note seule ne fait jamais dire « rien à faire »
 
 
 def test_les_pr_fusionnees_non_lues_ne_font_jamais_dire_d_ouvrir_la_pr():
     """« inconnu » n'est pas « aucune » ; une PR peut déjà être fusionnée."""
-    import bord_rendu_blocs as bb
     recents = [_recent("yt-11", EP11), _recent("yt-12", EP12, fusionne=True)]
     lignes = ba.lignes_publication(_github(fusionnees=None), recents)
     assert lignes == [ba.Note("publication de S6·E11 : inconnu (PR fusionnées non lues)")]
-    contenu, nb = bb.bloc_afaire(_appel(recents=recents, publication=lignes,
-                                        coches={"yt-11": TOUT_COCHE, "yt-12": TOUT_COCHE}))
-    assert nb == 0 and "data-inconnu" in contenu and "Rien à faire" not in contenu
+    items = _appel(recents=recents, publication=lignes,
+                   coches={"yt-11": TOUT_COCHE, "yt-12": TOUT_COCHE})
+    assert items and _taches(items) == 0 and all(i["inconnu"] for i in items)
     # Une PR ouverte reste une preuve : « fusionner la PR », même sans la liste des fusionnées.
     ouverte = _github(fusionnees=None, episodes=[_pr(41, "contenu/yt-11")])
     assert ba.lignes_publication(ouverte, recents) == [
@@ -310,13 +303,12 @@ def test_sans_github_lisible_la_publication_retombe_sur_l_etat_de_la_chaine():
 
 def test_une_liste_de_pr_coupee_le_dit():
     """Le nombre manquant est inconnu ; la ligne est grisée et ne compte pas."""
-    import bord_rendu_blocs as bb
     lignes = ba.lignes_publication(_github(coupee=True), [_recent("yt-11", EP11)])
     assert lignes[-1] == "d'autres PR ouvertes ne sont pas listées"
     items = _appel(recents=[_recent("yt-11", EP11)], coches={"yt-11": TOUT_COCHE},
                    publication=lignes)
-    assert bb.bloc_afaire(items)[1] == 1  # la ligne « ouvrir… » compte, pas la note
-    assert bb.bloc_afaire(_appel(publication=[lignes[-1]]))[1] == 0
+    assert _taches(items) == 1  # la ligne « ouvrir… » compte, pas la note
+    assert _taches(_appel(publication=[lignes[-1]])) == 0
 
 
 def test_une_pr_sans_branche_n_est_rapprochee_d_aucun_episode():
@@ -340,13 +332,12 @@ def test_un_episode_publie_sans_pr_au_dela_des_trois_derniers_reste_signale():
 
 def test_au_dela_de_la_fenetre_une_note_grisee_dit_combien_ne_sont_pas_verifies():
     """F23 : la liste coupée le dit ; la note ne compte pas comme tâche."""
-    import bord_rendu_blocs as bb
     lignes = ba.lignes_publication(_github(), [], non_verifies=2)
     assert lignes == [ba.Note("2 épisodes plus anciens non vérifiés (hors des 10 derniers publiés)")]
     assert ba.lignes_publication(_github(), [], non_verifies=1) == [
         ba.Note("1 épisode plus ancien non vérifié (hors des 10 derniers publiés)")]
     assert ba.lignes_publication(_github(), [], non_verifies=0) == []
-    assert bb.bloc_afaire(_appel(publication=lignes))[1] == 0
+    assert _taches(_appel(publication=lignes)) == 0
 
 
 def test_a_faire_depuis_regarde_la_fenetre_pour_la_publication_et_trois_pour_les_reseaux():
@@ -418,14 +409,13 @@ def test_la_ligne_des_liens_morts_passe_d_inconnu_a_un_nombre():
 
 def test_des_liens_morts_d_un_rapport_ancien_le_disent():
     """Une ligne grisée qui ne compte pas, même si le rapport disait 0."""
-    import bord_rendu_blocs as bb
     liens = {"date": "2026-11-10", "age": 19, "ancien": True, "morts": 2, "liste": []}
     assert ba.lignes_liens({"liens": liens}) == ["liens morts : rapport ancien du 10/11"]
     assert ba.lignes_liens({"liens": {**liens, "morts": 0}}) == [
         "liens morts : rapport ancien du 10/11"]
     assert ba.lignes_liens({"liens": {**liens, "date": "?"}}) == ["liens morts : rapport ancien"]
     items = _appel(liens=ba.lignes_liens({"liens": liens}))
-    assert bb.bloc_afaire(items)[1] == 0 and items[0]["inconnu"]
+    assert _taches(items) == 0 and items[0]["inconnu"]
 
 
 @pytest.mark.parametrize("contenu", [{}, {"liens": None}, {"liens": "texte"},
@@ -435,23 +425,9 @@ def test_une_forme_inattendue_des_liens_reste_inconnue(contenu):
 
 
 def test_une_ligne_inconnue_est_grisee_et_ne_compte_pas():
-    import bord_rendu_blocs as bb
     items = _appel(liens=ba.lignes_liens(None), sorties=ba.lignes_sorties(None),
                    signalements=["2 signalements en attente"])
-    contenu, nb = bb.bloc_afaire(items)
-    assert nb == 1 and contenu.count("data-inconnu") == 2
-
-
-def test_le_lien_d_une_pr_ne_vaut_que_pour_github():
-    import bord_rendu_blocs as bb
-    bon = {"bloc": "publication", "texte": "x", "guid": None, "inconnu": False,
-           "href": f"{PR_URL}1"}
-    for mauvais in ("javascript:alert(1)", "http://github.com/a", "https://autre.test/a",
-                    '"><script>', "https://[pas-une-ip", None):
-        contenu, _ = bb.bloc_afaire([{**bon, "href": mauvais}])
-        assert "<a " not in contenu
-    contenu, _ = bb.bloc_afaire([bon])
-    assert f'href="{PR_URL}1"' in contenu and "Ouvrir la PR" in contenu
+    assert _taches(items) == 1 and sum(i["inconnu"] for i in items) == 2
 
 
 # ---- Une source « ok » périmée date ses lignes ----------
@@ -498,3 +474,13 @@ def test_des_sources_fraiches_ne_changent_aucune_ligne():
                               github=github, contenu=None)
     assert "données du" not in " ".join(_textes(items))
     assert ba.lignes_signalements(audience) == ["1 signalement en attente"]
+
+
+def test_le_fuseau_de_paris_sinon_utc(monkeypatch):
+    def absent(nom):
+        raise ba.ZoneInfoNotFoundError(nom)
+
+    monkeypatch.setattr(ba, "ZoneInfo", absent)
+    assert ba._fuseau() is ba.UTC
+    monkeypatch.setattr(ba, "ZoneInfo", lambda nom: f"fuseau {nom}")
+    assert ba._fuseau() == "fuseau Europe/Paris"

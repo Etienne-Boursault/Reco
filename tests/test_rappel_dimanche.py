@@ -182,13 +182,11 @@ def test_rien_a_dire_n_envoie_rien_et_ne_marque_pas_la_semaine(monde):
 
 def test_des_lignes_inconnues_seules_envoient_un_message_qui_ne_dit_pas_rien_a_faire(monde, monkeypatch):
     # Revue, M1 : se taire se lirait « rien à faire » (F22). Le message part, sous une autre forme.
-    monkeypatch.setenv("RECO_REVIEW_URL", "https://relecture.example")
     monde.groups, monde.audience, monde.github, monde.contenu = {}, None, None, None
     assert _lancer() == 0
     corps = _corps(monde)
     assert corps.startswith("🗒️ Rien de sûr cette semaine : ")
     assert "signalements : inconnu" in corps and "Il te reste" not in corps
-    assert corps.endswith("\nhttps://relecture.example/bord")
     assert json.loads(monde.etat.read_text(encoding="utf-8"))["semaine"] == "2026-W48"
 
 
@@ -270,10 +268,11 @@ def test_des_posts_enregistres_illisibles_disent_reseaux_inconnu(monde, monkeypa
     assert "réseaux : inconnu" in _corps(monde)
 
 
-def test_le_lien_de_la_page_vient_de_reco_review_url(monde, monkeypatch):
+def test_le_message_ne_mene_plus_a_l_ancien_bord_de_la_relecture(monde, monkeypatch):
+    # L'ancien /bord de la relecture répond 404 ; celui du site demande une clé qu'un message ne porte pas.
     monkeypatch.setenv("RECO_REVIEW_URL", "https://relecture.example/")
     assert _lancer() == 0
-    assert _corps(monde).endswith("\nhttps://relecture.example/bord")
+    assert "/bord" not in _corps(monde) and "relecture.example" not in _corps(monde)
 
 
 def test_sans_reco_review_url_le_message_n_a_pas_de_lien(monde):
@@ -346,13 +345,12 @@ def test_apercu_ne_rafraichit_rien_et_n_ecrit_aucun_fichier(monde, monkeypatch, 
     dossier = monde.etat.parent
     dossier.mkdir(parents=True)
     (dossier / "distant.json").write_text("{}", encoding="utf-8")
-    avant, relancer = _instantane(dossier), []
+    avant = _instantane(dossier)
     for module, donnees in ((bord_distant, monde.audience), (bord_github, monde.github)):
-        monkeypatch.setattr(module, "lire", lambda d=donnees, **kw: relancer.append(kw.get("relancer")) or d)
+        monkeypatch.setattr(module, "lire", lambda d=donnees: d)
     assert rd.main(["--apercu"], maintenant=DIMANCHE_20H05) == 0
     assert capsys.readouterr().out.startswith("🗒️ Il te reste : ")
     assert monde.rafraichis == []
-    assert relancer == [False, False]
     assert _instantane(dossier) == avant
 
 
