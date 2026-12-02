@@ -428,8 +428,8 @@ Ces étapes n'écrivent que dans ce dossier, jamais dans le corpus, et ne prenne
 ### Le message du dimanche soir : `RECO_RAPPEL_DIMANCHE=1`
 
 Décisions R2 B du 27/11/2026, TB-1 C et TB-2 B du 28/11/2026. Le dimanche soir, un message
-dans le salon Matrix de Reco dit ce qu'il reste à faire, avec le lien de `/bord` (si
-`RECO_REVIEW_URL` est posée ; sans elle, pas de lien). Exemple : « 🗒️ Il te reste : relire
+dans le salon Matrix de Reco dit ce qu'il reste à faire, sans lien depuis le 2/12/2026 : le
+tableau de bord est sur le site et demande sa clé, qu'un message ne porte pas. Exemple : « 🗒️ Il te reste : relire
 S6·E12 (14 recos) · fusionner la PR de S6·E11 · réseaux de S6·E11 : Deezer, SensCritique · 1
 signalement en attente · 3 liens morts ».
 
