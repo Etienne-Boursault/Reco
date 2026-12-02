@@ -331,21 +331,19 @@ les cherche donc après coup, sans que personne y pense.
   elle ne fait pas échouer l'étape. Un message ⚠️ qui n'a pas pu partir sur Matrix est
   renvoyé au passage suivant.
 
-## Le tableau de bord : `/bord`
+## Le tableau de bord : sur le site, à `/bord`
 
-Décision R2 B du 27/11/2026, puis TB-1 C du 28/11/2026. La page `/bord`, liée depuis
-l'accueil de la relecture (« 🧭 Tableau de bord »), dit en un coup d'œil ce qu'il reste à
-faire. `/` reste la relecture. Cinq colonnes sur l'écran de 39 pouces : **À faire
-d'abord**, **Chaîne**, **Audience** au centre, **Réseaux**, **Système**. Sous 2 200 px, le
-menu des sections passe à gauche et la chaîne à droite ; sous 900 px, une colonne avec des
-onglets. Le choix « Vue : auto · 39" · 13" · téléphone » reste gardé dans le navigateur. La
-page se recharge toute seule toutes les 5 minutes.
+Décision R2 B du 27/11/2026, puis TB-1 C du 28/11/2026 ; passé sur le site le 2026-12-01
+(`docs/adr/0056-tableau-de-bord-sur-le-site.md`), et l'ancienne page `/bord` du serveur de relecture
+retirée le 2026-12-02. Le tableau de bord est une page du site, à `/bord`, avec la clé de `/audience` :
+elle dit en un coup d'œil ce qu'il reste à faire. La relecture, elle, répond 404 à `/bord`. Ce que la
+page montre : l'ADR 0056. Ce que la chaîne lit et garde pour elle (et envoie au site, section
+suivante) :
 
 - **À faire d'abord** : les épisodes à relire, les PR de publication à fusionner (lues sur
   GitHub ; sans lecture de GitHub, l'état de la chaîne), les réseaux pas encore faits des 3
   derniers épisodes publiés, le nombre de signalements en attente, le nombre de liens morts
-  du dernier rapport, les PR de liens retirés à fusionner (une ligne par PR), les PR de sorties à fusionner. Une PR porte un bouton « Ouvrir la PR »
-  vers `github.com` seulement.
+  du dernier rapport, les PR de liens retirés à fusionner (une ligne par PR), les PR de sorties à fusionner.
   Les signalements disent « inconnu » tant que l'audience n'est pas « à jour » (une lecture
   ratée garde les anciens chiffres, pas la ligne) ; les sorties disent « inconnu » tant que
   GitHub n'est pas lu, les liens morts tant qu'aucun contrôle du lundi n'a écrit son résumé.
@@ -357,41 +355,29 @@ page se recharge toute seule toutes les 5 minutes.
   transcription n'y sont pas (elles tournent à chaque passage), ni la relance des sorties
   annoncées (`sorties_annoncees.py` n'appelle pas `lance`), donc un passage qui n'a fait
   qu'elles s'affiche « aucune étape suivie » (et non « rien de neuf », faux pour une
-  transcription de 45 min). Une écriture ratée est journalisée et n'arrête pas la chaîne. L'en-tête dit « en
+  transcription de 45 min). Une écriture ratée est journalisée et n'arrête pas la chaîne. L'état de la chaîne dit « en
   retard » au-delà de 2 h 30 sans passage terminé, le seuil de Kuma. Comme `tick.sh` ne note un
   passage qu'à sa fin, il écrit le début du passage dans `tools/output/bord/en-cours` dès qu'il
   tient le verrou, et l'efface en notant la fin : tant que le fichier est plus récent que le
-  dernier passage noté, l'en-tête dit « passage en cours depuis … » au lieu de « en retard ».
+  dernier passage noté, l'état dit « passage en cours depuis … » au lieu de « en retard ».
   Au-delà de 2 h 30, le passage est dit « bloqué » ; un fichier resté
   après une note ratée finit de même par le dire. Les échecs du dernier passage terminé
   passent avant.
 - **Réseaux** : une case par réseau (Instagram, Threads, Spotify, Deezer, SensCritique,
-  YouTube) et par épisode, pour les 3 derniers publiés. Un clic la coche ou la décoche, sans
-  recharger la page ; sans script, le formulaire part et la page revient avec un message. Les
-  cases vivent dans `tools/output/bord/reseaux.json`. Un fichier abîmé n'est jamais réécrit :
-  la page le signale, et aucune case ne s'enregistre tant qu'il n'est pas réparé ou retiré.
-- **Audience** (28/11/2026), la colonne la plus large : confirmés, incertains et
-  robots en visiteurs-jours sur 7 jours en grand, ceux de 30 jours en dessous ; 7 barres
-  empilées (un jour sans fichier de mesure est « pas de mesure », jamais zéro), doublées d'un
-  tableau pour le lecteur d'écran ; les 5 premières pages et provenances, en texte seul ; les
-  clics pour 100 visiteurs ; les jours où le signal semble en panne ; le lien vers `/audience`,
-  sans la clé (il s'ouvre depuis le signet). Avant la bascule du tri, « ancien tri » : humains
-  et passages de robots seulement. Les chiffres viennent de `GET /api/bord` du site, avec
-  `RECO_AUDIENCE_KEY` (ci-dessous) : la page ne lit que le cache
-  `tools/output/bord/distant.json`, et le relit sur le site en arrière-plan quand il a plus de
-  10 minutes. En tête, l'état et l'âge : « À jour · lu il y a 12 min », ou clé absente, clé
-  refusée (le site répond « introuvable » : clé différente, clé absente du site, ou route pas encore là), site injoignable, réponse illisible, cache
-  illisible (à effacer à la main). Après une panne, les derniers chiffres restent, avec leur
-  âge.
-- **Signalements**, dans la colonne des réseaux : les 5 derniers en attente, avec leur reco,
-  leur catégorie et leur date, jamais le nom, l'adresse ni le texte ; « + N autres » au-delà.
-  Le site n'envoie que ces 5 et le nombre total en attente (`total`) : « + N autres » et la
-  ligne de « À faire » comptent d'après ce total, ou d'après la liste pour un cache qui n'a pas
-  ce champ. Comme l'audience, la carte dit « Périmé » au-delà de 20 minutes de données.
-- **Sorties à venir**, dans la colonne des réseaux (28/11/2026) : titre, date et
-  jours restants des recos validées qui sortent dans les 30 jours ; jusqu'à 30 jours après la
-  date : « déjà sortie, en relance », « déjà sortie, pas de relance » ou « déjà sortie, relance :
-  inconnu », selon ce que dit le registre des relances.
+  YouTube) et par épisode, pour les 3 derniers publiés. Seule la case du commentaire YouTube se
+  coche encore dans `tools/output/bord/reseaux.json` (par un clic sur le site, appliqué par la
+  chaîne) ; les autres se lisent dans `tools/data/reseaux_publies.json`. Un fichier abîmé n'est
+  jamais réécrit : aucune case ne s'enregistre tant qu'il n'est pas réparé ou retiré.
+- **Audience et signalements** : le site les lit lui-même ; la chaîne n'en garde un cache que pour le
+  message du dimanche. Les chiffres viennent de `GET /api/bord` du site, avec `RECO_AUDIENCE_KEY`
+  (ci-dessous) : la chaîne lit le cache `tools/output/bord/distant.json` et le relit sur le site quand il
+  a plus de 10 minutes. Après une panne, les derniers chiffres restent, avec leur âge ; au-delà de
+  20 minutes, ils sont « Périmé ». Les signalements : le site n'envoie que les 5 derniers en attente et
+  leur nombre total (`total`) ; la ligne de « À faire » compte d'après ce total, ou d'après la liste
+  pour un cache qui n'a pas ce champ.
+- **Sorties à venir** (28/11/2026) : titre, date et jours restants des recos validées qui sortent dans
+  les 30 jours ; jusqu'à 30 jours après la date : « déjà sortie, en relance », « déjà sortie, pas de
+  relance » ou « déjà sortie, relance : inconnu », selon ce que dit le registre des relances.
 - **Système** : **Santé et versions** (la CI de `main`, le dernier déploiement, l'image de la
   chaîne selon `compose.yml`), **Coûts et modèles** (7 jours et 7 jours d'avant, modèles
   d'extraction et de secours), **Liens morts** (nombre, date du rapport et son âge, « ancien »
@@ -401,8 +387,7 @@ page se recharge toute seule toutes les 5 minutes.
   environ 24 par heure sous la limite de 60 (le dernier essai en échec s'affiche : « limite de
   débit atteinte »). Le résumé des liens morts, `tools/output/bord/liens.json`, est écrit par
   le contrôle du lundi (`verifier_liens.sh`, vu par `review` dans le même dépôt monté) : avant le
-  premier lundi suivant la mise en service, le bloc dit « inconnu ». Mise en service :
-  `docker compose restart review` sous le verrou du tick, une fois le `git pull` passé.
+  premier lundi suivant la mise en service, le bloc dit « inconnu ».
 
 ### Le tableau de bord du site : ce que la chaîne envoie et ce qu'elle reçoit
 
@@ -436,13 +421,9 @@ Le détail des modules : `tools/README.md`.
 - **À la main** : `docker compose run --rm -T pipeline python bord_envoi.py --source un-bon-moment` (de même
   `bord_actions.py` et `sorties_tmdb.py`). La clé n'est jamais écrite dans une commande : elle vient du `.env`.
 
-Les polices de la page (Bebas Neue, Inter, licence OFL) sont servies par le serveur lui-même
-(`/polices/…`, `tools/review_polices/`), sans appel extérieur. `RECO_BORD_DIR` déplace
-le dossier du tableau de bord pour les essais : ne pas la poser dans le `.env`. `tick.sh` ne l'y
-lit pas, et le serveur et `tick.sh` écriraient alors dans deux dossiers différents. La page
-n'écrit que dans ce dossier, jamais dans le corpus, et ne prend aucun verrou de la chaîne : comme la relecture,
-elle s'arrête une à deux minutes pendant l'extraction et la finalisation. Après une PR qui la
-change : `docker compose restart review` sous le verrou du tick, une fois le `git pull` passé.
+`RECO_BORD_DIR` déplace le dossier du tableau de bord pour les essais : ne pas la poser dans le `.env`.
+`tick.sh` ne l'y lit pas, et la relecture et `tick.sh` écriraient alors dans deux dossiers différents.
+Ces étapes n'écrivent que dans ce dossier, jamais dans le corpus, et ne prennent aucun verrou de la chaîne.
 
 ### Le message du dimanche soir : `RECO_RAPPEL_DIMANCHE=1`
 
@@ -456,7 +437,7 @@ signalement en attente · 3 liens morts ».
   donc celui de 20 h 05, ou de 22 h 05 si le premier était occupé. Pas de rattrapage le lundi.
   `tick.sh` ne lance l'étape qu'à ce moment, et `tools/rappel_dimanche.py` revérifie le jour et
   l'heure. Inerte sans `RECO_RAPPEL_DIMANCHE=1` dans le `.env`.
-- **Le texte** est celui de la colonne « À faire d'abord » de `/bord`. Le script relit
+- **Le texte** est celui de la liste « À faire d'abord » du tableau de bord. Le script relit
   lui-même l'audience et GitHub avant d'écrire : une source qui ne répond pas donne « inconnu
   (données du jj/mm) », jamais un silence ; un bloc en panne alors que sa source répond dit
   seulement « inconnu ». Si toutes les lignes sont « inconnu », le message part quand même,
@@ -496,12 +477,12 @@ TMDB_API_KEY=…                 # « où regarder » des films et séries, et s
 SPOTIFY_CLIENT_ID=…            # liens Spotify ; absents, le rapport dit « no-credentials » et non « aucun lien »
 SPOTIFY_CLIENT_SECRET=…
 RECO_SPOTIFY=0                 # sans Premium, l'API répond 403 : liens posés à la publication (docs/reseaux-episode.md)
-RECO_GITHUB_TOKEN=…            # ouvre la PR de publication ; absent, le message porte le lien de comparaison ; /bord lit GitHub sans lui (appels anonymes, 60 par heure)
+RECO_GITHUB_TOKEN=…            # ouvre la PR de publication ; absent, le message porte le lien de comparaison ; la chaîne lit GitHub sans lui (appels anonymes, 60 par heure)
 RECO_SORTIES_ANNONCEES=1       # relance quotidienne des liens à la sortie annoncée ; absent, l'étape ne fait rien
 RECO_BANDEAUX=1                # bandeaux de l'écran (lecture, rapprochement, cartes, liste, rappels, signal) ; absent, rien ne change
 RECO_RAPPEL_DIMANCHE=1        # message Matrix du dimanche soir à partir de 20 h ; absent, l'étape ne fait rien
 RECO_KUMA_PUSH_URL=…           # moniteur « push » Uptime Kuma ; absent, aucun ping n'est envoyé
-RECO_AUDIENCE_KEY=…            # la même clé que /audience chez l'hébergeur : la page lit l'audience (GET /api/bord), la chaîne envoie son résumé (POST /api/bord/resume) et en reçoit les clics ; absente, la page dit « clé absente » et l'envoi ne part pas
+RECO_AUDIENCE_KEY=…            # la même clé que /audience chez l'hébergeur : la chaîne lit l'audience (GET /api/bord), envoie son résumé (POST /api/bord/resume) et en reçoit les clics ; absente, l'envoi ne part pas
 RECO_REVIEW_HOTES=…            # facultatif : autres noms admis par la garde des hôtes (virgules ou espaces) ; lu seulement en mode réseau local (ALLOW_LAN)
 ```
 

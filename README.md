@@ -135,8 +135,8 @@ La clé transite dans l'URL pour qu'un signet suffise : c'est un secret partagé
 d'un lien non listé, **pas** une authentification. Ce que la mesure retient et ce qu'elle
 jette est détaillé dans [`src/lib/audience/derive.mjs`](src/lib/audience/derive.mjs).
 
-**`GET /api/bord`** (tableau de bord, 27/11/2026) rend en JSON ce que le tableau de bord de
-la relecture affiche : sur 7 et sur 30 jours, les visiteurs-jours et visites confirmés,
+**`GET /api/bord`** (tableau de bord, 27/11/2026) rend en JSON l'audience que la chaîne
+lit pour le message du dimanche (le tableau de bord du site lit les mêmes chiffres par `/audience`) : sur 7 et sur 30 jours, les visiteurs-jours et visites confirmés,
 incertains et robots (ou « ancien tri » avant la bascule), les 7 jours un par un, les 5
 premières pages et provenances, les clics pour 100 visiteurs, et les signalements en attente
 (identifiant, reco, catégorie, date ; **jamais** le nom, l'adresse ni le texte). Les chiffres

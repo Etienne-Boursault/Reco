@@ -17,6 +17,8 @@ Ce qu'il montre vient de deux endroits : le site lui-même (l'audience, les
 signalements des visiteurs, les clics de l'éditeur) et la chaîne de
 traitement des épisodes (passages, étapes, réseaux, liens morts, sorties,
 état du dépôt). La chaîne ne peut pas être interrogée depuis le site.
+Cette page remplace l'ancienne page `/bord` du serveur de relecture, retirée
+le 2026-12-02 : la relecture répond 404 à cette adresse.
 
 ## Décision
 
