@@ -152,16 +152,20 @@ export function nomDuPays(code: string): string {
 
 /**
  * Ce qui attend un geste : les lignes de la chaîne qui ne sont ni « inconnu » ni une note, plus les
- * signalements. `auMoins` : une source manque ou la liste est coupée (F23), le nombre est un plancher.
- * `total` vaut `null` quand rien n'a pu être lu.
+ * signalements. `auMoins` : une source manque, la liste est coupée (F23) ou une ligne « inconnu »
+ * n'est pas comptée : le nombre est un plancher. `total` vaut `null` quand rien n'a pu être lu.
+ * `inconnu` : rien de sûr n'est compté (`total` nul, ou zéro avec un plancher) ; Général et la pastille
+ * de la barre disent alors « inconnu » (« ? »), jamais 0 (F22).
  */
 export function gestesAttendus(resume: any, signalements: Signalements) {
   const afaire = resume.etat === 'recu' ? resume.resume.afaire : null;
   const lignes: any[] = afaire ? afaire.liste.filter((l: any) => !l.inconnu && !l.note) : [];
+  const lignesInconnues = afaire ? afaire.liste.some((l: any) => l.inconnu) : false;
   const reste = afaire ? afaire.total - afaire.liste.length : 0;
   const lu = [afaire !== null, signalements.etat === 'lu'];
   const total = lu.some(Boolean) ? lignes.length + (signalements.etat === 'lu' ? signalements.attente : 0) : null;
-  return { lignes, reste, total, auMoins: !lu.every(Boolean) || reste > 0 };
+  const auMoins = !lu.every(Boolean) || reste > 0 || lignesInconnues;
+  return { lignes, reste, total, auMoins, inconnu: total === null || (total === 0 && auMoins) };
 }
 
 /** Les cinq lignes de réseaux d'un épisode ; les deux playlists n'en font qu'une, « fait » quand les deux le sont. */

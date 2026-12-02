@@ -14,8 +14,9 @@
  * avec les champs que `src/server/bord-action.mjs` attend (`cle`, `type`,
  * `cible`, `onglet`). Un clic ne fait rien tout de suite : il s'affiche
  * « demandé », puis son état quand la chaîne l'a appliqué (PR ouverte, refusé et
- * pourquoi). Un clic déjà reçu n'a plus de bouton ; un fichier de clics illisible
- * se dit « inconnu », sans bouton.
+ * pourquoi). Un clic en attente n'a plus de bouton ; un clic fait ou refusé le
+ * retrouve tant que le résumé propose la cible (la PR de retrait a pu être
+ * refermée) ; un fichier de clics illisible se dit « inconnu », sans bouton.
  *
  * LES LIENS. Le texte d'un lien mort ne va JAMAIS dans un `href` : il s'affiche
  * comme texte. Une PR ne devient un lien que si elle commence par

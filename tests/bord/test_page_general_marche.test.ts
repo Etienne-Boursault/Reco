@@ -87,6 +87,26 @@ describe('Général sur le témoin', () => {
     expect(t).toContain('+ 41 autres');
   });
 
+  it('les réseaux sont ceux de l’épisode de la semaine (même guid), pas ceux de la première ligne', async () => {
+    const r = temoin();
+    r.reseaux.episodes.reverse(); // l'épisode de la semaine passe en seconde position
+    expect(texte(await rendre(r))).toContain('2 sur 5 · Commentaire YouTube à faire');
+  });
+
+  it('une liste de réseaux lue et vide (ou sans cet épisode) se dit « aucun suivi », pas « inconnu »', async () => {
+    const r = temoin();
+    r.reseaux.episodes = [];
+    const t = texte(await rendre(r));
+    expect(t).toContain('Réseaux aucun suivi pour cet épisode');
+    expect(t).not.toMatch(/Réseaux inconnu/);
+    const autre = temoin();
+    autre.reseaux.episodes = autre.reseaux.episodes.slice(1); // reste l'épisode précédent seulement
+    expect(texte(await rendre(autre))).toContain('Réseaux aucun suivi pour cet épisode');
+    const nul = temoin();
+    nul.reseaux = null;
+    expect(texte(await rendre(nul))).toMatch(/Réseaux inconnu/);
+  });
+
   it('dit « pas encore mesuré » pour l’audience tant qu’aucun signal n’est arrivé, jamais 0', async () => {
     const [audience] = blocs(await rendre(temoin()));
     expect(texte(audience)).toContain('pas encore mesuré');
@@ -114,6 +134,17 @@ describe('Général sur le témoin', () => {
     expect(t).toContain('+ 27 autres lignes'); // 5 lignes, 3 montrées, 25 non envoyées
     expect(t).toMatch(/5 choses attendent ton geste \(au moins\)/);
   });
+
+  it('une ligne de la chaîne « inconnu » retirée du compte : « au moins », et « inconnu » quand rien d’autre n’est compté', async () => {
+    const r = temoin();
+    r.afaire.liste[0].inconnu = true;
+    expect(texte(await rendre(r))).toMatch(/4 choses attendent ton geste \(au moins\)/);
+    r.afaire = { liste: [r.afaire.liste[0]], total: 1 };
+    const html = await rendre(r);
+    expect(blocs(html)[1]).toContain('class="gros inconnu">inconnu<');
+    expect(texte(html)).not.toContain('rien n’attend ton geste');
+    expect(html).toMatch(/<span class="pastille">\?<\/span>/);
+  });
 });
 
 describe('Général : le résumé manque ou ne dit pas tout', () => {
@@ -128,7 +159,10 @@ describe('Général : le résumé manque ou ne dit pas tout', () => {
     const t = texte(html);
     expect(t).not.toContain('Tout va bien');
     expect(t).not.toMatch(/choses? attendent? ton geste/);
-    expect(t).toContain('rien de lu, une source est inconnue');
+    // le bloc « À faire » dit « inconnu », pas un grand « 0 » ; la pastille de la barre dit « ? » : même chose partout
+    expect(blocs(html)[1]).toContain('class="gros inconnu">inconnu<');
+    expect(t).not.toContain('rien de lu, une source est inconnue');
+    expect(html).toMatch(/<span class="pastille">\?<\/span>/);
     // Épisode, sorties, graphies, marche et lignes de la chaîne : tous inconnus
     expect(inconnus(html)).toBeGreaterThanOrEqual(4);
     expect(t).toContain('Inconnu');

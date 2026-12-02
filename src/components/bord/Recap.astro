@@ -44,7 +44,12 @@ const autres = gestes.lignes.length - lignesAFaire.length + gestes.reste;
 const ep = r?.episode ?? null;
 const code = ep?.titre ? /S\d+-E\d+/i.exec(ep.titre)?.[0] : null;
 const derniere = ep ? [...ep.etapes].reverse().find((e: any) => e.etat === 'fait') : null;
-const reseaux = r?.reseaux?.episodes[0] ? reseauxDe(r.reseaux.episodes[0]) : null;
+// Les réseaux de CET épisode (même guid), pas de la première ligne. `null` : la liste n'a pas pu être lue
+// (ou l'épisode de la semaine est inconnu) ; `aucun` : la liste est lue, sans cet épisode.
+const suivis: any[] | null = r?.reseaux?.episodes ?? null;
+const suivi = ep && suivis ? suivis.find((e: any) => e.guid === ep.guid) : undefined;
+const reseaux = suivi ? reseauxDe(suivi) : null;
+const reseauxAucun = ep !== null && suivis !== null && !suivi;
 const reseauxFaits = reseaux?.filter((x) => x.etat === 'fait').length;
 const reseauxAFaire = reseaux?.filter((x) => x.etat === 'a-faire').map((x) => x.libelle) ?? [];
 
@@ -88,10 +93,10 @@ const graphies = r?.graphies ?? null;
 
 <a class={`recap${gestes.total ? ' alerte' : ''}`} href={lien('a-faire')}>
   <h2>À faire</h2>
-  {gestes.total === null ? (
+  {gestes.inconnu ? (
     <div class="gros inconnu">inconnu</div>
   ) : (
-    <div class="gros">{gestes.total}<small>{gestes.total === 0 ? (gestes.auMoins ? 'rien de lu, une source est inconnue' : 'rien n’attend ton geste') : `${gestes.total > 1 ? 'choses attendent' : 'chose attend'} ton geste${gestes.auMoins ? ' (au moins)' : ''}`}</small></div>
+    <div class="gros">{gestes.total}<small>{gestes.total === 0 ? 'rien n’attend ton geste' : `${gestes.total! > 1 ? 'choses attendent' : 'chose attend'} ton geste${gestes.auMoins ? ' (au moins)' : ''}`}</small></div>
   )}
   <ul>
     {r === null ? (
@@ -119,7 +124,9 @@ const graphies = r?.graphies ?? null;
   )}
   <ul>
     {reseaux === null ? (
-      <li><span>Réseaux</span><small class="inconnu">inconnu</small></li>
+      reseauxAucun
+        ? <li><span>Réseaux</span><small>aucun suivi pour cet épisode</small></li>
+        : <li><span>Réseaux</span><small class="inconnu">inconnu</small></li>
     ) : (
       <li>
         <span>Réseaux</span>

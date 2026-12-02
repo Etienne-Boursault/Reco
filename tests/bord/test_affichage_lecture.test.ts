@@ -110,6 +110,26 @@ describe('gestesAttendus', () => {
     expect(gestesAttendus(recu(sans), { etat: 'lu', attente: 0 })).toMatchObject({ total: 0, auMoins: true });
     expect(gestesAttendus({ etat: 'inconnu', raison: 'absent' }, { etat: 'inconnu' })).toMatchObject({ total: null });
   });
+
+  it('une ligne « inconnu » retirée du compte en fait un plancher : « au moins », jamais un compte exact', () => {
+    const r = temoin();
+    r.afaire.liste[0].inconnu = true;
+    expect(gestesAttendus(recu(r), { etat: 'lu', attente: 0 })).toMatchObject({ total: 4, reste: 0, auMoins: true, inconnu: false });
+  });
+
+  it('dit « inconnu » (jamais 0) quand rien de sûr n’est compté : lignes toutes inconnues, résumé sans bloc, rien lu', () => {
+    const toutesInconnues = temoin();
+    toutesInconnues.afaire = { liste: [{ bloc: 'liens', texte: 'inconnu', guid: null, inconnu: true, note: false, href: null }], total: 1 };
+    expect(gestesAttendus(recu(toutesInconnues), { etat: 'lu', attente: 0 })).toMatchObject({ total: 0, auMoins: true, inconnu: true });
+    const sansBloc = temoin();
+    sansBloc.afaire = null;
+    expect(gestesAttendus(recu(sansBloc), { etat: 'lu', attente: 0 }).inconnu).toBe(true);
+    expect(gestesAttendus({ etat: 'inconnu', raison: 'absent' }, { etat: 'lu', attente: 0 }).inconnu).toBe(true);
+    expect(gestesAttendus({ etat: 'inconnu', raison: 'absent' }, { etat: 'inconnu' }).inconnu).toBe(true);
+    // un signalement en attente est un plancher sûr : « au moins 2 », pas « inconnu »
+    expect(gestesAttendus({ etat: 'inconnu', raison: 'absent' }, { etat: 'lu', attente: 2 })).toMatchObject({ total: 2, auMoins: true, inconnu: false });
+    expect(gestesAttendus(recu(temoin()), { etat: 'lu', attente: 0 }).inconnu).toBe(false);
+  });
 });
 
 describe('reseauxDe', () => {
