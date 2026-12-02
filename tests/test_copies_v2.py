@@ -8,9 +8,9 @@ bloc ou une chaîne modifiée changent l'empreinte.
 
 Si l'empreinte d'une copie rougit : porter la même correction dans l'autre dépôt, puis changer la
 valeur dans les deux. Le jumeau de ce test vit dans la V2, avec les mêmes valeurs et la même règle
-d'empreinte (`empreinte`, recopiable telle quelle ; le module témoin en garde la forme). Quatre modules
-(`nouvelle_reco`, `reecoute_bandeaux`, `rapprochement_bandeaux`, `rapprochement_traitement`) sont
-adaptés dans la V2 : elle les ramène à la forme de la V1 par une table de remplacements déclarés avant
+d'empreinte (`empreinte`, recopiable telle quelle ; le module témoin en garde la forme). Trois modules
+(`nouvelle_reco`, `reecoute_bandeaux`, `rapprochement_bandeaux`) sont adaptés dans la V2
+(`rapprochement_traitement` y est identique) : elle les ramène à la forme de la V1 par une table de remplacements déclarés avant
 de comparer à l'empreinte d'ici, qui rougit donc dès que la V1 change.
 
 shortcut : les valeurs sont celles des jetons de Python 3.12 (un f-string y est découpé en
