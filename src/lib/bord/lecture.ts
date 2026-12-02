@@ -194,10 +194,15 @@ export function lienSur(valeur: unknown, prefixes: string[]): string | null {
   return typeof valeur === 'string' && prefixes.some((p) => valeur.startsWith(p)) && !/[\s"'<>\\]/.test(valeur) ? valeur : null;
 }
 
-/** La source des pages du site, quand il n'y en a qu'une (celle dont l'audience est mesurée) ; sinon `null`. */
+/**
+ * La source des pages du site, quand il n'y en a qu'une (celle dont l'audience est mesurée) ; sinon `null`.
+ * Le résumé ne dit pas de source. Un dossier d'audience qui commence par `_` (`_site`, les pages que
+ * le site n'attribue à aucun podcast) n'est pas une source : sans cet écart, la production en aurait
+ * deux et aucun lien, et `_site` seul ferait un lien vers une page qui n'existe pas.
+ */
 export function sourceDesPages(racine: string): string | null {
   try {
-    const sources = sourcesDisponibles(racine);
+    const sources = sourcesDisponibles(racine).filter((s) => !s.startsWith('_'));
     return sources.length === 1 && /^[A-Za-z0-9_-]+$/.test(sources[0]) ? sources[0] : null;
   } catch {
     return null;
@@ -214,7 +219,10 @@ export type EtatActions = ReturnType<typeof lireTableau>['actions'];
 /**
  * Ce que la page dit d'un clic possible sur une cible : `bouton` (le formulaire s'affiche), le texte de
  * son état, l'adresse de la PR si la chaîne en a ouverte une (à passer par `lienSur`). `null` = les clics sont illisibles (inconnu, F22) : ni
- * bouton, ni « demandé ». Une cible déjà demandée ou faite n'a plus de bouton ; une refusée en garde un.
+ * bouton, ni « demandé ». Les pages n'appellent cette fonction que pour une cible que le résumé propose
+ * encore. Seule une cible `demandee` (en attente) n'a plus de bouton ; une `faite` ou une refusée en
+ * garde un, comme `actions.mjs` le permet (la PR de retrait a pu être refermée, le lien rester) : la
+ * page garde son état en texte et redit le bouton.
  */
 export function etatDuClic(actions: EtatActions, resume: EtatResume, type: string, cible: string):
   { bouton: boolean; texte: string | null; pr: string | null; refuse: boolean } | null {
@@ -227,7 +235,7 @@ export function etatDuClic(actions: EtatActions, resume: EtatResume, type: strin
   }
   const rendue = resume.etat === 'recu' ? resume.resume.actions?.liste.find((x: any) => x.id === a.id) : undefined;
   const dit = rendue?.etat === 'pr-ouverte' ? `PR ouverte${rendue.raison ? ` (${rendue.raison})` : ''}` : 'appliqué';
-  return { bouton: false, texte: `${dit}${a.acquittee ? ` · ${quand(a.acquittee)}` : ''}`, pr: rendue?.pr ?? null, refuse: false };
+  return { bouton: true, texte: `${dit}${a.acquittee ? ` · ${quand(a.acquittee)}` : ''}`, pr: rendue?.pr ?? null, refuse: false };
 }
 
 /** « S6-E12 » d'un titre, sinon le titre, sinon le guid : de quoi nommer un épisode (jamais un texte vide). */

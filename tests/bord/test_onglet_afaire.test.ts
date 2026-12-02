@@ -105,7 +105,16 @@ describe('À faire : un clic déjà reçu', () => {
     const html = await afaire(r, avec(action({ type: 'retirer-lien', cible: LIEN, etat: 'faite', acquittee: '2026-12-02T12:00:00.000Z', id: '0123456789abcdef' })));
     expect(texte(html)).toContain('PR ouverte');
     expect(hrefs(html)).toContain('https://github.com/exemple/depot/pull/124');
-    expect(html).not.toContain('Supprimer le lien</button>');
+  });
+
+  it('« fait » alors que le lien est encore proposé : le bouton revient (la PR a pu être refermée), l’état reste dit', async () => {
+    const html = await afaire(temoin(), avec(
+      action({ type: 'retirer-lien', cible: LIEN, etat: 'faite', acquittee: '2026-12-02T12:00:00.000Z', id: '0123456789abcdef' }),
+      action({ cible: 'yt-exemple12345', etat: 'faite', acquittee: '2026-12-02T12:00:00.000Z' }),
+    ));
+    expect(texte(html)).toContain('PR ouverte');
+    expect(html).toContain('Supprimer le lien</button>');
+    expect(html).toContain('C’est fait</button>');
   });
 
   it('une PR hors de https://github.com/ s’affiche en texte, jamais en lien', async () => {
@@ -250,6 +259,15 @@ describe('À faire : les gardes de lien', () => {
     const etrange = await afaire(r, source);
     expect(hrefs(etrange).some((h) => h.includes('..'))).toBe(false);
     expect(texte(etrange)).toContain('Un film d\'exemple');
+  });
+
+  it('le dossier `_site` de l’audience n’est pas une source : avec la vraie source le lien est posé, seul il reste un texte', async () => {
+    const dossier = (nom: string) => `tools/output/audience/${nom}/2026-12-01.jsonl`;
+    const production = await afaire(temoin(), { [dossier('_site')]: '', [dossier('un-bon-moment')]: '' });
+    expect(hrefs(production)).toContain('/un-bon-moment/report/reco-exemple-1');
+    const seul = await afaire(temoin(), { [dossier('_site')]: '' });
+    expect(hrefs(seul).some((h) => h.includes('_site'))).toBe(false);
+    expect(hrefs(seul).some((h) => h.includes('/report/'))).toBe(false);
   });
 });
 
