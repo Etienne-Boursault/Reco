@@ -16,6 +16,13 @@
  * LIENS. L'adresse d'un post ne devient un `href` que si elle commence par
  * `https://www.instagram.com/` ou `https://www.threads.com/` ; sinon, texte.
  * Astro échappe tout texte ; aucun `set:html`.
+ *
+ * PLAYLISTS ET LISTES (décision du 2026-12-02). Les playlists sont par saison et
+ * SensCritique a une liste par type : leurs liens ne sont pas ceux d'un épisode, ils
+ * s'affichent sous le tableau. Chacun passe par `lienSur` et ne devient un `href` que
+ * sur sa plateforme (`https://open.spotify.com/`, `https://www.deezer.com/`,
+ * `https://www.senscritique.com/liste/`) ; une adresse ailleurs est écartée, le
+ * résumé reste accepté. Le bloc `playlists` peut manquer (ancien résumé) : pas de ligne.
  */
 import type { EtatResume } from '../../lib/bord/lecture';
 import { PREFIXES, codeEpisode, jourCourt, lienSur, quand, reseauxDe, suiteDuTitre } from '../../lib/bord/lecture';
@@ -35,6 +42,25 @@ const POSTS = [
   { cle: 'instagram', libelle: 'Instagram', prefixes: PREFIXES.instagram },
   { cle: 'threads', libelle: 'Threads', prefixes: PREFIXES.threads },
 ];
+const SPOTIFY = ['https://open.spotify.com/'];
+const DEEZER = ['https://www.deezer.com/'];
+const SENSCRITIQUE = ['https://www.senscritique.com/liste/'];
+const pl = r?.reseaux?.playlists ?? null;
+const playlistDeSaison = pl?.saison ? `Playlist ${pl.saison}` : 'Playlist de la saison';
+// Un lien par réseau et par liste, dans l'ordre d'affichage ; ceux qui manquent ou sortent du préfixe tombent.
+const LISTES: [string, string, string | null][] = pl ? [
+  ['Spotify', playlistDeSaison, lienSur(pl.spotify, SPOTIFY)],
+  ['Deezer', playlistDeSaison, lienSur(pl.deezer, DEEZER)],
+  ['Deezer', 'Toutes les recos musicales', lienSur(pl.deezerTout, DEEZER)],
+  ['SensCritique', 'Films', lienSur(pl.senscritique.film, SENSCRITIQUE)],
+  ['SensCritique', 'Séries', lienSur(pl.senscritique.serie, SENSCRITIQUE)],
+  ['SensCritique', 'Livres', lienSur(pl.senscritique.livre, SENSCRITIQUE)],
+  ['SensCritique', 'BD', lienSur(pl.senscritique.bd, SENSCRITIQUE)],
+] : [];
+const RESEAUX_LISTES = ['Spotify', 'Deezer', 'SensCritique'].map((nom) => ({
+  nom,
+  liens: LISTES.filter(([n, , href]) => n === nom && href !== null),
+})).filter((g) => g.liens.length > 0);
 const echecsVus: string[] = ep ? ep.enEchec.liste.slice(0, 5) : [];
 // Le titre sans son code « S6-E12 » (déjà dit en gras), ni les signes qui le suivaient.
 const suite = ep ? suiteDuTitre(ep) : '';
@@ -128,6 +154,16 @@ const DITS: Record<string, string> = { fait: '✓', 'a-faire': 'à faire', 'pas-
           </tbody>
         </table>
       </div>
+      {RESEAUX_LISTES.length > 0 && (
+        <ul class="liste">
+          {RESEAUX_LISTES.map((g) => (
+            <li>
+              <span>{g.nom}</span>
+              <small>{g.liens.map(([, libelle, href], i) => <>{i > 0 && ' · '}<a href={href}>{libelle} ↗</a></>)}</small>
+            </li>
+          ))}
+        </ul>
+      )}
       <p class="petit">Les liens des posts s’enregistrent avec la publication de l’épisode, et n’arrivent qu’après la fusion de sa PR : d’ici là, « pas encore enregistré ».</p>
     </>
   )}

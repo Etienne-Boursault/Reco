@@ -22,6 +22,11 @@
  * raison commence par « version » : la chaîne peut tirer son code avant la fin
  * du déploiement du site, un « format refusé » n'est pas une panne.
  *
+ * UNE BRIQUE FACULTATIVE (décision du 2026-12-02, liens des playlists) :
+ * `reseaux.playlists` peut manquer. Le site part avant la chaîne, et un résumé
+ * déjà gardé ne le connaît pas : l'un et l'autre restent valides, sans le champ
+ * dans la sortie. Seul ce champ a ce droit ; tout autre champ manquant refuse.
+ *
  * `null` dit « inconnu » : un bloc que la chaîne n'a pas pu lire est `null`,
  * jamais une liste vide ni un zéro (F22). Un bloc ABSENT est refusé : un oubli
  * ne doit pas passer pour « inconnu ».
@@ -153,12 +158,16 @@ const lien = (v, c) => {
 
 const nul = (spec) => (v, c) => (v === null ? null : spec(v, c));
 
+/** Un champ qui peut manquer (un résumé plus ancien ne le connaît pas) : absent, il reste absent de la sortie. */
+const facultatif = (spec) => Object.assign((v, c) => spec(v, c), { facultatif: true });
+
 /** Un objet reconstruit champ par champ ; `verifier(sortie, chemin)` contrôle la cohérence entre champs. */
 const objet = (champs, verifier = null) => (v, c) => {
   if (!estObjet(v)) return refuser(c, 'objet attendu');
   const sortie = {};
   for (const [cle, spec] of Object.entries(champs)) {
     const brut = propre(v, cle);
+    if (brut === undefined && spec.facultatif) continue;
     if (brut === undefined) return refuser(`${c}.${cle}`, 'champ manquant');
     sortie[cle] = spec(brut, `${c}.${cle}`);
   }
@@ -206,6 +215,16 @@ const modeleExtraction = objet({
   date: nul(instant),
 });
 
+// Les listes publiques de la saison (décision du 2026-12-02). Une adresse qui n'est pas de la bonne plateforme
+// n'est PAS refusée ici (le tableau se figerait) : la page ne l'affiche pas (`OngletEpisode`).
+const playlists = nul(objet({
+  saison: nul(texte(40, { min: 1 })),
+  spotify: nul(lien),
+  deezer: nul(lien),
+  deezerTout: nul(lien),
+  senscritique: objet({ film: nul(lien), serie: nul(lien), livre: nul(lien), bd: nul(lien) }),
+}));
+
 const course = nul(objet({ conclusion: texte(40), date: instant, adresse: nul(lien) }));
 
 const fenetreCouts = nul(objet({
@@ -252,6 +271,7 @@ const SCHEMA = objet({
       senscritique: poste,
       youtube: poste,
     }), 3),
+    playlists: facultatif(playlists),
   })),
   afaire: nul(borne(objet({
     bloc: parmi(['relecture', 'publication', 'reseaux', 'liens', 'sorties']),
