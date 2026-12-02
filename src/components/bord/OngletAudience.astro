@@ -10,6 +10,11 @@
  * est celui que cet onglet affiche par défaut. Les barres sont en CSS seul, leur
  * longueur relative à la plus grande ligne du groupe : aucun script.
  *
+ * Les visiteurs par jour et la part de revenants (décision du 2026-12-01, maquette
+ * validée de l'onglet) viennent aussi d'`agregerVisite`. Un jour sans mesure lue, ou
+ * d'avant le tri sous « confirmés », se dit « inconnu » (F22) ; la part de revenants,
+ * toujours prise sur les confirmés, se dit « pas assez de visites » sous le seuil.
+ *
  * F22 : une mesure absente se dit « pas encore mesuré » (durée, système : tant
  * qu'aucune ligne des mesures nouvelles n'existe) ou « inconnu » (illisible,
  * non rattachable), jamais 0. F23 : une liste coupée selon son ordre (le plus
@@ -51,6 +56,11 @@ const barre = (n: number, lignes: { n: number }[]) => {
   const max = Math.max(...lignes.map((l) => l.n));
   return n > 0 && max > 0 ? Math.max(2, Math.round((100 * n) / max)) : 0;
 };
+
+const pct = (n: number) => n.toLocaleString('fr-FR');
+// Les jours viennent d'`agregerVisite` (`null` = inconnu) ; seule la longueur des barres se calcule ici.
+const parJour = (a?.jours ?? []).map((j) => ({ nom: jourCourt(j.jour), n: j.visiteurs }));
+const connus = parJour.flatMap((j) => (j.n === null ? [] : [{ n: j.n }]));
 
 const APPAREILS = new Map([['telephone', 'Téléphone'], ['tablette', 'Tablette'], ['ordinateur', 'Ordinateur']]);
 const SYSTEMES = new Map([['ios', 'iPhone'], ['android', 'Android'], ['windows', 'Windows'], ['mac', 'Mac'], ['linux', 'Linux']]);
@@ -130,6 +140,24 @@ const droite = a
       <div class="cles">
         <div class="cle"><b>{a.visiteurs}</b><span>visiteurs, comptés jour par jour</span></div>
         <div class="cle"><b>{a.pagesVues}</b><span>pages vues</span></div>
+        {a.revenants ? (
+          <div class="cle"><b>{pct(a.revenants.pct)} %</b><span>des visiteurs confirmés étaient déjà venus ({a.revenants.oui} sur {a.revenants.total})</span></div>
+        ) : (
+          <div class="cle"><b>—</b><span>revenants : pas assez de visites pour une part (moins de 10 par case)</span></div>
+        )}
+      </div>
+      <div>
+        <h3>Visiteurs par jour</h3>
+        <ul class="barres">
+          {parJour.map((j) => (
+            <li>
+              <span>{j.nom}</span>
+              <span class="piste" aria-hidden="true">{j.n !== null && <i style={`width:${barre(j.n, connus)}%`}></i>}</span>
+              <small>{j.n ?? 'inconnu'}</small>
+            </li>
+          ))}
+        </ul>
+        <p class="petit">Un jour « inconnu » n’a aucune mesure lue, ou, pour les confirmés, date d’avant le tri des visiteurs.</p>
       </div>
       {groupes.map((g) => (
         <div>

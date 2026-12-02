@@ -60,6 +60,7 @@ import {
   estVisite,
   type Signal,
 } from './classement';
+import { compterJour, parts, sommer, type Brut, type Part } from './parcours';
 import { TRANCHES } from './signal.mjs';
 import { join } from 'node:path';
 
@@ -79,6 +80,11 @@ export interface PartInteraction {
   oui: number;
   total: number;
   pct: number;
+}
+
+export interface JourVisiteurs {
+  jour: string;
+  visiteurs: number | null;
 }
 
 export interface Durees {
@@ -101,6 +107,14 @@ export interface AgregatVisite {
   bascule: string | null;
   pagesVues: number;
   visiteurs: number;
+  /**
+   * Les visiteurs de chaque jour de la période, du plus ancien au plus récent, jours sans
+   * fichier compris : `null` = inconnu (jour sans mesure, ou « confirmés » avant la bascule
+   * du tri où personne n'est confirmable), jamais 0 (F22).
+   */
+  jours: JourVisiteurs[];
+  /** La part de revenants parmi les confirmés (`parcours.ts`) ; `null` sous le seuil : jamais 0 %. */
+  revenants: Part | null;
   topPages: Compte[];
   pagesDistinctes: number;
   provenances: Compte[];
@@ -126,6 +140,18 @@ const estFin = (ligne: object): ligne is Fin => (ligne as { nature?: string }).n
 
 /** Une fin se rattache à sa visite à une heure près, comme le signal (`classement.ts`). */
 const FENETRE_FIN_MS = 3_600_000;
+
+/** Chaque jour civil entre le premier et le dernier jour lus ; un jour sans fichier vaut `null`. */
+function joursDeLaPeriode(lus: string[], parJour: Map<string, number | null>): JourVisiteurs[] {
+  if (lus.length === 0) return [];
+  const resultat: JourVisiteurs[] = [];
+  const fin = Date.parse(`${lus[lus.length - 1]}T00:00:00Z`);
+  for (let t = Date.parse(`${lus[0]}T00:00:00Z`); t <= fin; t += 86_400_000) {
+    const jour = new Date(t).toISOString().slice(0, 10);
+    resultat.push({ jour, visiteurs: parJour.get(jour) ?? null });
+  }
+  return resultat;
+}
 
 export function agregerVisite({
   racine,
@@ -161,6 +187,8 @@ export function agregerVisite({
   const tranches: string[] = [];
   const interagis: boolean[] = [];
   let visiteurs = 0;
+  const parJour = new Map<string, number | null>();
+  const brutsParcours: Brut[] = [];
   let nbFins = 0;
 
   for (const { jour, v, signaux, fins, clics: c } of lus) {
@@ -176,7 +204,12 @@ export function agregerVisite({
     retenues.push(...dujour);
     // Sous « tout », les 404 et les sondes viennent de toutes les lignes, robots compris, comme `agreger`.
     introuvables.push(...(classe === 'confirmes' ? dujour : v).filter((x) => x.statut === 404));
-    visiteurs += compterVisiteurs(dujour);
+    const duJour = compterVisiteurs(dujour);
+    visiteurs += duJour;
+    // Avant la bascule, « confirmés » ne compte rien faute de tri : inconnu, pas 0.
+    parJour.set(jour, classe === 'confirmes' && classes === null ? null : duJour);
+    // Les revenants se lisent sur les seuls confirmés, quel que soit le filtre (`parcours.ts`).
+    brutsParcours.push(compterJour(v, classes, signaux, []));
     clics.push(...c);
 
     nbFins += fins.length;
@@ -221,6 +254,8 @@ export function agregerVisite({
     bascule,
     pagesVues: consultees.length,
     visiteurs,
+    jours: joursDeLaPeriode(jours, parJour),
+    revenants: parts(sommer(brutsParcours)).revenants,
     topPages: pages.slice(0, 12),
     pagesDistinctes: pages.length,
     provenances: provenances.slice(0, 12),

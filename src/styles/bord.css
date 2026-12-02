@@ -163,7 +163,7 @@ a { color: var(--lien); }
 .cle b { display: block; font: 400 2.6rem/0.95 var(--display); letter-spacing: 0.01em; }
 .cle span { font-size: 0.78rem; color: var(--doux); }
 .barres { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; font-size: 0.86rem; }
-.barres li { display: grid; grid-template-columns: minmax(5rem, 9rem) minmax(0, 1fr) 3rem; gap: 0.6rem; align-items: center; }
+.barres li { display: grid; grid-template-columns: minmax(5rem, 9rem) minmax(0, 1fr) minmax(3rem, auto); gap: 0.6rem; align-items: center; }
 .barres li > :first-child { min-width: 0; overflow-wrap: anywhere; }
 .barres .piste { height: 0.65rem; border-radius: 999px; background: var(--fond2); overflow: hidden; }
 .barres .piste i { display: block; height: 100%; background: var(--accent); }

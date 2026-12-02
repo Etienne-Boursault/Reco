@@ -19,7 +19,7 @@ import OngletAudience from '../../src/components/bord/OngletAudience.astro';
 import Page from '../../src/routes/bord/[...onglet].astro';
 import { agregerVisite, type AgregatVisite } from '../../src/lib/audience/agregat-visite';
 import { TRANCHES } from '../../src/lib/audience/signal.mjs';
-import { nomDuPays, quiDemande } from '../../src/lib/bord/lecture';
+import { jourCourt, nomDuPays, quiDemande } from '../../src/lib/bord/lecture';
 import { SOURCE, clic, ecrire, effacerLaRacine, installerLaRacine, racine, visite } from '../audience/_agregat_aide';
 
 const CLE = 'cle-de-test-de-vingt-huit-signes';
@@ -154,6 +154,62 @@ describe('l’onglet Audience, page entière', () => {
   });
 });
 
+/** `oui` revenants et `non` nouveaux venus, tous confirmés par un signal, le même jour. */
+function monterLesRevenants(oui: number, non: number) {
+  const lignes: object[] = [];
+  for (let i = 0; i < oui + non; i++) {
+    const visiteur = `v${String(i).padStart(11, '0')}`;
+    lignes.push(visite({ visiteur, hebergeur: false, ts: '2026-12-02T10:00:00.000Z' }));
+    lignes.push({ ts: '2026-12-02T10:00:00.000Z', nature: 'signal', chemin: '/un-bon-moment/films', hebergeur: false, visiteur, revenant: i < oui });
+  }
+  ecrire('audience', JOUR, lignes);
+}
+
+describe('les revenants et les visiteurs par jour, page entière', () => {
+  it('montre la part de revenants que calcule agregerVisite', async () => {
+    monterLesRevenants(12, 13);
+    const html = await rendrePage();
+    const ref = agregerVisite({ racine, sourceId: SOURCE, nbJours: 7, aujourdhui: MAINTENANT, hoteDuSite: 'exemple.test', classe: 'confirmes' });
+
+    expect(ref.revenants).toEqual({ oui: 12, total: 25, pct: 48 });
+    expect(texte(html)).toContain('48 % des visiteurs confirmés étaient déjà venus (12 sur 25)');
+  });
+
+  it('dit « pas assez de visites » sous le seuil, jamais 0 %', async () => {
+    monterLesRevenants(3, 22);
+    const t = texte(await rendrePage());
+
+    expect(t).toContain('revenants : pas assez de visites');
+    expect(t).not.toMatch(/\b\d+(,\d)? % des visiteurs confirmés/);
+  });
+
+  it('garde les revenants parmi les confirmés sous les autres filtres', async () => {
+    monterLesRevenants(12, 13);
+    for (const qui of ['incertains', 'tout']) expect(texte(await rendrePage(`&qui=${qui}`))).toContain('48 % des visiteurs confirmés');
+  });
+
+  it('écrit chaque jour avec ses visiteurs, et suit le filtre', async () => {
+    monterLesMesures();
+    const html = await rendrePage('&qui=tout');
+    const ref = agregerVisite({ racine, sourceId: SOURCE, nbJours: 7, aujourdhui: MAINTENANT, hoteDuSite: 'exemple.test', classe: 'avec-robots' });
+
+    expect(ref.jours).toEqual([{ jour: JOUR, visiteurs: 3 }]);
+    expect(texte(html)).toContain(`Visiteurs par jour ${jourCourt(JOUR)} 3`);
+    expect(texte(await rendrePage())).toContain(`Visiteurs par jour ${jourCourt(JOUR)} 1`);
+  });
+
+  it('dit « inconnu » pour un jour sans fichier et pour un jour d’avant la bascule, jamais 0', async () => {
+    const signal = (jour: string) => ({ ts: `${jour}T10:00:00.000Z`, nature: 'signal', chemin: '/un-bon-moment/films', hebergeur: false, visiteur: 'aaaaaaaaaaaa' });
+    for (const jour of ['2026-11-29', '2026-12-01', JOUR]) {
+      ecrire('audience', jour, [visite({ ts: `${jour}T10:00:00.000Z`, visiteur: 'aaaaaaaaaaaa', hebergeur: false }), ...(jour === '2026-11-29' ? [] : [signal(jour)])]);
+    }
+    const t = texte(await rendrePage());
+
+    expect(t).toContain(`${jourCourt('2026-11-29')} inconnu ${jourCourt('2026-11-30')} inconnu ${jourCourt('2026-12-01')} inconnu ${jourCourt(JOUR)} 1`);
+    expect(texte(await rendrePage('&qui=incertains'))).toContain(`${jourCourt('2026-11-29')} 1 ${jourCourt('2026-11-30')} inconnu ${jourCourt('2026-12-01')} 1`);
+  });
+});
+
 describe('les valeurs de ?qui= et les noms de pays', () => {
   it('ne reconnaît que trois valeurs, les autres sont les confirmés', () => {
     expect(['confirmes', 'incertains', 'tout'].map(quiDemande)).toEqual(['confirmes', 'incertains', 'tout']);
@@ -173,13 +229,15 @@ const agregat = (over: Partial<AgregatVisite> = {}): AgregatVisite => ({
   langues: [], languesDistinctes: 0, paysConnus: [], paysDistincts: 0, paysIndisponible: false,
   erreurs404: [], erreurs404Distinctes: 0, sondes: 0, plateformes: [], plateformesDistinctes: 0, clicsFiltrables: false,
   durees: { etat: 'pas-mesure', mesure: false, rattachees: 0, tranches: TRANCHES.map((cle) => ({ cle, n: 0 })), interagi: null },
+  jours: [], revenants: null,
   ...over,
 });
 
-async function rendreComposant(audience: unknown, qui = 'confirmes') {
+async function rendreHtml(audience: unknown, qui = 'confirmes') {
   const container = await AstroContainer.create();
-  return texte(await container.renderToString(OngletAudience, { props: { audience, qui, cle: CLE } }));
+  return container.renderToString(OngletAudience, { props: { audience, qui, cle: CLE } });
 }
+const rendreComposant = async (audience: unknown, qui = 'confirmes') => texte(await rendreHtml(audience, qui));
 const lu = (over: Partial<AgregatVisite> = {}) => ({ etat: 'lu', agregat: agregat(over) });
 const cmp = (n: number) => Array.from({ length: n }, (_, i) => ({ cle: `x${i}`, n: n - i }));
 
@@ -240,6 +298,24 @@ describe('le composant, états limites', () => {
     expect(t).toContain('+ 35 autres pages');
     expect(t).toContain('+ 25 autres provenances');
     expect(t).toContain('+ 4 autres pays');
+  });
+
+  it('dessine une barre par jour, relative au plus grand, lisible sans la barre', async () => {
+    const html = await rendreHtml(lu({ jours: [{ jour: '2026-12-01', visiteurs: 8 }, { jour: '2026-12-02', visiteurs: 2 }, { jour: '2026-12-03', visiteurs: null }] }));
+    const bloc = /Visiteurs par jour[\s\S]*?<\/ul>/.exec(html)?.[0] ?? '';
+
+    expect(bloc).toContain('width:100%');
+    expect(bloc).toContain('width:25%');
+    expect(bloc.match(/<i /g)).toHaveLength(2);
+    expect(bloc.match(/aria-hidden="true"/g)).toHaveLength(3);
+    expect(texte(bloc)).toContain(`${jourCourt('2026-12-01')} 8 ${jourCourt('2026-12-02')} 2 ${jourCourt('2026-12-03')} inconnu`);
+  });
+
+  it('écrit la part de revenants, ou « pas assez de visites » quand l’agrégat la rend null', async () => {
+    expect(await rendreComposant(lu({ revenants: { oui: 10, total: 40, pct: 25 } }))).toContain('25 % des visiteurs confirmés étaient déjà venus (10 sur 40)');
+    const t = await rendreComposant(lu({ revenants: null }));
+    expect(t).toContain('revenants : pas assez de visites');
+    expect(t).not.toContain(' 0 %');
   });
 
   it('dit que les clics ne se filtrent pas', async () => {
