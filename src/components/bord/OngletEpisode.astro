@@ -22,7 +22,8 @@
  * s'affichent sous le tableau. Chacun passe par `lienSur` et ne devient un `href` que
  * sur sa plateforme (`https://open.spotify.com/`, `https://www.deezer.com/`,
  * `https://www.senscritique.com/liste/`) ; une adresse ailleurs est écartée, le
- * résumé reste accepté. Le bloc `playlists` peut manquer (ancien résumé) : pas de ligne.
+ * résumé reste accepté. Le bloc `playlists` peut manquer (ancien résumé) : pas de ligne ;
+ * `null` (tables illisibles côté chaîne) : « inconnu », jamais « aucune playlist ».
  */
 import type { EtatResume } from '../../lib/bord/lecture';
 import { PREFIXES, codeEpisode, jourCourt, lienSur, quand, reseauxDe, suiteDuTitre } from '../../lib/bord/lecture';
@@ -46,6 +47,8 @@ const SPOTIFY = ['https://open.spotify.com/'];
 const DEEZER = ['https://www.deezer.com/'];
 const SENSCRITIQUE = ['https://www.senscritique.com/liste/'];
 const pl = r?.reseaux?.playlists ?? null;
+// `null` : la chaîne n'a pas pu lire ses tables (inconnu, F22) ; champ absent : ancien résumé, pas de ligne.
+const playlistsInconnues = r?.reseaux?.playlists === null;
 const playlistDeSaison = pl?.saison ? `Playlist ${pl.saison}` : 'Playlist de la saison';
 // Un lien par réseau et par liste, dans l'ordre d'affichage ; ceux qui manquent ou sortent du préfixe tombent.
 const LISTES: [string, string, string | null][] = pl ? [
@@ -164,6 +167,7 @@ const DITS: Record<string, string> = { fait: '✓', 'a-faire': 'à faire', 'pas-
           ))}
         </ul>
       )}
+      {playlistsInconnues && <p class="inconnu">inconnu : la chaîne n’a pas pu lire les liens des playlists et des listes SensCritique.</p>}
       <p class="petit">Les liens des posts s’enregistrent avec la publication de l’épisode, et n’arrivent qu’après la fusion de sa PR : d’ici là, « pas encore enregistré ».</p>
     </>
   )}

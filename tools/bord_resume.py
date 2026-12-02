@@ -33,7 +33,10 @@ CE QUI RESTE À D'AUTRES
 LES LIENS DES PLAYLISTS
 -----------------------
 Décision du 2026-12-02 : `reseaux.playlists` porte les liens Spotify, Deezer et SensCritique (`_playlists`),
-lus dans `tools/data/` à chaque appel ; un lien absent, hors de sa plateforme ou d'un fichier illisible vaut `null`.
+lus dans `tools/data/` à chaque appel ; un lien absent ou hors de sa plateforme vaut `null`. Une table
+illisible rend `playlists` entier `null` (le site dit « inconnu » : jamais un lien `null` qui se prendrait pour
+« pas de playlist »). Les playlists se lisent à part du bloc `reseaux` (`construire`) : une table illisible
+n'emporte pas les épisodes, et `reseaux.json` illisible n'a pas besoin d'elles (le bloc entier vaut alors `null`).
 
 LE BOUTON D'UN LIEN MORT
 ------------------------
@@ -233,17 +236,20 @@ def _lien_playlist(table: dict[str, Any] | None, nom: str, cle: str, prefixe: st
     return adresse if adresse and adresse.startswith(prefixe) else None
 
 
-def _playlists(titre: str | None) -> dict[str, Any]:
+def _playlists(titre: str | None) -> dict[str, Any] | None:
     """Les liens de playlists de la saison du titre (`S6-E12 …` : « Saison 6 ») et les listes SensCritique.
 
-    Décision du 2026-12-02 (« les liens des playlists ne sont pas là ») : un lien absent ou un fichier illisible
-    vaut `None`, jamais un lien inventé. Sans code de saison dans le titre, seuls les liens qui n'en dépendent pas
-    (« Toutes les recos musicales », SensCritique) sont remplis.
+    Décision du 2026-12-02 (« les liens des playlists ne sont pas là ») : un lien absent vaut `None`, jamais un
+    lien inventé. Sans code de saison dans le titre, seuls les liens qui n'en dépendent pas (« Toutes les recos
+    musicales », SensCritique) sont remplis. Une table illisible rend le tout `None` (inconnu) : des liens `None`
+    se liraient comme « pas de playlist ».
     """
     code = re.search(r"\bS(\d+)\b", titre or "")
     saison = f"Saison {int(code.group(1))}" if code else None
     spotify, deezer = _table("playlists_spotify.json", "playlists"), _table("playlists_deezer.json", "playlists")
     listes = _table("senscritique.json", "listes")
+    if spotify is None or deezer is None or listes is None:
+        return None
     return {
         "saison": saison,
         "spotify": _lien_playlist(spotify, saison or "", "id", _SPOTIFY, fabriquer=True),
@@ -267,8 +273,7 @@ def _reseaux(source_id: str, recents: list[dict[str, Any]] | None,
                             else None),
             **{reseau: {"etat": p["etat"], "lien": _https(p["lien"]), "date": _instant(p["date"])}
                for reseau, p in etats.items()}})
-    return {"episodes": episodes,
-            "playlists": _playlists(episodes[0]["titre"] if episodes else None)}
+    return {"episodes": episodes}
 
 
 def _afaire(lignes: list[dict[str, Any]] | None) -> dict[str, Any] | None:
@@ -426,11 +431,15 @@ def construire(source_id: str = "un-bon-moment", *, maintenant: datetime | None 
         coches=bord_reseaux.cases_faites(recents, posts, coches), audience=None, github=github,
         contenu=contenu, publies=monde["publies"], non_verifies=monde["non_verifies"]))
     systeme = _bloc("système", lambda: _systeme(github, bord_systeme.lire(source_id, maintenant=maintenant)))
+    reseaux = _bloc("réseaux", lambda: _reseaux(source_id, recents, posts, coches))
+    if reseaux is not None:  # lus à part : une table de playlists illisible vaut `playlists: null`, les épisodes restent
+        reseaux["playlists"] = _bloc("playlists", lambda: _playlists(
+            reseaux["episodes"][0]["titre"] if reseaux["episodes"] else None))
     return {
         "version": VERSION, "genere": _instant(maintenant.isoformat()),
         "passages": None if chaine is None else _bloc("passages", lambda: _passages(chaine)),
         "episode": None if chaine is None else _bloc("épisode", lambda: _episode(chaine)),
-        "reseaux": _bloc("réseaux", lambda: _reseaux(source_id, recents, posts, coches)),
+        "reseaux": reseaux,
         "afaire": _bloc("à faire", lambda: _afaire(lignes)),
         "liensMorts": _bloc("liens morts", lambda: _liens_morts(source_id, contenu)),
         "sorties": _bloc("sorties", lambda: _sorties(source_id, maintenant)),

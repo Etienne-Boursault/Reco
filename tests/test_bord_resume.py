@@ -199,19 +199,29 @@ def test_une_saison_absente_des_fichiers_n_a_pas_de_lien(lectures, monkeypatch):
     assert playlists["deezerTout"] and playlists["senscritique"]["serie"]
 
 
-def test_un_fichier_illisible_vaut_null_pour_ses_liens_et_le_dit(lectures, caplog):
+def test_une_table_illisible_rend_les_playlists_entieres_null_et_le_dit(lectures, caplog):
     (lectures / "data" / "playlists_deezer.json").write_text("{abîmé", encoding="utf-8")
     (lectures / "data" / "senscritique.json").unlink()
     with caplog.at_level("WARNING"):
-        playlists = _playlists()
-    assert playlists["deezer"] is None and playlists["deezerTout"] is None
-    assert playlists["senscritique"] == {"film": None, "serie": None, "livre": None, "bd": None}
-    assert playlists["spotify"] == "https://open.spotify.com/playlist/EXEMPLEspotify123"
+        resume = _construire()
+    assert resume["reseaux"]["playlists"] is None  # « inconnu » pour le site, pas des liens null qui diraient « aucune »
+    assert resume["reseaux"]["episodes"] == TEMOIN["reseaux"]["episodes"]  # les épisodes ne sont pas emportés
     assert "playlists_deezer.json illisible" in caplog.text and "senscritique.json illisible" in caplog.text
 
 
-@pytest.mark.parametrize("liste", [["pas", "une", "table"], {"film": "pas un objet"}, {"film": {"url": 3}}])
-def test_une_table_ou_une_entree_de_mauvaise_forme_vaut_null(lectures, liste):
+@pytest.mark.parametrize("fichier", ["playlists_spotify.json", "playlists_deezer.json", "senscritique.json"])
+def test_chacune_des_trois_tables_illisibles_suffit(lectures, fichier):
+    (lectures / "data" / fichier).write_text("{abîmé", encoding="utf-8")
+    assert _construire()["reseaux"]["playlists"] is None
+
+
+def test_une_table_qui_n_est_pas_un_objet_est_illisible(lectures):
+    _json(lectures / "data" / "senscritique.json", {"listes": ["pas", "une", "table"]})
+    assert _construire()["reseaux"]["playlists"] is None
+
+
+@pytest.mark.parametrize("liste", [{"film": "pas un objet"}, {"film": {"url": 3}}])
+def test_une_entree_de_mauvaise_forme_vaut_null(lectures, liste):
     _json(lectures / "data" / "senscritique.json", {"listes": liste})
     assert _playlists()["senscritique"]["film"] is None
 

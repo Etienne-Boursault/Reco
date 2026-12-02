@@ -210,6 +210,16 @@ describe('Épisode : les liens des playlists et des listes (décision du 2026-12
     expect(hrefs(html).filter((h) => LIENS_TEMOIN.includes(h))).toEqual([]);
     expect(texte(html)).not.toContain('Spotify');
     expect(texte(html)).toContain('Instagram');
+    expect(texte(html)).not.toContain('inconnu : la chaîne n’a pas pu lire les liens des playlists'); // absent n'est pas illisible
+  });
+
+  it('`playlists: null` (tables illisibles côté chaîne) se dit « inconnu », sans lien ni « aucune playlist » (F22)', async () => {
+    const r = temoin();
+    r.reseaux.playlists = null;
+    const html = await episode(r);
+    expect(texte(html)).toContain('inconnu : la chaîne n’a pas pu lire les liens des playlists et des listes SensCritique');
+    expect(hrefs(html).filter((h) => LIENS_TEMOIN.includes(h))).toEqual([]);
+    expect(texte(html)).toContain('Instagram'); // les épisodes restent
   });
 
   it('une adresse hors de sa plateforme (garde : acceptée) n’est pas affichée', async () => {
