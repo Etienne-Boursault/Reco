@@ -172,7 +172,11 @@ jour, de la sortie à J+30, la recherche de liens. Modules :
   n'écrit ni n'envoie rien et ne fait pas de `git fetch`. Variables et exploitation : `../deploy/venus/README.md`.
 - `sorties_tmdb.py` : les sorties à venir des films et séries recommandés (TMDB, dates françaises, de 7 jours avant à
   60 jours après), une fois par jour après 6 h à Paris, écrites dans `tools/output/bord/sorties.json` pour le tableau
-  de bord ; code 3 sans clé TMDB, 1 si toutes les fiches échouent (décision du 2026-12-01).
+  de bord ; code 3 sans clé TMDB, 1 si toutes les fiches échouent (décision du 2026-12-01). Seules les recos
+  validées comptent ; une date `releaseDate` entre telle quelle, sans appel ; un film sorti depuis plus d'un an et
+  une série sans prochain épisode vérifiée depuis moins de 7 jours ne sont pas réinterrogés ; 300 appels au plus
+  par passage ; une fiche en échec garde sa dernière valeur (`vus`), et le nombre de fiches non vérifiées est dit.
+  Ni le journal ni l'exception ne portent la clé (`enrich_tmdb._tmdb_get`).
 
 Limites de la V1 : seuls `album`, `musique`, `livre` et `jeu` sont servis (les films et
 les séries attendent), et la relance ne suit ni l'œuvre (`year`, alias), ni les recos
@@ -485,10 +489,22 @@ exploitation : `../deploy/venus/README.md`. Modules :
 - `bord_resume.py` : le résumé que la chaîne envoie au site pour son tableau de bord (`construire`), sans
   réseau ni écriture ; un bloc illisible vaut `null`. Le témoin `tests/fixtures/bord/resume-exemple.json` fait
   le contrat avec `src/lib/bord/resume-recu.mjs`.
-- `bord_envoi.py` : l'envoi de ce résumé (`POST /api/bord/resume`, clé `RECO_AUDIENCE_KEY` dans l'en-tête, site de
-  `SITE_URL`), à la fin de chaque passage de `tick.sh` ; GitHub est rafraîchi d'abord. Sans clé : code 3. Il garde
-  l'issue dans `envoi.json` et les clics reçus (200 au plus, 90 jours) dans `actions-recues.json`, sous le dossier
-  du tableau de bord.
+  Ses liens morts disent s'ils sont `retirable` ou pourquoi non (`a-la-main`, `tmdb`), par la même fonction que
+  l'application des clics (`bord_contenu.jugement_du_lien`) : le site ne propose un bouton que si la chaîne
+  acceptera le clic.
+- `bord_envoi.py` : l'envoi de ce résumé (`POST /api/bord/resume`, clé `RECO_AUDIENCE_KEY` dans l'en-tête `X-Reco-Cle`,
+  site de `SITE_URL`, aucune redirection suivie, réponse bornée à 100 000 octets), à la fin de chaque passage de
+  `tick.sh` ; GitHub est rafraîchi d'abord. Sans clé : code 3, rien d'appelé ni d'écrit. Il garde l'issue dans
+  `envoi.json` (`ok`, `refuse` ou `panne`, avec une phrase fixe, redite au résumé suivant ; jamais un texte du site)
+  et les clics reçus (200 au plus, purgés à 90 jours) dans `actions-recues.json`, sous le dossier du tableau de bord.
+  Un `actions: null` du site veut dire « inconnu » : le fichier n'est pas touché.
+- `bord_actions.py` : l'application de ces clics, juste après l'envoi. `youtube-fait` coche le commentaire YouTube ;
+  `retirer-lien` retire l'adresse des `links` des recos que `liens.json` cite, sur une branche
+  `contenu/liens-retires-<instant>` (une par passage, copie d'`origin/main`, `branche_de_contenu`), avec la fonction
+  que la relecture appelle aussi (`review_routes_reco.retirer_lien`). Une adresse absente de `liens.json` est
+  refusée : la clé de `/audience` suffit à forger un résumé. Chaque clic reçoit son issue (`appliquee`,
+  `pr-ouverte`, `refusee`, avec sa raison) dans `actions-recues.json`. Codes : 0, 3 (rien à faire), 1 (panne).
+  Variable : `RECO_GITHUB_TOKEN` pour ouvrir la PR. Décision du 2026-12-01.
 - `bord_distant.py` : l'audience du site, lue par `GET /api/bord` avec `RECO_AUDIENCE_KEY` ;
   la page ne lit que le cache `distant.json`, `python tools/bord_distant.py rafraichir` le
   relit (lancé détaché par la page quand il a 10 min, sa sortie ajoutée à `distant.log`,
@@ -510,9 +526,12 @@ exploitation : `../deploy/venus/README.md`. Modules :
   lus par l'API publique de GitHub (jeton `RECO_GITHUB_TOKEN` facultatif) dans le même cache
   `distant.json` et sous le même verrou que l'audience. La CI de `main` saute les exécutions
   « annulées » (`ci.yml` annule l'exécution en cours quand une nouvelle démarre), comme le
-  déploiement saute les « sautées ».
+  déploiement saute les « sautées ». Les PR ouvertes sont rangées en trois groupes : `episodes`, `sorties`
+  (`contenu/sorties-*`) et `liens` (`contenu/liens-retires-*`, ouvertes par `bord_actions`, décision du 2026-12-01).
 - `bord_systeme.py` : coûts et modèles (télémétrie locale) et image de la chaîne (`compose.yml`).
-- `bord_contenu.py` : sorties à venir, graphies apprises et liens morts, lus sur le disque.
+- `bord_contenu.py` : sorties à venir, graphies apprises et liens morts, lus sur le disque ; et
+  `jugement_du_lien` : une adresse est retirable si elle figure dans les `links` d'une reco citée par le
+  rapport, sinon `a-la-main` (`customLinks`) ou `tmdb` (`watchProviders`).
 - `bord_rendu_systeme.py` : les blocs « Santé et versions », « Coûts et modèles », « Sorties à
   venir », « Liens morts » et « Graphies apprises » (purs).
 - `review_polices/` : Bebas Neue et Inter en WOFF2, copiées de `@fontsource`, licence OFL.
@@ -556,7 +575,9 @@ sans GitHub lisible, l'état de la chaîne ; sans état de la chaîne, les PR ou
 « publication des épisodes : inconnu » est grisée), `sorties` (PR ouvertes de sorties `contenu/sorties-*` ; les
 relances partent seules, rien à faire pour Étienne : décision du 28/11/2026) et `liens` (nombre
 de liens morts du dernier rapport ; au-delà de 8 jours, une ligne grisée « rapport ancien » qui ne compte
-pas). L'étape « Publié » de la chaîne se lit aussi sur la PR fusionnée (sa date de fusion).
+pas ; puis une ligne « fusionner la PR des liens retirés » par PR `contenu/liens-retires-*` ouverte, aucune
+n'étant coupée ; sans GitHub lisible, cette ligne ne dit rien de plus, `publication` et `sorties` disant déjà
+« inconnu »). L'étape « Publié » de la chaîne se lit aussi sur la PR fusionnée (sa date de fusion).
 
 Les PR fusionnées s'accumulent d'une lecture à l'autre (par branche, la date de fusion la plus
 récente, 200 au plus) : la fenêtre de GitHub ne compte que les 30 PR fermées les plus récentes, et une
