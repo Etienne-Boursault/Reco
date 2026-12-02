@@ -95,14 +95,21 @@ def _tmdb_get(
     full = {"api_key": api_key, **(params or {})}
     try:
         r = session.get(f"{TMDB_BASE}{path}", params=full, timeout=15)
+        panne = None
     except requests.RequestException as e:
-        log.error("  HTTP : %s", e)
+        # Le message d'une panne `requests` contient l'adresse demandée, donc la clé (décision
+        # du 2026-12-01, F15) : on ne garde que le type, et l'exception levée plus bas, hors du
+        # `except`, ne chaîne pas celle de `requests`.
+        panne = type(e).__name__
+    if panne:
+        log.error("  HTTP %s : %s", path, panne)
         if strict:
-            raise TMDBAPIError(f"TMDB {path} : {e}") from e
+            raise TMDBAPIError(f"TMDB {path} : {panne}")
         return None
     if r.status_code != 200:
-        # On n'inclut pas `params` dans le log d'erreur : il contient la clé API.
-        log.error("  TMDB %s → %s : %s", path, r.status_code, r.text[:200])
+        # Ni `params` ni la clé que le corps de la réponse répéterait n'entrent dans le journal.
+        corps = r.text[:200].replace(api_key, "…") if api_key else r.text[:200]
+        log.error("  TMDB %s → %s : %s", path, r.status_code, corps)
         if strict:
             raise TMDBAPIError(
                 f"TMDB {path} → HTTP {r.status_code}",
