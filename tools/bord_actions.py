@@ -11,7 +11,8 @@ LES DEUX ACTIONS
   (`bord_reseaux.cocher`, sous son verrou) ;
 - `retirer-lien` (cible : l'adresse d'un lien mort). Décision du 2026-12-02 : la clé de /audience suffit à forger un
   résumé, donc la chaîne ne retire QUE ce que sa propre liste de liens morts (`liens.json`, écrite par
-  `verifier_liens`) cite ; sinon, refusé. L'adresse est retirée des `links` de chaque reco que cette liste cite,
+  `verifier_liens`) cite ; sinon, refusé. Une adresse que le résumé ne propose pas à retirer (`customLinks`,
+  `watchProviders` : `bord_contenu.jugement_du_lien`, la même fonction) est refusée avec sa phrase. L'adresse est retirée des `links` de chaque reco que cette liste cite,
   par la fonction commune `review_routes_reco.retirer_lien` (la route de la relecture l'appelle aussi), sur une
   copie d'`origin/main` (`branche_de_contenu.publier_branche`), jamais dans le clone vivant. Une seule branche
   `contenu/liens-retires-<instant>` par passage regroupe tous les clics du passage.
@@ -118,10 +119,16 @@ def _retirer(racine: Path, source: str, clics: list[dict[str, Any]], decisions: 
         return 1
     valables = []
     for clic in clics:
-        if str(clic.get("cible")) in morts:
-            valables.append(clic)
-        else:
+        cible = str(clic.get("cible"))
+        if cible not in morts:
             decisions[clic["id"]] = Decision("refusee", "adresse absente de la liste des liens morts")
+            continue
+        # Le même jugement que le résumé : un lien hors des `links` n'a pas de bouton, un clic forgé n'en a pas plus.
+        raison = bord_contenu.jugement_du_lien(racine / RECOS_REL / source, cible, morts[cible])[1]
+        if raison:
+            decisions[clic["id"]] = Decision("refusee", bord_contenu.RAISONS[raison])
+        else:
+            valables.append(clic)
     git = Git(racine)
     try:
         git._git("fetch", "origin")

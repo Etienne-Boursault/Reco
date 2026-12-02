@@ -110,8 +110,11 @@ def fichiers(tmp_path, monkeypatch):
             {"id": "reco-exemple-5", "titre": "Trop loin", "date": "2027-03-01", "detail": None,
              "origine": "annoncee"}]})
     _json(tmp_path / "sorties-annoncees.json", {"relancees": [f"{SOURCE}/reco-exemple-4"]})
-    for numero, titre in ((1, "Un film d'exemple"), (2, "Une série d'exemple")):
-        _json(tmp_path / "recos" / SOURCE / f"reco-exemple-{numero}.json", {"title": titre})
+    # Le premier lien mort est dans les `links` de sa reco, le second dans les `customLinks` de la sienne.
+    _json(tmp_path / "recos" / SOURCE / "reco-exemple-1.json", {
+        "title": "Un film d'exemple", "links": [{"url": "https://exemple.invalid/film/mort"}]})
+    _json(tmp_path / "recos" / SOURCE / "reco-exemple-2.json", {
+        "title": "Une série d'exemple", "links": [], "customLinks": [{"url": "http://exemple.invalid/ancien-lien"}]})
     return tmp_path
 
 
@@ -315,3 +318,43 @@ def test_les_vraies_lectures_nourrissent_le_resume(reelles):
     assert resume["systeme"]["couts"] == {"semaine": None, "precedente": None}
     texte = json.dumps(resume, ensure_ascii=False)
     assert all(interdit not in texte for interdit in ("/home/", "203.0.113", "reco-atelier", "échec dans"))
+
+
+# ---- Quel lien mort a un bouton (décision du 2026-12-01) -------------------------------------------------------
+URL = "https://exemple.invalid/lien"
+
+
+def _reco(fichiers: Path, id_: str, **champs) -> None:
+    _json(fichiers / "recos" / SOURCE / f"{id_}.json", {"title": id_, **champs})
+
+
+def test_un_lien_des_links_d_une_reco_a_son_bouton_meme_si_une_autre_le_pose_a_la_main(fichiers):
+    _reco(fichiers, "a", customLinks=[{"url": URL}])
+    _reco(fichiers, "b", links=[{"url": URL}])
+    assert bord_contenu.jugement_du_lien(fichiers / "recos" / SOURCE, URL, ["a", "b"]) == (True, None)
+
+
+def test_un_lien_de_tmdb_n_a_pas_de_bouton_et_le_dit(fichiers):
+    _reco(fichiers, "a", links=[], watchProviders=[{"url": URL}], customLinks=None)
+    assert bord_contenu.jugement_du_lien(fichiers / "recos" / SOURCE, URL, ["a"]) == (False, "tmdb")
+
+
+def test_un_lien_pose_a_la_main_n_a_pas_de_bouton_et_le_dit(fichiers):
+    _reco(fichiers, "a", customLinks=[{"url": URL}], watchProviders=[{"url": URL}])
+    assert bord_contenu.jugement_du_lien(fichiers / "recos" / SOURCE, URL, ["a"]) == (False, "a-la-main")
+
+
+@pytest.mark.parametrize("ids", [["absente"], ["../a"], ["a", "absente"]])
+def test_une_reco_illisible_ne_dit_ni_oui_ni_pourquoi(fichiers, ids):
+    _reco(fichiers, "a", customLinks=[{"url": URL}])  # illisible : « inconnu », jamais « à la main » (F22)
+    assert bord_contenu.jugement_du_lien(fichiers / "recos" / SOURCE, URL, ids) == (False, None)
+
+
+def test_une_reco_illisible_n_empeche_pas_de_retirer_un_lien_vu_dans_une_autre(fichiers):
+    _reco(fichiers, "a", links=[{"url": URL}])
+    assert bord_contenu.jugement_du_lien(fichiers / "recos" / SOURCE, URL, ["absente", "a"]) == (True, None)
+
+
+def test_une_adresse_que_aucune_reco_ne_porte_n_a_ni_bouton_ni_raison(fichiers):
+    _reco(fichiers, "a", links=[{"url": "https://exemple.invalid/autre"}], customLinks="pas une liste")
+    assert bord_contenu.jugement_du_lien(fichiers / "recos" / SOURCE, URL, ["a"]) == (False, None)

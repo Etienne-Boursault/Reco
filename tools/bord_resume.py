@@ -28,9 +28,13 @@ remplacé par un texte neutre : le site répondrait 400 et le tableau de bord se
 CE QUI RESTE À D'AUTRES
 -----------------------
 `envoi` (l'issue du dernier envoi) et `actions` (ce que la chaîne a fait des clics reçus) viennent de l'envoi :
-`construire` les prend en argument, tels que le contrat les veut, et vaut `null` sans eux. Dans
-`liensMorts`, `retirable` vaut toujours `False` et `raison` `null` tant que l'application des clics ne dit pas
-quel lien se retire.
+`construire` les prend en argument, tels que le contrat les veut, et vaut `null` sans eux.
+
+LE BOUTON D'UN LIEN MORT
+------------------------
+Dans `liensMorts`, `retirable` et `raison` viennent de `bord_contenu.jugement_du_lien`, la fonction que
+l'application des clics appelle aussi (décision du 2026-12-01) : seul un lien des `links` d'une reco se retire ;
+`raison` vaut `a-la-main` (`customLinks`) ou `tmdb` (`watchProviders`), et `null` quand les recos ne disent rien.
 """
 from __future__ import annotations
 
@@ -243,16 +247,18 @@ def _liens_morts(source_id: str, contenu: dict[str, Any]) -> dict[str, Any] | No
     liste = liens["liste"][:_LIENS]
     recos = {m["url"]: [r for r in m["recos"] if isinstance(r, str) and r] for m in liste}
     titres = _titres_des_recos(source_id, {r[:120] for ids in recos.values() for r in ids[:_RECOS]})
+    def ligne(m: dict[str, Any]) -> dict[str, Any]:
+        retirable, raison = bord_contenu.jugement_du_lien(
+            common.recos_dir_for(source_id), m["url"], recos[m["url"]])
+        return {"url": m["url"][:500], "reponse": _propre(m["reponse"], 60, "inconnue"),
+                "retirable": retirable, "raison": raison,
+                "recos": {"liste": [{"id": r[:120], "titre": _titre(titres.get(r[:120]))}
+                                    for r in recos[m["url"]][:_RECOS]],
+                          "total": len(recos[m["url"]])}}
     return {
         "date": liens["date"], "age": max(0, min(liens["age"], 10_000)), "ancien": bool(liens["ancien"]),
         "morts": liens["morts"], "nouveaux": liens["nouveaux"], "inconnus": liens["inconnus"],
-        "vivants": liens["vivants"],
-        "liste": [{"url": m["url"][:500], "reponse": _propre(m["reponse"], 60, "inconnue"),
-                   "retirable": False, "raison": None,
-                   "recos": {"liste": [{"id": r[:120], "titre": _titre(titres.get(r[:120]))}
-                                       for r in recos[m["url"]][:_RECOS]],
-                             "total": len(recos[m["url"]])}}
-                  for m in liste if m["url"]]}
+        "vivants": liens["vivants"], "liste": [ligne(m) for m in liste if m["url"]]}
 
 
 def _sorties(source_id: str, maintenant: datetime) -> dict[str, Any] | None:

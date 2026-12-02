@@ -418,10 +418,11 @@ def _passage_envoi(tmp_path, **env_en_plus):
 
 
 @pytest.mark.skipif(_SANS_ESSAI, reason="sh ou flock absent, ou Windows")
-def test_l_envoi_part_en_dernier_avant_le_ping_sans_rien_noter_quand_il_reussit(tmp_path):
+def test_l_envoi_part_juste_avant_les_clics_et_le_ping_sans_rien_noter_quand_il_reussit(tmp_path):
     appels, ligne, journal = _passage_envoi(tmp_path)
     envoi = next(i for i, a in enumerate(appels) if "python bord_envoi.py" in a and "--name reco-bord-envoi-" in a)
-    assert all("compose run" not in a for a in appels[envoi + 1:])
+    suite = [a for a in appels[envoi + 1:] if "compose run" in a]
+    assert len(suite) == 1 and "python bord_actions.py" in suite[0]  # rien d'autre entre l'envoi et le ping
     assert appels[-1].startswith("curl ") and envoi < len(appels) - 1  # le ping Kuma vient après
     assert ligne["echecs"] == [] and "bord-envoi" not in ligne["lancees"]
     assert "envoi du résumé" not in journal
@@ -448,4 +449,44 @@ def test_un_envoi_trop_long_est_coupe_et_son_conteneur_arrete(tmp_path):
     nom = re.search(r"--name (reco-bord-envoi-\d+) ", next(a for a in appels if "bord_envoi.py" in a)).group(1)
     assert f"stop {nom}" in appels
     assert "envoi du résumé au tableau de bord en échec" in journal
+    assert appels[-1].startswith("curl ")
+
+
+# ---- L'application des clics du tableau de bord, juste après l'envoi (décision du 2026-12-01) ----------
+@pytest.mark.skipif(_SANS_ESSAI, reason="sh ou flock absent, ou Windows")
+def test_les_clics_sont_appliques_apres_l_envoi_et_avant_le_ping_sans_rien_noter_quand_ils_reussissent(tmp_path):
+    appels, ligne, journal = _passage_envoi(tmp_path)
+    place = [i for i, a in enumerate(appels) if "python bord_envoi.py" in a or "python bord_actions.py" in a]
+    assert [("bord_envoi" in appels[i]) for i in place] == [True, False]
+    assert "--name reco-bord-actions-" in appels[place[1]] and "--source un-bon-moment" in appels[place[1]]
+    assert appels[-1].startswith("curl ") and place[1] < len(appels) - 1
+    assert ligne["echecs"] == [] and "clics du tableau de bord" not in journal
+
+
+@pytest.mark.skipif(_SANS_ESSAI, reason="sh ou flock absent, ou Windows")
+def test_aucun_clic_a_faire_n_est_pas_un_echec(tmp_path):
+    _, ligne, journal = _passage_envoi(tmp_path, FAUX_CODES="bord_actions.py=3")
+    assert ligne["echecs"] == [] and "clics du tableau de bord" not in journal
+
+
+@pytest.mark.skipif(_SANS_ESSAI, reason="sh ou flock absent, ou Windows")
+def test_des_clics_non_appliques_sont_dits_au_journal_et_le_ping_part_quand_meme(tmp_path):
+    appels, ligne, journal = _passage_envoi(tmp_path, FAUX_CODES="bord_actions.py=1")
+    assert "clics du tableau de bord non appliqués (code 1)" in journal
+    assert ligne["echecs"] == [] and not any(a.startswith("stop ") for a in appels)
+    assert appels[-1].startswith("curl ")
+
+
+@pytest.mark.skipif(_SANS_ESSAI, reason="sh ou flock absent, ou Windows")
+def test_un_envoi_en_echec_n_empeche_pas_d_appliquer_les_clics(tmp_path):
+    appels, _, _ = _passage_envoi(tmp_path, FAUX_CODES="bord_envoi.py=1")
+    assert any("python bord_actions.py" in a for a in appels)
+
+
+@pytest.mark.skipif(_SANS_ESSAI, reason="sh ou flock absent, ou Windows")
+def test_des_clics_trop_longs_sont_coupes_et_leur_conteneur_arrete(tmp_path):
+    appels, _, journal = _passage_envoi(tmp_path, RECO_BORD_ACTIONS_BORNE="1", FAUX_LENT="bord_actions.py")
+    nom = re.search(r"--name (reco-bord-actions-\d+) ", next(a for a in appels if "bord_actions.py" in a)).group(1)
+    assert f"stop {nom}" in appels
+    assert "clics du tableau de bord non appliqués" in journal
     assert appels[-1].startswith("curl ")

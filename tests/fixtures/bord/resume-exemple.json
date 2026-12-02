@@ -204,7 +204,7 @@
       {
         "url": "https://exemple.invalid/film/mort",
         "reponse": "404",
-        "retirable": false,
+        "retirable": true,
         "raison": null,
         "recos": {
           "liste": [
@@ -220,7 +220,7 @@
         "url": "http://exemple.invalid/ancien-lien",
         "reponse": "410",
         "retirable": false,
-        "raison": null,
+        "raison": "a-la-main",
         "recos": {
           "liste": [
             {

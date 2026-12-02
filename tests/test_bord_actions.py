@@ -193,6 +193,25 @@ def test_une_url_absente_de_la_liste_des_liens_morts_de_la_chaine_est_refusee(de
     assert _branches(depot) == []
 
 
+@pytest.mark.parametrize("champ, phrase", [("customLinks", "à corriger à la main"), ("watchProviders", "lien de TMDB")])
+def test_un_lien_hors_des_links_n_est_jamais_retire_et_la_raison_est_celle_du_resume(
+        depot, bord, pr_ouverte, champ, phrase):
+    autre = "https://www.exemple.test/hors-links"
+    _ecrire_reco(depot, "0004", **{champ: [{"url": autre}]})
+    _git(depot, "add", ".")
+    _git(depot, "commit", "-m", "un lien hors des links")
+    _git(depot, "push", "origin", "main")
+    _liens_morts(bord, {URL_A: ["0001", "0002"], autre: ["0004"]})
+    _recues(bord, _clic("aaaaaaaa", "retirer-lien", autre), _clic("bbbbbbbb", "retirer-lien", URL_A))
+
+    assert _appliquer(depot) == 0
+
+    fait = _lues(bord)["aaaaaaaa"]
+    assert (fait["etat"], fait["raison"]) == ("refusee", phrase)
+    assert _lues(bord)["bbbbbbbb"]["etat"] == "pr-ouverte"  # l'autre clic du passage part
+    assert _sur_origin(depot, f"origin/{_branches(depot)[0]}", "0004")[champ] == [{"url": autre}]
+
+
 def test_sans_liste_des_liens_morts_lisible_rien_n_est_decide(depot, bord, pr_ouverte):
     (bord / "liens.json").write_text("{pas du json", encoding="utf-8")  # inconnu : ni « absent » ni « refusé »
     _recues(bord, _clic("aaaaaaaa", "retirer-lien", URL_A))

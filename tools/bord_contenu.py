@@ -20,7 +20,9 @@ lit des fichiers locaux seulement. Chaque partie illisible vaut `None` (« incon
 from __future__ import annotations
 
 import json
+import re
 from datetime import UTC, date, datetime
+from pathlib import Path
 from typing import Any
 
 import bord_reseaux
@@ -118,6 +120,42 @@ def _liens(maintenant: datetime) -> dict[str, Any] | None:
     age = (date_sortie.jour_a_paris(maintenant) - jour_rapport).days
     return {"date": jour_rapport.isoformat(), "age": age, "ancien": age > AGE_ANCIEN,
             **comptes, "liste": liste}
+
+
+#: Pourquoi un lien mort n'a pas de bouton « retirer », et la phrase que la chaîne en donne à l'éditeur.
+RAISONS = {"a-la-main": "à corriger à la main", "tmdb": "lien de TMDB"}
+_CHAMPS = (("customLinks", "a-la-main"), ("watchProviders", "tmdb"))
+
+
+def jugement_du_lien(dossier: Path, url: str, ids: list[str]) -> tuple[bool, str | None]:
+    """`(retirable, raison)` d'un lien mort cité par les recos `ids` du `dossier` ; une règle pour le résumé et les clics.
+
+    Décision du 2026-12-01 : seule une adresse des `links` d'une reco se retire. Une adresse posée à la main
+    (`customLinks`) se corrige à la main ; celle d'un fournisseur de TMDB (`watchProviders`) serait reposée
+    par TMDB. Une reco absente ou illisible ne dit rien (F22) : sans adresse trouvée dans les `links`, le
+    jugement est alors `(False, None)`, jamais « à la main » ni « TMDB ».
+    """
+    trouvees: set[str] = set()
+    inconnu = False
+    for id_ in ids:
+        reco = None
+        if re.fullmatch(r"[a-z0-9_-]+", id_):  # un identifiant ne sort jamais du dossier des recos
+            try:
+                reco = json.loads((dossier / f"{id_}.json").read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                pass
+        if not isinstance(reco, dict):
+            inconnu = True
+            continue
+        for champ in ("links", *(c for c, _ in _CHAMPS)):
+            valeurs = reco.get(champ)
+            if isinstance(valeurs, list) and any(isinstance(v, dict) and v.get("url") == url for v in valeurs):
+                trouvees.add(champ)
+    if "links" in trouvees:
+        return True, None
+    if inconnu:
+        return False, None
+    return next(((False, raison) for champ, raison in _CHAMPS if champ in trouvees), (False, None))
 
 
 def lire(source_id: str, *, maintenant: datetime | None = None) -> dict[str, Any]:

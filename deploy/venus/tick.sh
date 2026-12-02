@@ -205,6 +205,20 @@ CODE=$?
 case "${CODE}" in 124 | 137) docker stop "${NOM}" || horodater "arrêt du conteneur ${NOM} impossible" ;; esac
 case "${CODE}" in 0 | 3) ;; *) horodater "envoi du résumé au tableau de bord en échec (code ${CODE})" ;; esac
 
+# L'application des clics que le site vient de rendre, juste après l'envoi (même passage, décision du 2026-12-01) :
+# la case YouTube se coche, un lien mort se retire sur une branche `contenu/liens-retires-…` poussée d'une copie
+# d'origin/main, jamais du clone. L'issue de chaque clic part au résumé du passage SUIVANT. Même forme que l'envoi :
+# sans verrou ni arrêt de la page de validation, une borne de temps (git et GitHub peuvent traîner), le conteneur
+# arrêté sur 124 ou 137. Codes : 0 (clics décidés ou remis), 3 (aucun clic à faire), tout autre code est une panne
+# qui laisse des clics à faire : dite au journal du mois seulement, jamais par `echec` (`passages.jsonl` est écrit).
+NOM="reco-bord-actions-$$"
+timeout --kill-after=60s "${RECO_BORD_ACTIONS_BORNE:-300}" \
+  docker compose run --rm -T --name "${NOM}" pipeline \
+  python bord_actions.py --source un-bon-moment
+CODE=$?
+case "${CODE}" in 124 | 137) docker stop "${NOM}" || horodater "arrêt du conteneur ${NOM} impossible" ;; esac
+case "${CODE}" in 0 | 3) ;; *) horodater "clics du tableau de bord non appliqués (code ${CODE})" ;; esac
+
 # Moniteur « push » Uptime Kuma : sans lui, une chaîne qui s'arrête ne se
 # remarque qu'au prochain épisode manqué. La page de validation répond au réseau
 # local et au VPN depuis le 2026-10-02, jamais à Internet ; mais qu'elle réponde
