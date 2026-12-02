@@ -114,7 +114,7 @@ def build_slack_blocks(msg: NewEpisodeMessage) -> dict:
 
 
 def build_matrix_message(msg: NewEpisodeMessage) -> dict:
-    """Construit le contenu d'un `m.room.message` Matrix (msgtype `m.notice`).
+    """Construit le contenu d'un `m.room.message` Matrix (msgtype `m.text`).
 
     `body` = texte pur (clients sans HTML) ; `formatted_body` = HTML (Element).
     On échappe le HTML des champs pour qu'un titre exotique ne casse pas le
@@ -130,7 +130,8 @@ def build_matrix_message(msg: NewEpisodeMessage) -> dict:
     if msg.published_at:
         parts.append(f"<em>Publié : {_html.escape(msg.published_at)}</em>")
     return {
-        "msgtype": "m.notice",
+        # `m.text` : Element ne notifie jamais un `m.notice` (décision « chaîne : oui » du 2026-12-02).
+        "msgtype": "m.text",
         "body": build_plain_text(msg),
         "format": "org.matrix.custom.html",
         "formatted_body": "<br>".join(parts),

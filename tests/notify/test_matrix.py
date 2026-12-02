@@ -38,7 +38,7 @@ def test_constructor_rejects_missing_config():
 def test_send_puts_to_room_send_endpoint_with_bearer():
     sess = _FakeSession()
     sender = MatrixSender("https://matrix.exemple.fr/", "s3cr3t", "!abc:exemple.fr", session=sess)
-    content = {"msgtype": "m.notice", "body": "hello"}
+    content = {"msgtype": "m.text", "body": "hello"}
     assert sender.send(content) is True
     call = sess.calls[0]
     # Room URL-encodé, endpoint client-server v3, txn id après m.room.message/.
@@ -78,7 +78,7 @@ def test_build_matrix_message_shape_and_escaping():
         source_id="un-bon-moment",
     )
     content = build_matrix_message(msg)
-    assert content["msgtype"] == "m.notice"
+    assert content["msgtype"] == "m.text"
     assert content["format"] == "org.matrix.custom.html"
     # Texte pur en fallback.
     assert "S5·E21 & co" in content["body"]
