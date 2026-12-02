@@ -43,15 +43,23 @@
  *
  * AUCUNE INFRASTRUCTURE
  * ---------------------
- * Un texte qui ressemble à un chemin de fichier, à une adresse IP, à un nom de
- * machine locale ou à une image de conteneur est refusé : le résumé est
- * affiché à une page et gardé sur disque, il ne doit pas décrire la machine
- * qui l'envoie. Une étape en échec se dit par son nom (`^[a-z0-9-]+$`),
- * jamais par son message. La raison du refus ne cite que le chemin du champ,
- * jamais sa valeur.
+ * Un texte ÉCRIT PAR LA CHAÎNE (message, nom d'étape, raison, libellé) qui
+ * ressemble à un chemin de fichier (Linux, Windows, Git Bash, `~/`), à une
+ * adresse IP (IPv4 ou IPv6), à un nom de machine locale (`.local`, `.lan`,
+ * `.home`…) ou à une image de conteneur est refusé : le résumé est affiché à
+ * une page et gardé sur disque, il ne doit pas décrire la machine qui
+ * l'envoie. Une étape en échec se dit par son nom (`^[a-z0-9-]+$`), jamais
+ * par son message. La raison du refus ne cite que le chemin du champ, jamais
+ * sa valeur.
+ *
+ * Les textes qui VIENNENT DU CORPUS ou de Whisper (titres, commentaire,
+ * graphies, identifiants d'épisode et de reco) ne sont PAS filtrés (`infra:
+ * false`, décision du 2026-12-02) : un titre « Studio.local » ou « 1.2.3.4 »
+ * est une donnée, et le refuser ferait répondre 400 à chaque envoi, donc
+ * figerait tout le tableau de bord. Ils ne sont que bornés en longueur.
  *
  * shortcut : le contrôle d'infrastructure est un filet de formes
- * (chemins, IP, `.local`, image datée), pas une liste de noms de machines ;
+ * (chemins, IP, noms locaux, image datée), pas une liste de noms de machines ;
  * le test du constructeur de la chaîne garde le reste. À renforcer si une
  * nouvelle forme apparaît.
  */
@@ -71,11 +79,17 @@ const estObjet = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 
 // --- Les formes d'infrastructure refusées dans un texte ---------------------------------
 const INFRA = [
-  /(^|[\s"'(=])\/(home|mnt|srv|var|etc|root|opt|usr|tmp|run|proc)\//, // chemin Linux
-  /\b[A-Za-z]:\\/, // chemin Windows
+  /(^|[\s"'(=])\/(home|mnt|srv|var|etc|root|opt|usr|tmp|run|proc|Users|Volumes)\//, // chemin Linux ou macOS
+  /(^|[\s"'(=])\/[A-Za-z]\/\S/, // chemin Git Bash d'un disque Windows (/c/Users/…)
+  /(^|[\s"'(=])~\//, // dossier personnel
+  /\b[A-Za-z]:[\\/]/, // chemin Windows (barre inverse ou oblique)
   /\\\\[\w.-]+\\/, // chemin réseau Windows
   /\b(?:\d{1,3}\.){3}\d{1,3}\b/, // adresse IPv4
-  /\b[\w-]+\.local\b/i, // nom de machine du réseau local
+  // Adresse IPv6 : complète (8 groupes), ou abrégée par « :: » (une heure « 12:30:45 » n'y entre pas).
+  /(?<![\w:])(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}(?![\w:])/i,
+  /(?<![\w:])(?:[0-9a-f]{1,4}:){1,7}:[0-9a-f]{1,4}/i,
+  /(^|[^\w:]):(?::[0-9a-f]{1,4}){1,7}/i,
+  /\b[\w-]+\.(?:local|lan|home|internal|localdomain)\b/i, // nom de machine du réseau local
   /\b[a-z][a-z0-9_.-]*:\d{4}-\d{2}-\d{2}[\w.-]*/, // image de conteneur étiquetée par une date
 ];
 
@@ -182,7 +196,9 @@ const poste = objet({
   date: nul(instant),
 });
 
-const titreCourt = nul(texte(200));
+// Venus du corpus ou de Whisper, pas écrits par la chaîne : jamais filtrés (voir « Aucune infrastructure »).
+const titreCourt = nul(texte(200, { infra: false }));
+const idCorpus = texte(120, { min: 1, infra: false });
 
 const modeleExtraction = objet({
   nom: nul(texte(100, { min: 1 })),
@@ -210,7 +226,7 @@ const SCHEMA = objet({
     enCours: nul(instant),
   })),
   episode: nul(objet({
-    guid: texte(120, { min: 1 }),
+    guid: idCorpus,
     titre: titreCourt,
     date: nul(instant),
     etatLu: booleen,
@@ -226,9 +242,9 @@ const SCHEMA = objet({
   })),
   reseaux: nul(objet({
     episodes: liste(objet({
-      guid: texte(120, { min: 1 }),
+      guid: idCorpus,
       titre: titreCourt,
-      commentaire: nul(texte(4000)),
+      commentaire: nul(texte(4000, { infra: false })),
       instagram: poste,
       threads: poste,
       spotify: poste,
@@ -240,7 +256,7 @@ const SCHEMA = objet({
   afaire: nul(borne(objet({
     bloc: parmi(['relecture', 'publication', 'reseaux', 'liens', 'sorties']),
     texte: texte(300, { min: 1 }),
-    guid: nul(texte(120, { min: 1 })),
+    guid: nul(idCorpus),
     inconnu: booleen,
     note: booleen,
     href: nul(lien),
@@ -258,13 +274,13 @@ const SCHEMA = objet({
       reponse: texte(60),
       retirable: booleen,
       raison: nul(parmi(['a-la-main', 'tmdb', 'sans-page'])),
-      recos: borne(objet({ id: texte(120, { min: 1 }), titre: titreCourt }), 5),
+      recos: borne(objet({ id: idCorpus, titre: titreCourt }), 5),
     }), 20),
   }, totalCoherent('liste', 'morts'))),
   sorties: nul(objet({
     liste: liste(objet({
-      id: texte(120, { min: 1 }),
-      titre: texte(200),
+      id: idCorpus,
+      titre: texte(200, { infra: false }),
       date: jour,
       jours: entier(-1000, 1000),
       relancee: nul(booleen),
@@ -290,7 +306,7 @@ const SCHEMA = objet({
   graphies: nul(objet({
     total: entier(),
     ecartees: entier(),
-    plusVues: liste(objet({ fausse: texte(200, { min: 1 }), juste: texte(200, { min: 1 }), vu: entier() }), 5),
+    plusVues: liste(objet({ fausse: texte(200, { min: 1, infra: false }), juste: texte(200, { min: 1, infra: false }), vu: entier() }), 5),
   })),
   envoi: nul(objet({
     etat: parmi(['ok', 'refuse', 'panne', 'inconnu']),

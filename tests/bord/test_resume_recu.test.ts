@@ -246,23 +246,52 @@ describe('aucune infrastructure', () => {
     ['un chemin Linux', 'échec dans /home/utilisateur/depot/tools/x.py'],
     ['un chemin Linux de montage', 'lu dans /mnt/disque/donnees'],
     ['un chemin Windows', 'lu dans C:\\Users\\moi\\depot'],
-    ['une adresse IP', 'refusé par 192.168.1.59'],
+    ['une adresse IP', 'refusé par 203.0.113.7'],
     ['un nom de machine locale', 'appel de machine.local impossible'],
+    ['un nom de machine en .lan', 'appel de serveur.lan impossible'],
+    ['un nom de machine en .home', 'appel de passerelle.home impossible'],
+    ['un chemin Windows en barres obliques', 'lu dans C:/Users/moi/depot'],
+    ['un chemin du dossier personnel', 'lu dans ~/depot/tools/x.py'],
+    ['un chemin Git Bash', 'lu dans /c/Users/moi/depot'],
+    ['un chemin macOS', 'lu dans /Users/moi/depot'],
+    ['une adresse IPv6 abrégée', 'refusé par 2001:db8::1'],
+    ['une adresse IPv6 locale', 'refusé par fe80::1ff:fe23:4567:890a'],
+    ['la boucle IPv6', 'refusé par ::1'],
+    ['une adresse IPv6 complète', 'refusé par 2001:0db8:0000:0000:0000:ff00:0042:8329'],
     ['une image de conteneur', 'image reco-atelier:2026-10-02-av18 absente'],
   ];
 
-  it.each(infras)('refuse %s dans un texte', (_nom, texte) => {
+  it.each(infras)('refuse %s dans un texte écrit par la chaîne', (_nom, texte) => {
     refuse((r) => { r.afaire.liste[0].texte = texte; }, 'afaire.liste[0].texte');
     refuse((r) => { r.envoi.raison = texte; }, 'envoi.raison');
     refuse((r) => { r.systeme.modeles.extraction.nom = texte; }, 'extraction.nom');
-    refuse((r) => { r.episode.titre = texte; }, 'episode.titre');
   });
 
-  it('laisse passer un texte ordinaire qui parle d\'un lieu ou d\'un nombre', () => {
+  it('laisse passer un texte ordinaire qui parle d\'un lieu, d\'un nombre ou d\'une heure', () => {
+    for (const ordinaire of [
+      'Vénus, un film de 1.5 million d\'entrées, vu à 12:30',
+      'Vénus et Mac : 12:30:45 sur la chaîne',
+      'Le Mac de Rust::Option, a/b et et/ou',
+      'Le 1/2 final du 3/4',
+    ]) {
+      expect(avec((r) => { r.afaire.liste[0].texte = ordinaire; }).ok, ordinaire).toBe(true);
+    }
+  });
+
+  // Un titre, un commentaire ou une graphie viennent du corpus ou de Whisper : la chaîne ne les écrit pas,
+  // et un refus ici ferait répondre 400 à chaque envoi, donc figerait tout le tableau de bord.
+  it('accepte dans les textes du corpus ce qui ressemble à de l\'infrastructure', () => {
     const v = avec((r) => {
-      r.episode.titre = 'Vénus, un film de 1.5 million d\'entrées, vu à 12:30';
+      r.episode.titre = 'Le 1.2.3.4 de Studio.local';
+      r.reseaux.episodes[0].titre = 'Studio.local, 1.2.3.4';
+      r.reseaux.episodes[0].commentaire = 'Voir C:\\Users\\x et /home/x/y, 1.2.3.4';
+      r.sorties.liste[0].titre = 'Un film à 1.2.3.4';
+      r.graphies.plusVues[0].fausse = 'Studio.local';
+      r.graphies.plusVues[0].juste = '1.2.3.4';
+      r.liensMorts.liste[0].recos.liste[0].titre = 'Film 1.2.3.4';
     });
     expect(v.ok).toBe(true);
+    expect(v.resume.episode.titre).toBe('Le 1.2.3.4 de Studio.local');
   });
 
   it('dit une étape en échec par son nom, jamais par un message', () => {
@@ -271,9 +300,9 @@ describe('aucune infrastructure', () => {
   });
 
   it('ne répète pas la valeur refusée dans sa raison', () => {
-    const v = avec((r) => { r.afaire.liste[0].texte = 'secret 192.168.1.59'; });
+    const v = avec((r) => { r.afaire.liste[0].texte = 'secret 203.0.113.7'; });
     expect(v.ok).toBe(false);
-    expect(v.raison).not.toContain('192.168');
+    expect(v.raison).not.toContain('203.0.113');
     expect(v.raison).not.toContain('secret');
   });
 });
