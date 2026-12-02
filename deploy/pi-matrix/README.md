@@ -69,6 +69,12 @@ RECO_MATRIX_ROOM='!ton-room:matrix.unebonnere.co' ./send-test.sh
 
 → tu dois voir « ✅ Test Reco… » apparaître dans Element.
 
+Le test envoie un message ordinaire (`m.text`), comme les signalements des visiteurs : Element ne
+notifie jamais un « avis » (`m.notice`, règle `.m.rule.suppress_notices`), qui s'affiche dans le
+salon sans sonner. Un essai réussi doit donc aussi faire arriver une notification (constaté le
+2026-12-02 : signalement reçu, aucune notification, tant qu'il partait en avis). Les messages de la
+chaîne (`tools/notify/formatter.py`) partent encore en avis, donc sans notification.
+
 ## 5. Referme la registration (important)
 
 Une fois **toi + le bot** créés, empêche toute nouvelle inscription :
