@@ -32,7 +32,7 @@ describe('notifyReportMatrix', () => {
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
-  it('PUT sur l endpoint room-send avec Bearer + contenu m.notice', async () => {
+  it('PUT sur l endpoint room-send avec Bearer + contenu m.text (notifié, contrairement à m.notice)', async () => {
     const fetchImpl = vi.fn(async () => new Response('{}', { status: 200 }));
     await notifyReportMatrix(makeReport(), { env: ENV, fetchImpl, txnId: () => 'TXN1' });
 
@@ -44,7 +44,7 @@ describe('notifyReportMatrix', () => {
     expect(init.method).toBe('PUT');
     expect(init.headers.Authorization).toBe('Bearer s3cr3t');
     const content = JSON.parse(init.body);
-    expect(content.msgtype).toBe('m.notice');
+    expect(content.msgtype).toBe('m.text');
     expect(content.body).toContain('ubm-0042');
     expect(content.body).toContain('Lien mort');
     expect(content.formatted_body).toContain('<strong>');
