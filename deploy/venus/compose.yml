@@ -49,11 +49,12 @@ services:
   # (28/11/2026, README.md) refuse en plus tout nom de domaine étranger, contre
   # le « DNS rebinding » ; un autre nom se déclare dans RECO_REVIEW_HOTES.
   #
-  # Jusqu'au 2026-10-02 elle n'écoutait que sur 10.8.0.1, l'adresse du VPN. Mais
+  # Jusqu'au 2026-10-02 elle n'écoutait que sur l'adresse du VPN. Mais
   # l'éditeur, chez lui, devait monter un VPN pour atteindre une machine à trois
   # mètres de lui : décision prise d'ouvrir au réseau local. Elle écoute donc sur
   # toutes les interfaces, et ufw n'autorise le port 8000 que depuis
-  # 192.168.1.0/24 et 10.8.0.0/24 — Internet reste exclu par le refus par défaut.
+  # la plage du réseau local et celle du VPN — Internet reste exclu par le refus
+  # par défaut. Les adresses réelles restent hors du dépôt.
   #
   # ⚠️ Conséquence assumée : tout appareil du Wi-Fi peut valider, écarter ou
   # modifier une reco. Pour refermer sans perdre l'accès local, le motif existe

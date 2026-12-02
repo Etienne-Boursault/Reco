@@ -88,7 +88,7 @@ from match_youtube import _build_suffix_regex
 # Mesuré sur le CPU de venus le 2026-09-17 : 4,8 × le temps réel, un épisode de
 # 82 min en ~17 min. `large-v3` y tient 1,4 × : une heure par épisode.
 WHISPER_MODEL = "large-v3-turbo"
-DEFAULT_REVIEW_URL = "http://10.8.0.1:8000"
+DEFAULT_REVIEW_URL = "http://localhost:8000"  # sur la machine de la chaîne, RECO_REVIEW_URL (.env) la remplace
 
 Notify = Callable[[str], None]
 PasseLiens = Callable[[str, set[str]], Any]

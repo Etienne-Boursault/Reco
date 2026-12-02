@@ -171,3 +171,43 @@ def test_la_garde_des_marques_voit_chaque_forme_et_laisse_passer_les_renvois_lis
         "tools/a.py:1", "tools/a.py:2", "tools/a.py:3", "tools/a.py:4", "tools/a.py:5", "tools/a.py:6", "tools/a.py:7",
         "tools/a.py:8", "tools/a.py:9", "tools/a.py:10", "tools/a.py:11",
     ]
+
+
+# --- Aucune adresse du réseau de la chaîne dans le dépôt (décision du 2026-12-02) -----------------------------------
+#
+# POURQUOI — le dépôt est public : l'adresse locale de la machine de la chaîne, celle du VPN et leurs plages étaient
+# écrites dans la documentation de déploiement, puis l'une d'elles est revenue dans un test. On les garde par leur
+# empreinte (SHA-256, 16 premiers signes), pour que ce test ne les écrive pas lui-même. Tout le dépôt est contrôlé,
+# tests compris. Pour un exemple, prendre une adresse réservée à la documentation (`203.0.113.7`, `198.51.100.0/24`).
+EMPREINTES_INTERDITES = frozenset({"2b20540ab0f12677", "6630f1d0895e1a29", "d01a825c13311b46", "6e6de366f1f6bea1"})
+ADRESSE_IPV4 = re.compile(r"(?<![\d.])\d{1,3}(?:\.\d{1,3}){3}(?:/\d{1,2})?(?![\d.])")
+
+
+def _adresses_interdites(fichiers: dict[str, str], interdites: frozenset[str] = EMPREINTES_INTERDITES) -> list[str]:
+    """`fichier:ligne` de chaque adresse dont l'empreinte est interdite."""
+    import hashlib
+    return [
+        f"{rel}:{n}"
+        for rel, texte in sorted(fichiers.items())
+        for n, ligne in enumerate(texte.splitlines(), 1)
+        if any(hashlib.sha256(a.encode()).hexdigest()[:16] in interdites for a in ADRESSE_IPV4.findall(ligne))
+    ]
+
+
+def test_aucune_adresse_du_reseau_de_la_chaine_dans_le_depot():
+    trouvees = _adresses_interdites(_textes_suivis())
+    assert not trouvees, (
+        "Adresse du réseau de la chaîne dans le dépôt public ; écrire `<adresse-locale>` ou une adresse "
+        "réservée à la documentation :\n  " + "\n  ".join(trouvees)
+    )
+
+
+def test_la_garde_des_adresses_voit_une_adresse_interdite_avec_ou_sans_plage():
+    # Rouge sur le défaut : l'empreinte d'une adresse de documentation tient lieu d'adresse interdite.
+    import hashlib
+    interdites = frozenset(hashlib.sha256(a.encode()).hexdigest()[:16] for a in ("203.0.113.7", "198.51.100.0/24"))
+    fichiers = {
+        "deploy/a.md": "sur <http://203.0.113.7:8000>\nplage `198.51.100.0/24`\n",
+        "tests/b.py": "ip = '203.0.113.70'  # autre adresse\nv = '1.203.0.113.7'\n",
+    }
+    assert _adresses_interdites(fichiers, interdites) == ["deploy/a.md:1", "deploy/a.md:2"]
