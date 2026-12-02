@@ -106,6 +106,30 @@ describe('ajouter', () => {
     expect(lire(racine).actions).toHaveLength(1);
   });
 
+  it('une action déjà « faite » dont la cible est encore proposée se redemande : elle est remplacée, jamais doublée', () => {
+    const a = ajouter(racine, { type: 'retirer-lien', cible: lien(1) }, T0);
+    acquitter(racine, [{ id: a.action.id, etat: 'pr-ouverte', raison: null }], T0);
+    expect(lire(racine).actions[0].etat).toBe('faite');
+
+    const r = ajouter(racine, { type: 'retirer-lien', cible: lien(1) }, new Date('2026-12-02T10:00:00Z'));
+
+    expect(r.ok).toBe(true);
+    expect(lire(racine).actions).toEqual([{
+      id: a.action.id, type: 'retirer-lien', cible: lien(1), heure: '2026-12-02T10:00:00.000Z',
+      etat: 'demandee', raison: null, acquittee: null,
+    }]);
+  });
+
+  it('seule une action « demandee » compte comme doublon, même quand une « faite » existe pour la cible', () => {
+    ajouter(racine, { type: 'youtube-fait', cible: 'guid-1' }, T0);
+    const id = lire(racine).actions[0].id;
+    acquitter(racine, [{ id, etat: 'appliquee', raison: null }], T0);
+    ajouter(racine, { type: 'youtube-fait', cible: 'guid-1' }, T0); // redemandée
+    const r = ajouter(racine, { type: 'youtube-fait', cible: 'guid-1' }, T0); // double clic
+    expect(r).toEqual({ ok: false, raison: 'deja-demandee' });
+    expect(lire(racine).actions).toHaveLength(1);
+  });
+
   it('deux cibles différentes donnent deux identifiants différents', () => {
     const a = ajouter(racine, { type: 'youtube-fait', cible: 'guid-1' }, T0);
     const b = ajouter(racine, { type: 'youtube-fait', cible: 'guid-2' }, T0);

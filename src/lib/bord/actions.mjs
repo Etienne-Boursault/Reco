@@ -14,10 +14,11 @@
  * L'IDENTIFIANT
  * -------------
  * C'est l'empreinte du type et de la cible : un double clic retombe sur la
- * même action et n'en ajoute pas. Une cible qui a déjà une action (de n'importe
- * quel type) n'en reçoit pas d'autre, sauf si cette action a échoué : une
- * action échouée se redemande, elle est alors REMPLACÉE (même identifiant,
- * jamais deux lignes).
+ * même action et n'en ajoute pas. Une cible qui a déjà une action EN ATTENTE
+ * (`demandee`, de n'importe quel type) n'en reçoit pas d'autre. Une action
+ * `faite` ou `echouee` dont la cible est encore proposée se redemande (décision
+ * du 2026-12-02 : la PR de retrait peut avoir été refermée, le lien rester) :
+ * elle est alors REMPLACÉE (même identifiant, jamais deux lignes).
  *
  * LES ÉTATS
  * ---------
@@ -137,10 +138,11 @@ export function ajouter(racine, demande, maintenant = new Date()) {
   if (lu.etat !== 'ok') return { ok: false, raison: 'inconnu' };
 
   const id = empreinte(type, cible);
-  if (lu.actions.some((a) => a.cible === cible && a.etat !== 'echouee')) return { ok: false, raison: 'deja-demandee' };
+  // Seule une action encore `demandee` est un doublon (un double clic).
+  if (lu.actions.some((a) => a.cible === cible && a.etat === 'demandee')) return { ok: false, raison: 'deja-demandee' };
 
   const action = { id, type, cible, heure: maintenant.toISOString(), etat: 'demandee', raison: null, acquittee: null };
-  const place = lu.actions.findIndex((a) => a.id === id); // forcément échouée ici
+  const place = lu.actions.findIndex((a) => a.id === id); // forcément faite ou échouée ici
   if (place >= 0) {
     lu.actions[place] = action;
   } else if (lu.actions.length >= MAX_ACTIONS) {
