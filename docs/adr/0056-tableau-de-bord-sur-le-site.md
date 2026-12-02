@@ -75,7 +75,9 @@ traitement des épisodes (passages, étapes, réseaux, liens morts, sorties,
   proposée se redemande (la PR de retrait a pu être refermée).
 - **Un clic ne vise qu'une cible que le dernier résumé propose** : un épisode
   dont le commentaire YouTube est attendu, ou un lien mort listé avec son
-  bouton. Même hôte et même port exigés : `Origin` comparé à `Host`,
+  bouton. Même nom d'hôte exigé (le port n'est pas comparé : derrière le
+  mandataire, `Host` peut porter un port que `Origin` n'a pas ; la clé reste
+  exigée) : `Origin` comparé à `Host`,
   `Sec-Fetch-Site` `same-origin` s'il est présent, `Origin: null` refusé. Les
   pages `/bord`, quand elles existeront, seront servies avec
   `Referrer-Policy: same-origin`, sous lequel le navigateur envoie le vrai
