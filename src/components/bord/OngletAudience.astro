@@ -99,7 +99,7 @@ if (a) {
     ...(mesureNouvelle ? {} : { lignes: [], dit: 'pas encore mesuré : aucune visite ne dit son système.' }),
   });
 }
-const droite = a
+const droite: (Groupe & { unite: string })[] = a
   ? [
       // Sous les confirmés d'avant les signaux, ces deux listes sont vides faute de mesure, pas faute de visite : comme la gauche (F22).
       { titre: 'Pages les plus vues', ...lignes(a.topPages, undefined, a.pagesDistinctes), dit: sansSignal ? 'pas encore mesuré : tant qu’aucun signal n’est reçu, personne n’est confirmable.' : 'aucune page vue.', unite: 'pages' },
