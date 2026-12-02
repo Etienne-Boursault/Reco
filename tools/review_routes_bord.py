@@ -74,11 +74,8 @@ class BordRoutesMixin:
         publies = bord_reseaux.episodes_recents(
             self.source_id, etat, episodes, bord_reseaux.N_PUBLICATION)
         recents = None if publies is None else publies[:bord_reseaux.N_RECENTS]
-        try:
-            coches = bord_reseaux.lire()
-        except bord_reseaux.EtatIllisible as exc:
-            log.warning("bord : %s", exc)
-            coches = None  # la page le signale ; aucune case ne s'y écrira
+        # Une source illisible vaut `None` : la page le signale ; aucune case ne s'y écrira.
+        coches, posts = bord_reseaux.charger()
         # Le cache seul, jamais le réseau : un rafraîchissement part détaché (2b).
         audience = bord_distant.lire()
         github = bord_github.lire()  # de même (3a)
@@ -87,8 +84,8 @@ class BordRoutesMixin:
         self._send(200, bord_rendu.rendre_bord(
             titre=source.get("title", self.source_id),
             afaire=bord_afaire.a_faire_depuis(
-                episodes=episodes, groups=groups, recents=recents, coches=coches,
-                audience=audience, github=github, contenu=contenu, publies=publies,
+                episodes=episodes, groups=groups, recents=recents,
+                coches=bord_reseaux.cases_faites(recents, posts, coches), audience=audience, github=github, contenu=contenu, publies=publies,
                 non_verifies=bord_reseaux.non_verifies(etat, episodes)),
             audience=audience, github=github, systeme=systeme, contenu=contenu,
             chaine=bord_chaine.etat_chaine(

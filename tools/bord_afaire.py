@@ -27,6 +27,10 @@ LES LIGNES DE « À FAIRE D'ABORD »
 - sorties : les PR ouvertes de sorties (`contenu/sorties-*`) à fusionner, lues de même ;
   « inconnu » si GitHub n'est pas lisible. Choix du 28/11/2026 : les recos « à relancer »
   se relancent seules chaque jour, il n'y a rien à faire pour Étienne ;
+- réseaux : `coches` n'est plus `reseaux.json` seul. Décision du 2026-12-01 (tableau de bord sur le
+  site) : `bord_reseaux.cases_faites` y réunit `reseaux_publies.json` (Instagram, Threads, Spotify, Deezer,
+  SensCritique) et le commentaire YouTube de `reseaux.json`. Un réseau « pas enregistré » y figure, donc n'est
+  pas réclamé : seul le commentaire YouTube non coché reste « à faire ». Ce module ne lit toujours aucun fichier ;
 - liens morts : le résumé du contrôle du lundi (`bord_contenu.lire()`), « inconnu » sans
   rapport.
 Une ligne peut porter `href` : le rendu ne le suit que pour `https://github.com/` (F21).
@@ -340,7 +344,7 @@ def a_faire(*, episodes: dict[str, dict], groups: dict[str, list[dict]],
 
     - `episodes`, `groups` : ceux de `review_render._load_groups` ;
     - `recents` : `bord_reseaux.episodes_recents` (None : état de la chaîne illisible) ;
-    - `coches` : `bord_reseaux.lire()` (None : `EtatIllisible`) ;
+    - `coches` : `bord_reseaux.cases_faites(…)` (None : une des deux sources est illisible) ;
     - `signalements`, `liens`, `sorties` : les lignes déjà rédigées par leur source,
       None tant qu'elle n'est pas lue ; `publication` : de même, avec le
       repli sur `publies` (la fenêtre de publication, `recents` à défaut) quand GitHub n'est pas lisible.

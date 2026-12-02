@@ -89,16 +89,12 @@ def _lignes(source_id: str, fuseau) -> tuple[list[str], int]:
     # La publication regarde 10 épisodes, les cases les 3 derniers.
     publies = bord_reseaux.episodes_recents(source_id, etat, episodes, bord_reseaux.N_PUBLICATION)
     recents = None if publies is None else publies[:bord_reseaux.N_RECENTS]
-    try:
-        coches = bord_reseaux.lire()
-    except bord_reseaux.EtatIllisible as exc:
-        log.warning("rappel : %s", exc)
-        coches = None
+    coches, posts = bord_reseaux.charger()  # une source illisible vaut `None` (inconnu)
     lus = {"audience": bord_distant.lire(relancer=False),
            "github": bord_github.lire(relancer=False)}
     items = bord_afaire.a_faire_depuis(
-        episodes=episodes, groups=groups, recents=recents, coches=coches,
-        audience=lus["audience"], github=lus["github"], contenu=bord_contenu.lire(source_id),
+        episodes=episodes, groups=groups, recents=recents,
+        coches=bord_reseaux.cases_faites(recents, posts, coches), audience=lus["audience"], github=lus["github"], contenu=bord_contenu.lire(source_id),
         publies=publies, non_verifies=bord_reseaux.non_verifies(etat, episodes))
     lignes, taches = [], 0
     for item in items:
