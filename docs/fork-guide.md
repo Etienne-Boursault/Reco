@@ -204,7 +204,11 @@ prompt, qui ont produit l'essentiel des corrections de ce corpus. Cf. §8 ter.
 
 Depuis AU-2 B (27/11/2026), le navigateur garde une entrée de stockage local
 (`reco.mesure`, 13 mois sans prolongation) et n'envoie que trois oui/non ; un refus en un
-clic dans le pied de page, GPC et DNT coupent l'envoi. **Si vous forkez, adaptez vos
+clic dans le pied de page, GPC et DNT coupent l'envoi. Depuis le 1/12/2026 le navigateur
+envoie aussi, au premier passage de la page en arrière-plan, un signal de fin
+(`src/utils/finDeVisite.ts` : tranche de durée parmi quatre, jamais la durée exacte, et un
+oui/non « a interagi »), et la ligne de visite porte l'appareil (téléphone, tablette,
+ordinateur) et le système (ADR 0055). **Si vous forkez, adaptez vos
 mentions légales** : `src/pages/mentions-legales.astro` décrit chaque champ écrit et son
 test (`tests/about/test_mentions_legales.test.ts`) le relit contre le code. Crédits à
 conserver : X4BNet `lists_vpn` (MIT) et DB-IP IP to ASN Lite (CC BY 4.0, https://db-ip.com).
@@ -226,6 +230,18 @@ répond 404 et la mesure ne distingue pas les visiteurs.
 
 Les fichiers de mesure sont supprimés au bout de 13 mois par le serveur
 (`src/server/retention.mjs`, ADR 0052).
+
+### Tableau de bord de l'éditeur (ADR 0056)
+
+Le serveur reçoit deux adresses pour le tableau de bord : `POST /api/bord/resume`
+(la chaîne de traitement y envoie son résumé, clé dans l'en-tête `X-Reco-Cle`) et
+`POST /bord/action` (les clics de l'éditeur, formulaires HTML sans script, clé dans un
+champ caché). **Un fork n'a rien de plus à configurer que `RECO_AUDIENCE_KEY`**, la
+variable de la clé de `/audience` : sans elle, les deux adresses répondent 404, comme
+`/audience`. Elles écrivent deux fichiers sous `tools/output/bord-site/` : `resume.json`
+(le dernier résumé reçu) et `actions.json` (les clics, 200 au plus, purgés 90 jours après
+leur acquittement). Les clics ne retirent jamais un lien
+eux-mêmes : la chaîne le fait dans une branche de contenu.
 
 ### Modèle d'extraction (chaîne venus)
 

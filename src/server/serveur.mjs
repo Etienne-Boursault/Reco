@@ -14,6 +14,8 @@ import { creerExclusion } from '../lib/audience/exclusion.mjs';
 import { adresseCliente, hoteDe, mesurerVisite, sourcesDe } from '../lib/audience/mesure.mjs';
 import { creerSignal } from '../lib/audience/signal.mjs';
 import { ENTETES_PIXEL, PIXEL_GIF } from '../lib/tracking/pixel.mjs';
+import { creerAction } from './bord-action.mjs';
+import { creerEnvoi } from './bord-envoi.mjs';
 import { envelopper } from './compression.mjs';
 import { METHODES_STATIQUES, fichierPour, servirFichier } from './fichiers.mjs';
 import { chargerRedirections, rediriger } from './redirections.mjs';
@@ -29,6 +31,14 @@ const EXCLUSION = creerExclusion();
 const SIGNALER_VUE = creerSignal({ sourcesConnues: SOURCES_CONNUES, exclut: EXCLUSION.exclut });
 
 /**
+ * Les deux adresses du tableau de bord reçues par Node (décision du
+ * 2026-12-01, ADR 0056) : l'envoi du résumé de la chaîne et les clics de
+ * l'éditeur. Chacune a son état (limite d'envois) : un seul pour tout le
+ * processus. Elles n'existent que si la clé de `/audience` est configurée.
+ */
+const BORD = { envoyer: creerEnvoi(), agir: creerAction() };
+
+/**
  * Traite une requête : fichier construit si l'URL en désigne un, sinon Astro.
  *
  * L'ordre n'est pas indifférent. Le statique passe en premier parce qu'il
@@ -36,7 +46,7 @@ const SIGNALER_VUE = creerSignal({ sourcesConnues: SOURCES_CONNUES, exclut: EXCL
  * route à la demande ne doit jamais masquer un fichier réellement construit.
  */
 export function traiter(handler, racine, req, res, mesurer = mesurerVisite,
-  redirections = new Map(), signaler = SIGNALER_VUE, exclut = EXCLUSION.exclut) {
+  redirections = new Map(), signaler = SIGNALER_VUE, exclut = EXCLUSION.exclut, bord = BORD) {
   // La mesure se pose AVANT tout aiguillage, pour couvrir aussi bien une page
   // servie depuis le disque qu'une route à la demande ou un 404. Elle
   // n'écrit rien tout de suite : elle s'abonne à la fin de la réponse, quand
@@ -49,6 +59,20 @@ export function traiter(handler, racine, req, res, mesurer = mesurerVisite,
   // dans Astro : il doit partager l'empreinte du jour des visites. Toute
   // méthode y va, le gestionnaire répond 405 aux autres.
   if ((req.url || '').split('?')[0] === '/api/vue') return signaler(req, res);
+
+  // Le tableau de bord (décision du 2026-12-01) : l'envoi du résumé par la
+  // chaîne et les clics de l'éditeur, en Node, pour la même raison que le
+  // signal (ils écrivent sur le disque du processus). Sans clé configurée ou
+  // avec une fausse, ils répondent la page 404 du site, comme `/audience`.
+  //
+  // EN-TÊTES : ces deux adresses posent `Cache-Control: no-store` et
+  // `Referrer-Policy: same-origin` sur leurs réponses (`ENTETES_PRIVES`,
+  // `lib/bord/requete.mjs`). Les pages `/bord` (clé dans l'adresse) devront
+  // être servies avec la même politique de référent : sous `no-referrer`, le
+  // navigateur envoie `Origin: null` pour un POST et chaque clic serait refusé.
+  const adresse = (req.url || '').split('?')[0];
+  if (adresse === '/api/bord/resume') return bord.envoyer(req, res, () => repondre404(res, racine));
+  if (adresse === '/bord/action') return bord.agir(req, res, () => repondre404(res, racine));
 
   // Le clic sortant (`/api/click`) passe par Astro, qui ne partage pas l'état
   // de ce processus : l'exclusion de l'éditeur (R-14, 27/11/2026) se tranche
@@ -131,9 +155,9 @@ export function repondre404(res, racine, { lire = readFileSync } = {}) {
  * moment de l'appel finit toujours par pointer sur le vrai dossier.
  */
 export function creerServeur(handler, racine, mesurer = mesurerVisite,
-  redirections = chargerRedirections(), signaler = SIGNALER_VUE, exclut = EXCLUSION.exclut) {
+  redirections = chargerRedirections(), signaler = SIGNALER_VUE, exclut = EXCLUSION.exclut, bord = BORD) {
   return http.createServer(
-    (req, res) => traiter(handler, racine, req, res, mesurer, redirections, signaler, exclut));
+    (req, res) => traiter(handler, racine, req, res, mesurer, redirections, signaler, exclut, bord));
 }
 
 /**

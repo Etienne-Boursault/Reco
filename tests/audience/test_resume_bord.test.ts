@@ -39,7 +39,7 @@ function agregat(over: Partial<Agregat> = {}): Agregat {
     visitesRobots: 40, prechargements: 1, clics: 2, clicsPour100Visiteurs: 33.3,
     clicsHorsPeriode: 0, topPages: compte(7), pagesDistinctes: 7,
     provenances: compte(6).map((c) => ({ ...c, cle: `site-${c.n}.test` })), provenancesDistinctes: 6,
-    appareils: [{ cle: 'mobile', n: 3 }], langues: [{ cle: 'fr', n: 3 }],
+    appareils: [{ cle: 'telephone', n: 3 }], systemes: [{ cle: 'ios', n: 3 }], langues: [{ cle: 'fr', n: 3 }],
     paysConnus: [{ cle: 'FR', n: 3 }], paysIndisponible: false,
     erreurs404: [{ cle: '/vieux', n: 1 }], sondes: 4, plateformes: [{ cle: 'tmdb', n: 2 }],
     dureeMedianeMs: 12, bascule: '2026-11-25', colonnes: COLONNES,

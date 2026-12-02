@@ -27,6 +27,7 @@ import {
   compterColonnes,
   dateDeBascule,
   estSignal,
+  estVisite,
   joursEnPanne,
   sommerColonnes,
   type Colonnes,
@@ -41,7 +42,10 @@ export interface Visite {
   robot: boolean;
   /** Absent des mesures d'avant le 2026-10-21 : elles restent comptées. */
   prechargement?: boolean;
+  /** `telephone`, `tablette`, `ordinateur`, `inconnu` ; `mobile` sur les lignes d'avant le 2026-12-01. */
   appareil: string;
+  /** `ios`, `android`, `windows`, `mac`, `linux`, `autre`, `inconnu` ; absent avant le 2026-12-01. */
+  systeme?: string;
   provenance: string | null;
   langue: string | null;
   pays: string | null;
@@ -126,7 +130,10 @@ export interface Agregat {
   provenances: Compte[];
   /** Les provenances distinctes avant la coupe de `provenances` (même raison). */
   provenancesDistinctes: number;
+  /** Les anciennes lignes `mobile` y figurent sous « mobile (avant) », jamais comme téléphone. */
   appareils: Compte[];
+  /** Absent des lignes d'avant le 2026-12-01 : comptées « inconnu ». */
+  systemes: Compte[];
   langues: Compte[];
   paysConnus: Compte[];
   /** `true` si aucune visite ne porte de pays : la mesure est absente. */
@@ -153,7 +160,7 @@ export interface Agregat {
  * `/wp-login.php` ou `/.env` : ils restent dans « Liens morts qui circulent »,
  * pas dans la fréquentation.
  */
-function estConsultation(v: Visite): boolean {
+export function estConsultation(v: Visite): boolean {
   return !v.prechargement && v.statut < 400;
 }
 
@@ -166,7 +173,7 @@ function estConsultation(v: Visite): boolean {
  * des robots qui se font passer pour Chrome. Le critère se lit dans les
  * mesures déjà écrites, il s'applique donc aussi à l'historique.
  */
-function estHumaine(v: Visite): boolean {
+export function estHumaine(v: Visite): boolean {
   return !v.robot && Boolean(v.langue);
 }
 
@@ -199,7 +206,7 @@ export function estSonde(chemin: string): boolean {
  * que `unebonnere.co` arrivait en tête des provenances. La page passe donc
  * aussi l'hôte sous lequel on la consulte, pour nettoyer l'historique.
  */
-function estInterne(provenance: string | null, hote: string | null): boolean {
+export function estInterne(provenance: string | null, hote: string | null): boolean {
   if (!provenance || !hote) return false;
   const racine = hote.replace(/^www\./, '');
   return provenance === racine || provenance.endsWith(`.${racine}`);
@@ -210,14 +217,14 @@ function estInterne(provenance: string | null, hote: string | null): boolean {
  * page. Un préchargement compte — il suppose une page déjà ouverte, et vient
  * de la même adresse —, une erreur non.
  */
-function compterVisiteurs(humaines: Visite[]): number {
+export function compterVisiteurs(humaines: Visite[]): number {
   return new Set(
     humaines.filter((x) => x.statut < 400).map((x) => x.visiteur).filter(Boolean),
   ).size;
 }
 
 /** Les jours disponibles pour une racine donnée, du plus ancien au plus récent. */
-function joursDisponibles(dossier: string): string[] {
+export function joursDisponibles(dossier: string): string[] {
   if (!existsSync(dossier)) return [];
   return readdirSync(dossier)
     .filter((f) => /^\d{4}-\d{2}-\d{2}\.jsonl$/.test(f))
@@ -251,7 +258,7 @@ export function sourcesDisponibles(racine: string): string[] {
  * Une ligne tronquée — coupure au milieu d'une écriture — ne doit pas faire
  * échouer la lecture des milliers d'autres.
  */
-function lireJsonl<T>(chemin: string): T[] {
+export function lireJsonl<T>(chemin: string): T[] {
   if (!existsSync(chemin)) return [];
   const lignes: T[] = [];
   for (const ligne of readFileSync(chemin, 'utf8').split('\n')) {
@@ -266,7 +273,7 @@ function lireJsonl<T>(chemin: string): T[] {
 }
 
 /** Tous les comptes, du plus fréquent au moins fréquent, sans coupe. */
-function compterTout(valeurs: (string | null)[]): Compte[] {
+export function compterTout(valeurs: (string | null)[]): Compte[] {
   const par = new Map<string, number>();
   for (const v of valeurs) {
     if (v === null || v === undefined || v === '') continue;
@@ -277,7 +284,7 @@ function compterTout(valeurs: (string | null)[]): Compte[] {
     .sort((a, b) => b.n - a.n || a.cle.localeCompare(b.cle));
 }
 
-function compter(valeurs: (string | null)[], limite = 12): Compte[] {
+export function compter(valeurs: (string | null)[], limite = 12): Compte[] {
   return compterTout(valeurs).slice(0, limite);
 }
 
@@ -286,6 +293,31 @@ function mediane(valeurs: number[]): number | null {
   const tri = [...valeurs].sort((a, b) => a - b);
   const milieu = Math.floor(tri.length / 2);
   return tri.length % 2 ? tri[milieu] : Math.round((tri[milieu - 1] + tri[milieu]) / 2);
+}
+
+/** Les dossiers de visites et de clics des sources, et les jours lus sur les `nbJours` derniers. */
+export function periodeLue(
+  racine: string,
+  sourceId: string | string[],
+  nbJours: number,
+  aujourdhui: Date,
+): { dossiers: { visites: string; clics: string }[]; jours: string[] } {
+  const sources = Array.isArray(sourceId) ? sourceId : [sourceId];
+  const dossiers = sources.map((s) => ({
+    visites: join(racine, 'tools', 'output', 'audience', s),
+    clics: join(racine, 'tools', 'output', 'clicks', s),
+  }));
+
+  const borne = new Date(aujourdhui);
+  borne.setUTCDate(borne.getUTCDate() - (nbJours - 1));
+  const depuis = borne.toISOString().slice(0, 10);
+
+  const jours = [
+    ...new Set(
+      dossiers.flatMap((d) => [...joursDisponibles(d.visites), ...joursDisponibles(d.clics)]),
+    ),
+  ].filter((j) => j >= depuis).sort();
+  return { dossiers, jours };
 }
 
 /**
@@ -313,21 +345,7 @@ export function agreger({
   /** L'hôte du tableau de bord : ses propres pages ne sont pas une provenance. */
   hoteDuSite?: string | null;
 }): Agregat {
-  const sources = Array.isArray(sourceId) ? sourceId : [sourceId];
-  const dossiers = sources.map((s) => ({
-    visites: join(racine, 'tools', 'output', 'audience', s),
-    clics: join(racine, 'tools', 'output', 'clicks', s),
-  }));
-
-  const borne = new Date(aujourdhui);
-  borne.setUTCDate(borne.getUTCDate() - (nbJours - 1));
-  const depuis = borne.toISOString().slice(0, 10);
-
-  const jours = [
-    ...new Set(
-      dossiers.flatMap((d) => [...joursDisponibles(d.visites), ...joursDisponibles(d.clics)]),
-    ),
-  ].filter((j) => j >= depuis).sort();
+  const { dossiers, jours } = periodeLue(racine, sourceId, nbJours, aujourdhui);
 
   const visites: Visite[] = [];
   const humaines: Visite[] = [];
@@ -340,7 +358,7 @@ export function agreger({
     const lignes = dossiers.flatMap((d) => lireJsonl<Visite | Signal>(join(d.visites, `${jour}.jsonl`)));
     return {
       jour,
-      v: lignes.filter((l) => !estSignal(l)) as Visite[],
+      v: lignes.filter(estVisite) as Visite[],
       signaux: lignes.filter(estSignal) as Signal[],
     };
   });
@@ -408,7 +426,8 @@ export function agreger({
     pagesDistinctes: toutesPages.length,
     provenances: toutesProvenances.slice(0, 12),
     provenancesDistinctes: toutesProvenances.length,
-    appareils: compter(consultees.map((v) => v.appareil), 4),
+    appareils: compter(consultees.map((v) => (v.appareil === 'mobile' ? 'mobile (avant)' : v.appareil)), 5),
+    systemes: compter(consultees.map((v) => v.systeme ?? 'inconnu'), 7),
     langues: compter(consultees.map((v) => v.langue), 8),
     paysConnus: compter(consultees.map((v) => v.pays), 12),
     paysIndisponible: consultees.length > 0 && consultees.every((v) => !v.pays),

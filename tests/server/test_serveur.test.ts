@@ -254,6 +254,85 @@ describe('adresse exclue (R-14, 27/11/2026)', () => {
   });
 });
 
+describe('tableau de bord : l’envoi du résumé et les clics, servis par Node', () => {
+  /** Un serveur dont les deux adresses sont des doublures qui notent ce qu'elles reçoivent. */
+  async function monterAvecBord() {
+    const appels: Appels = { recu: [] };
+    const bord: string[] = [];
+    const note = (nom: string) => (req: any, res: any) => {
+      bord.push(`${nom} ${req.method} ${req.url}`);
+      res.writeHead(204);
+      res.end();
+    };
+    const serveur = creerServeur(fauxHandler(appels, 'page'), racine, sansMesure, undefined, undefined, undefined,
+      { envoyer: note('envoi'), agir: note('action') });
+    const { port, arreter } = await demarrer(serveur);
+    arreterCourant = arreter;
+    return { port, appels, bord };
+  }
+
+  it('POST /api/bord/resume va à l’envoi et POST /bord/action au clic, jamais à Astro', async () => {
+    const { port, appels, bord } = await monterAvecBord();
+    expect((await demander(port, '/api/bord/resume', { methode: 'POST' })).statut).toBe(204);
+    expect((await demander(port, '/bord/action?x=1', { methode: 'POST' })).statut).toBe(204);
+    expect(bord).toEqual(['envoi POST /api/bord/resume', 'action POST /bord/action?x=1']);
+    expect(appels.recu).toEqual([]);
+  });
+
+  it('toute méthode atteint ces adresses (elles répondent elles-mêmes) ; les adresses voisines restent à Astro', async () => {
+    const { port, appels, bord } = await monterAvecBord();
+    await demander(port, '/api/bord/resume', { methode: 'GET' });
+    await demander(port, '/api/bord', { methode: 'GET' });
+    await demander(port, '/api/bord/resume-autre', { methode: 'POST' });
+    await demander(port, '/bord/action/autre', { methode: 'POST' });
+    expect(bord).toEqual(['envoi GET /api/bord/resume']);
+    expect(appels.recu).toEqual(['GET /api/bord', 'POST /api/bord/resume-autre', 'POST /bord/action/autre']);
+  });
+
+  describe('avec les vrais gestionnaires', () => {
+    const avant = process.env.RECO_AUDIENCE_KEY;
+    afterEach(() => {
+      if (avant === undefined) delete process.env.RECO_AUDIENCE_KEY;
+      else process.env.RECO_AUDIENCE_KEY = avant;
+    });
+
+    it('sans clé configurée, les deux adresses n’existent pas : la page 404, comme /audience', async () => {
+      delete process.env.RECO_AUDIENCE_KEY;
+      const { port, appels } = await monter('page');
+      const envoi = await demander(port, '/api/bord/resume', {
+        methode: 'POST', entetes: { 'x-reco-cle': 'une-cle-de-plus-de-16-signes' }, corps: '{}',
+      });
+      const action = await demander(port, '/bord/action', {
+        methode: 'POST', entetes: HOTE_TEST, corps: 'cle=une-cle-de-plus-de-16-signes&type=youtube-fait&cible=x',
+      });
+      for (const r of [envoi, action]) {
+        expect(r.statut).toBe(404);
+        expect(r.texte).toBe('Page introuvable'); // le repli du 404 du serveur (pas de 404.html ici)
+      }
+      expect(appels.recu).toEqual([]);
+    });
+
+    it('avec une clé configurée, une fausse clé reçoit toujours 404 ; la bonne atteint la validation', async () => {
+      process.env.RECO_AUDIENCE_KEY = 'une-cle-de-plus-de-16-signes';
+      const { port } = await monter('page');
+      const faux = await demander(port, '/api/bord/resume', {
+        methode: 'POST', entetes: { 'x-reco-cle': 'fausse-cle-de-plus-de-16' }, corps: '{}',
+      });
+      expect(faux.statut).toBe(404);
+      const bon = await demander(port, '/api/bord/resume', {
+        methode: 'POST', entetes: { 'x-reco-cle': 'une-cle-de-plus-de-16-signes' }, corps: '{ tronqué',
+      });
+      expect(bon.statut).toBe(400); // JSON illisible : refusé avant toute écriture
+      const clic = await demander(port, '/bord/action', {
+        methode: 'POST', entetes: HOTE_TEST, corps: 'cle=une-cle-de-plus-de-16-signes&type=inconnu',
+      });
+      expect(clic.statut).toBe(400); // clé, origine et corps valides : le type est refusé avant toute écriture
+    });
+  });
+});
+
+const HOTE_TEST = { host: 'unebonnere.co', origin: 'https://unebonnere.co' };
+
 describe('fermerProprement', () => {
   it('ferme le serveur et sort avec 0 sur le signal', async () => {
     const ferme = vi.fn((rappel: () => void) => rappel());

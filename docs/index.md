@@ -48,6 +48,8 @@ Index complet dans [`adr/`](adr/). Sélection structurante :
 | [0052](adr/0052-donnees-visiteurs-durees-et-tiers.md) | Données des visiteurs : durées appliquées, aucun tiers à l'affichage |
 | [0053](adr/0053-redirections-fiches-fusionnees.md) | Redirections 301 des fiches d'œuvre fusionnées |
 | [0054](adr/0054-metriques-de-workflow.md) | Mesurer les exécutions du pipeline, sans rien reconstruire |
+| [0055](adr/0055-duree-interaction-systeme.md) | Durée de visite par tranches, « a interagi » et système d'exploitation |
+| [0056](adr/0056-tableau-de-bord-sur-le-site.md) | Le tableau de bord de l'éditeur vit sur le site : envoi du résumé et clics |
 
 ## Rapports de phase
 

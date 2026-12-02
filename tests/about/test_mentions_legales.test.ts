@@ -10,7 +10,7 @@ import { renderPage, visibleText } from '../gallery/_render_page';
 
 import Mentions from '../../src/pages/mentions-legales.astro';
 import { MOIS_COORDONNEES, MOIS_MESURES } from '../../src/server/retention.mjs';
-import { evenementDeSignal, evenementDeVisite } from '../../src/lib/audience/derive.mjs';
+import { evenementDeFin, evenementDeSignal, evenementDeVisite } from '../../src/lib/audience/derive.mjs';
 import { CLE, MOIS_DE_VIE } from '../../src/utils/mesureNavigateur';
 
 const rendre = () => renderPage(Mentions, { path: '/mentions-legales' });
@@ -56,7 +56,10 @@ describe('/mentions-legales', () => {
       statut: 'code de réponse',
       robot: 'ressemble à un robot',
       prechargement: 'préchargée',
-      appareil: 'mobile',
+      appareil: 'téléphone, tablette ou ordinateur',
+      systeme: 'système d’exploitation',
+      tranche: 'tranche de temps',
+      interagi: 'cliqué, touché, utilisé la molette ou tapé',
       provenance: 'domaine du site',
       langue: 'langue du navigateur',
       pays: 'le pays',
@@ -69,11 +72,12 @@ describe('/mentions-legales', () => {
       aVuFiche: 'fiche d’œuvre',
     };
 
-    it('décrit chaque champ des lignes de visite et de signal écrites par le serveur', async () => {
+    it('décrit chaque champ des lignes de visite, de signal et de fin écrites par le serveur', async () => {
       const texte = visibleText(await rendre());
       const cles = new Set([
         ...Object.keys(evenementDeVisite({ chemin: '/' })),
         ...Object.keys(evenementDeSignal({ chemin: '/' })),
+        ...Object.keys(evenementDeFin({ chemin: '/', tranche: 'moins-10s', interagi: false })),
       ]);
 
       for (const cle of cles) {
@@ -101,6 +105,22 @@ describe('/mentions-legales', () => {
       expect(texte).toContain('pseudonyme');
       expect(texte).toContain('que s’il connaît votre adresse IP');
       expect(texte).toContain('comme pour une visite sans JavaScript');
+    });
+
+    // AUD-1 A (1/12/2026) : la durée est rangée en tranches dans le navigateur.
+    it('dit que la durée exacte ne quitte jamais le navigateur et que le refus coupe aussi la fin', async () => {
+      const texte = visibleText(await rendre());
+
+      expect(texte).toContain('jamais la durée exacte');
+      expect(texte).toContain('ni signal de fin');
+    });
+
+    it('dit que le clic compte, que le défilement seul ne compte pas, et que la plupart des iPad comptent comme Mac', async () => {
+      const texte = visibleText(await rendre());
+
+      expect(texte).toContain('Un défilement que le navigateur fait seul');
+      expect(texte).toContain('la plupart des iPad se présentent comme des Mac');
+      expect(texte).toContain('Dernière mise à jour : 2 décembre 2026');
     });
 
     it('porte la base légale, le droit d’opposition et les crédits de la table des hébergeurs', async () => {

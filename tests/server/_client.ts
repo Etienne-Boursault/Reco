@@ -44,7 +44,7 @@ export async function demarrer(
 export function demander(
   port: number,
   chemin: string,
-  options: { methode?: string; entetes?: Record<string, string> } = {},
+  options: { methode?: string; entetes?: Record<string, string>; corps?: string } = {},
 ): Promise<Reponse> {
   return new Promise((resoudre, rejeter) => {
     const requete = http.request(
@@ -75,6 +75,6 @@ export function demander(
       },
     );
     requete.on('error', rejeter);
-    requete.end();
+    requete.end(options.corps);
   });
 }

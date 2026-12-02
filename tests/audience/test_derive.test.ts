@@ -175,19 +175,19 @@ describe('estRobot', () => {
 
 // ===== L'appareil ==========================================================
 describe('appareil', () => {
-  it('distingue mobile et ordinateur', () => {
-    expect(appareil('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0)')).toBe('mobile');
+  it('distingue téléphone et ordinateur (le détail : test_derive_appareil)', () => {
+    expect(appareil('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0)')).toBe('telephone');
     expect(appareil('Mozilla/5.0 (Windows NT 10.0; Win64; x64)')).toBe('ordinateur');
   });
 
-  it('ne rend JAMAIS le modèle : deux catégories, pas une empreinte', () => {
+  it('ne rend JAMAIS le modèle : quatre catégories, pas une empreinte', () => {
     const valeurs = new Set([
       appareil('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)'),
       appareil('Mozilla/5.0 (Linux; Android 14; Pixel 8 Pro)'),
       appareil('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)'),
       appareil(null),
     ]);
-    expect([...valeurs].every((v) => ['mobile', 'ordinateur', 'inconnu'].includes(v)))
+    expect([...valeurs].every((v) => ['telephone', 'tablette', 'ordinateur', 'inconnu'].includes(v)))
       .toBe(true);
   });
 });
@@ -343,7 +343,7 @@ describe('evenementDeVisite', () => {
       chemin: '/un-bon-moment/oeuvre/abc',
       statut: 200,
       robot: false,
-      appareil: 'mobile',
+      appareil: 'telephone',
       provenance: 'www.google.com',
       langue: 'fr',
       pays: 'FR',

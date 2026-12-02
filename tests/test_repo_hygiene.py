@@ -122,7 +122,7 @@ MARQUES_DE_REVUE = tuple(re.compile(m) for m in (
     r"(?<![\w-])L-\d+\b|\bV1-[A-Z]\b",  # L-6, L-8 : remarque d'un plan (pas F-L-5) ; V1-C : tranche d'un plan
     r"\b[Tt]ranches? (?:[A-Z]|\d)[A-Za-z0-9]{0,2}(?:-\d)?\b",  # tranche B, tranche 2c, tranche 3d-2 : étape d'un plan
     r"\(\d[a-d]-\d\)|\bnotes? \d[a-d]-\d\b",   # (3d-2), note 2a-2 : étape ou note d'un plan
-    r"\bPR \d+\b",                       # PR 4 (sans dièse) : numéro de PR d'un plan
+    r"\bPR (?:\d+|[A-Z])\b",             # PR 4, PR A (sans dièse) : numéro ou lettre de PR d'un plan
     r"\brelectures? (?:du plan,? )?R\d+\b|\brelecture du plan\b",   # relecture du plan R7
     r"`pr-[a-z0-9-]+\.md`|_shared/",     # fichier de plan, ou chemin privé
     r"\b[Rr]evue globale\b|\bREVUE GLOBALE\b",
@@ -159,7 +159,7 @@ def test_aucune_marque_de_revue_ni_de_tranche_dans_le_code_public():
 def test_la_garde_des_marques_voit_chaque_forme_et_laisse_passer_les_renvois_lisibles():
     # Rouge sur le défaut : sans cette garde, une marque remise dans un commentaire passerait en silence.
     fichiers = {
-        "tools/a.py": "# T1-3 : un constat\n# F-5 et F-d\n# (PR-LECTURE, B2)\n# PR-PARALLELE\n# tranche 3d-2 et (3d-1)\n# PR 4\n# relecture du plan R7\n# plan `pr-x.md`\n# L-8 : une remarque\n# V1-C, 1/12/2026\n",
+        "tools/a.py": "# T1-3 : un constat\n# F-5 et F-d\n# (PR-LECTURE, B2)\n# PR-PARALLELE\n# tranche 3d-2 et (3d-1)\n# PR 4\n# BORD B, PR A\n# relecture du plan R7\n# plan `pr-x.md`\n# L-8 : une remarque\n# V1-C, 1/12/2026\n",
         "tests/test_b.py": "# tranche B\n# Tour 1, M3 : un constat\n# revue du tour 2\n# (revue globale, E1)\n",
         "deploy/c.sh": "# REVUE GLOBALE DU TABLEAU DE BORD\n",
         "scripts/d.py": "ok = 1  # tour 1 de revue, PR #227 : lisible dans l'historique\n# R4 B, 27/11/2026 (F22, F23)\n# F-L-3 : identifiant d'un cas de test\n",
@@ -169,5 +169,5 @@ def test_la_garde_des_marques_voit_chaque_forme_et_laisse_passer_les_renvois_lis
     assert _marques_de_revue(fichiers) == [
         "deploy/c.sh:1", "tests/test_b.py:1", "tests/test_b.py:2", "tests/test_b.py:3", "tests/test_b.py:4",
         "tools/a.py:1", "tools/a.py:2", "tools/a.py:3", "tools/a.py:4", "tools/a.py:5", "tools/a.py:6", "tools/a.py:7",
-        "tools/a.py:8", "tools/a.py:9", "tools/a.py:10",
+        "tools/a.py:8", "tools/a.py:9", "tools/a.py:10", "tools/a.py:11",
     ]

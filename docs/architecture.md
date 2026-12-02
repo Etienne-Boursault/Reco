@@ -88,10 +88,26 @@ testée à 100 % des branches :
 - **Fichiers et compression** (`fichiers.mjs`, `compression.mjs`) — sert
   `dist/client`, y compris `public/vignettes/`.
 - **Mesure d'audience** (`src/lib/audience/`) — une ligne par page servie, sans
-  cookie ni IP ; lue par `/audience`.
+  cookie ni IP ; appareil (téléphone, tablette, ordinateur) et système rangés
+  par catégorie. Le navigateur envoie aussi un signal de fin de visite (tranche
+  de durée et « a interagi », `src/utils/finDeVisite.ts`), écrit en ligne `fin`
+  que l'agrégat ne compte jamais comme visite. `agregat-visite.ts` donne les
+  chiffres par classe de visiteur ; `/audience` lit `agregat.ts`
+  ([ADR 0055](adr/0055-duree-interaction-systeme.md)).
 - **Conservation** (`retention.mjs`) — purge des mesures à 13 mois, nom et
   e-mail des signalements effacés à 12 mois
   ([ADR 0052](adr/0052-donnees-visiteurs-durees-et-tiers.md)).
+- **Tableau de bord de l'éditeur** (`bord-envoi.mjs`, `bord-action.mjs`,
+  `src/lib/bord/`) — deux adresses reçues par Node, actives seulement si
+  `RECO_AUDIENCE_KEY` est configurée (sinon la page 404, comme `/audience`).
+  `POST /api/bord/resume` : la chaîne de traitement y envoie son résumé
+  (en-tête `X-Reco-Cle`), validé en liste blanche puis gardé dans
+  `tools/output/bord-site/resume.json` ; la réponse porte les clics en
+  attente. `POST /bord/action` : les formulaires de l'éditeur (clé dans un
+  champ caché, même hôte exigé), enregistrés dans
+  `tools/output/bord-site/actions.json` pour que la chaîne les applique. Les
+  deux répondent avec `Cache-Control: no-store` et `Referrer-Policy:
+  same-origin` ([ADR 0056](adr/0056-tableau-de-bord-sur-le-site.md)).
 - **Maintenance** (`maintenance.mjs`) — page 503 si la construction a échoué.
 
 ## Multi-source
