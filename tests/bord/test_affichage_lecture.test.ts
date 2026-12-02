@@ -253,13 +253,13 @@ describe('les lectures du site', () => {
     JSON.stringify({ id, sourceId: 'un-bon-moment', recoId: 'r', category: 'autre', status, submittedAt: '2026-12-01T10:00:00.000Z' });
 
   it('signalements : aucun dossier veut dire zéro lu, pas inconnu', () => {
-    expect(lireSignalementsEnAttente(dossier)).toEqual({ etat: 'lu', attente: 0 });
+    expect(lireSignalementsEnAttente(dossier)).toMatchObject({ etat: 'lu', attente: 0, liste: [], reste: 0 });
   });
 
   it('signalements : ne compte que ceux en attente', () => {
     signalement('rep-1', rapport('rep-1', 'pending'));
     signalement('rep-2', rapport('rep-2', 'resolved'));
-    expect(lireSignalementsEnAttente(dossier)).toEqual({ etat: 'lu', attente: 1 });
+    expect(lireSignalementsEnAttente(dossier)).toMatchObject({ etat: 'lu', attente: 1 });
   });
 
   it('signalements : un fichier illisible rend tout « inconnu », jamais « aucun » (F22)', () => {

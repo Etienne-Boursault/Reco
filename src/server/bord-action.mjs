@@ -25,7 +25,7 @@
  *    il n'est pas accepté « pour faire marcher » : les pages `/bord` sont
  *    servies avec `Referrer-Policy: same-origin`, sous lequel le navigateur
  *    envoie le vrai `Origin` (voir `ENTETES_PRIVES` dans `lib/bord/requete.mjs`).
- * 3. Le type : un des trois connus (les deux clics, et `annuler`), sinon 400.
+ * 3. Le type : un des cinq connus (les deux clics, `annuler`, `traite` et `ecarte`), sinon 400.
  * 4. Le résumé gardé : absent ou illisible, refus (409), jamais « on suppose ».
  * 5. La CIBLE doit figurer dans ce résumé : le guid d'un épisode dont le
  *    commentaire YouTube est « a-faire », ou l'adresse d'un lien mort qu'il
@@ -45,6 +45,16 @@
  * sinon 409 « déjà pris par la chaîne, il s'appliquera » (la chaîne applique
  * ses clics dans le passage même qui les reçoit). Id mal formé : 400.
  *
+ * TRAITÉ ET ÉCARTÉ (décision du 2026-12-02 : les signalements des visiteurs se
+ * traitent depuis l'onglet À faire)
+ * ---------------------------------------------------------------------
+ * Types `traite` et `ecarte`, avec les champs `source` et `id` du signalement.
+ * Mêmes contrôles 1 et 2 (clé, origine), mais hors `actions.json` et sans
+ * résumé gardé : le signalement vit chez le site, c'est lui que le clic
+ * change, tout de suite (`lib/bord/signalements.mjs`). Source qui n'est pas un
+ * dossier de signalements, ou id qui n'a pas la forme `rep-<uuid>` : 400.
+ * Signalement absent, illisible ou plus en attente : 409, rien n'est écrit.
+ *
  * LA RÉPONSE
  * ----------
  * 303 vers l'onglet d'où vient le clic. Le champ `onglet` n'est jamais une
@@ -60,6 +70,7 @@ import { acces, cleAttendue } from '../lib/audience/acces.mjs';
 import { ajouter, annuler } from '../lib/bord/actions.mjs';
 import { ENTETES_PRIVES, lireCorps, memeHote, repondre } from '../lib/bord/requete.mjs';
 import { lireResumeGarde } from '../lib/bord/resume-garde.mjs';
+import { STATUT_PAR_TYPE, resoudre } from '../lib/bord/signalements.mjs';
 
 /** Taille du corps d'un clic, en octets : au-delà, le serveur répond 404 (les pages n'offrent alors pas de bouton). */
 export const MAX_CORPS = 2048;
@@ -90,6 +101,15 @@ const REFUS = {
   'cible-invalide': [400, 'Cible invalide.'],
   'trop-d-actions': [409, 'Trop de clics en attente : la chaîne ne les a pas encore appliqués.'],
   inconnu: [503, 'Le magasin des clics est illisible : rien n’a été enregistré.'],
+};
+
+/** Les refus d'un signalement : saisie invalide (400), ou signalement qui n'est plus à traiter (409). */
+const REFUS_SIGNALEMENT = {
+  'type-inconnu': REFUS['type-inconnu'],
+  'source-inconnue': [400, 'Source inconnue.'],
+  'id-invalide': [400, 'Identifiant invalide.'],
+  introuvable: [409, 'Ce signalement est introuvable ou illisible : rien n’a été modifié.'],
+  'plus-en-attente': [409, 'Ce signalement a déjà été traité : rien n’a été modifié.'],
 };
 
 /** Les refus d'`annuler`. */
@@ -144,6 +164,9 @@ export function creerAction(options = {}) {
         if (!/^[0-9a-f]{16}$/.test(id)) return refuser(res, 400, 'Identifiant invalide.');
         const retrait = annuler(racine, id); // lecture et écriture sans attente entre les deux
         if (!retrait.ok) return refuser(res, ...REFUS_ANNULER[retrait.raison]);
+      } else if (Object.hasOwn(STATUT_PAR_TYPE, type ?? '')) {
+        const retour = resoudre(racine, { source: champs.get('source') ?? '', id: champs.get('id') ?? '', type }, new Date(horloge()));
+        if (!retour.ok) return refuser(res, ...REFUS_SIGNALEMENT[retour.raison]);
       } else {
         if (!Object.hasOwn(PROPOSEE, type ?? '')) return refuser(res, ...REFUS['type-inconnu']);
 

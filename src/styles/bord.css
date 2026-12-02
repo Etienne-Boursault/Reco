@@ -212,6 +212,10 @@ td.fait { color: var(--ok); font-weight: 600; }
 td.a-faire { color: var(--lien); font-weight: 700; }
 td.pas-enregistre { color: var(--doux); font-style: italic; }
 
+/* ===== À faire : signalements des visiteurs (Traité, Écarté) ===== */
+.taches .sig-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; justify-content: flex-end; }
+.taches .message { color: var(--fg); white-space: pre-wrap; margin-top: 0.2rem; }
+
 @media (min-width: 1000px) {
   .p-general { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .p-audience { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }

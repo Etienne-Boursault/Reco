@@ -11,9 +11,15 @@
  * « aucun » ; la page ne peut donc pas confondre « rien reçu » avec « rien à
  * faire ».
  *
+ * SIGNALEMENTS (décision du 2026-12-02) : les plus récents en attente se listent dans À faire, sans le nom
+ * ni l'adresse du visiteur ; leur titre vient de la fiche, retrouvée par l'id lu dans son JSON (F30).
+ *
  * PÉRIMÉ : au-delà de 2 h 30 sans nouvel envoi (la chaîne passe toutes les 2 h
  * au plus), les données restent affichées mais la page les dit périmées.
  */
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { basename, join } from 'node:path';
+import { t } from '../../i18n';
 import { MAX_CORPS, ONGLETS } from '../../server/bord-action.mjs';
 import { sourcesDisponibles } from '../audience/agregat';
 import { agregerVisite } from '../audience/agregat-visite';
@@ -136,15 +142,76 @@ export function etatMarche(resume: any): 'ok' | 'ko' | 'inconnu' {
   return dernier && ci?.conclusion === 'success' && dep?.conclusion === 'success' && envoi?.etat === 'ok' ? 'ok' : 'inconnu';
 }
 
-export type Signalements = { etat: 'lu'; attente: number } | { etat: 'inconnu' };
+/**
+ * Un signalement en attente tel que la page le dit. Ni le nom ni l'adresse du visiteur n'y passent : ils
+ * ne sont pas copiés ici, donc aucune page ne peut les rendre par mégarde (décision du 2026-12-02).
+ * `titre` : celui de la reco, `null` si sa fiche n'est pas trouvée (la page dit « titre inconnu »).
+ */
+export type SignalementAffiche = {
+  id: string; source: string; recoId: string; categorie: string;
+  titre: string | null; page: string | null; date: string | null; message: string;
+};
 
-/** Les signalements des visiteurs en attente, lus par le site lui-même ; un fichier sauté dit « inconnu » (F22). */
+/** `liste` : les plus récents, au plus `SIGNALEMENTS_LISTES` ; `reste` : combien d'autres attendent (F23). */
+export type Signalements = { etat: 'lu'; attente: number; liste: SignalementAffiche[]; reste: number } | { etat: 'inconnu' };
+
+export const SIGNALEMENTS_LISTES = 10;
+
+const CATEGORIES: Record<string, string> = {
+  error: t('report.admin.cat.error'),
+  'broken-link': t('report.admin.cat.brokenLink'),
+  inappropriate: t('report.admin.cat.inappropriate'),
+  suggestion: t('report.admin.cat.suggestion'),
+};
+const texte = (v: unknown): string => (typeof v === 'string' ? v : '');
+
+/**
+ * Les titres des recos `ids` d'une source, retrouvés par l'id lu DANS le JSON de chaque fiche, jamais par le
+ * nom du fichier (`3401.json` porte `ubm-3401`, famille F30). Sans `id` dans le fichier, son nom sans extension
+ * en tient lieu, comme côté Python. Fichier illisible : sauté, sa reco reste sans titre (dite « inconnue »).
+ */
+function titresDesRecos(racine: string, source: string, ids: Set<string>): Map<string, string> {
+  const titres = new Map<string, string>();
+  const dossier = join(racine, 'src', 'content', 'recos', source);
+  if (!existsSync(dossier)) return titres;
+  for (const nom of readdirSync(dossier, { recursive: true }) as string[]) {
+    if (!nom.endsWith('.json')) continue;
+    try {
+      const reco = JSON.parse(readFileSync(join(dossier, nom), 'utf8'));
+      const id = texte(reco.id) || basename(nom, '.json');
+      if (ids.has(id) && texte(reco.title)) titres.set(id, reco.title);
+    } catch {
+      continue; // illisible : pas d'id connu
+    }
+    if (titres.size === ids.size) break;
+  }
+  return titres;
+}
+
+/**
+ * Les signalements des visiteurs en attente, lus par le site lui-même, du plus récent au plus ancien ; un
+ * fichier sauté dit « inconnu » pour le tout (F22) : le compte ne serait qu'un plancher qu'on prendrait pour
+ * le total.
+ */
 export function lireSignalementsEnAttente(racine: string): Signalements {
   try {
     const sautes: string[] = [];
-    const tous = listSourcesWithReports(racine).flatMap((s) => listReports(s, { cwd: racine, sautes }));
+    const tous = listSourcesWithReports(racine).flatMap((s) => listReports(s, { cwd: racine, sautes }).map((r) => ({ s, r })));
     if (sautes.length > 0) return { etat: 'inconnu' };
-    return { etat: 'lu', attente: tous.filter((r) => r.status === 'pending').length };
+    const attente = tous.filter(({ r }) => r.status === 'pending').sort((a, b) => (a.r.submittedAt < b.r.submittedAt ? 1 : -1));
+    const vus = attente.slice(0, SIGNALEMENTS_LISTES);
+    const titres = new Map(
+      [...new Set(vus.map(({ s }) => s))].map((s) => [s, titresDesRecos(racine, s, new Set(vus.filter((v) => v.s === s).map((v) => texte(v.r.recoId))))]),
+    );
+    const liste = vus.map(({ s, r }): SignalementAffiche => ({
+      id: texte(r.id), source: s, recoId: texte(r.recoId),
+      categorie: Object.hasOwn(CATEGORIES, r.category) ? CATEGORIES[r.category] : 'type inconnu',
+      titre: titres.get(s)?.get(texte(r.recoId)) ?? null,
+      page: pageDeReco(s, texte(r.recoId)),
+      date: Number.isNaN(Date.parse(r.submittedAt)) ? null : quand(r.submittedAt),
+      message: texte(r.details),
+    }));
+    return { etat: 'lu', attente: attente.length, liste, reste: attente.length - liste.length };
   } catch (e) {
     console.error('[bord] signalements illisibles :', e);
     return { etat: 'inconnu' };

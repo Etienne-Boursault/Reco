@@ -285,6 +285,25 @@ le préfixe attendu (`https://github.com/`, `https://www.instagram.com/`,
 identifiant, seulement s'il a la forme d'un identifiant de reco et que la source du site est
 connue ; aucun `set:html` n'est utilisé.
 
+**Les signalements des visiteurs dans `/bord`.** Un signalement envoyé depuis une fiche est un
+fichier `tools/output/reports/<source>/rep-<uuid>.json` sur le serveur (rien dans le dépôt). Avant
+le 2/12/2026, seule la ligne de commande (`python tools/manage_reports.py --list`) ou une page
+d'administration construite avec `RECO_ADMIN=1` les montrait. Désormais l'onglet **À faire** de
+`/bord` liste ceux qui sont en attente, du plus récent au plus ancien : catégorie, titre de l'œuvre
+(lien vers sa fiche), date et message du visiteur. Au plus dix sont listés ; une ligne dit combien
+d'autres attendent, et ils s'affichent quand les premiers sont traités. Ils comptent dans la
+pastille de l'onglet et dans Général. Le nom et l'adresse e-mail laissés par le visiteur ne sont
+jamais lus par la page. Si un fichier de signalement est illisible, la page dit « inconnu » pour
+l'ensemble plutôt que de montrer une liste partielle.
+
+Deux boutons par ligne : **Traité** et **Écarté**. Ils appellent `POST /bord/action` (champs `cle`,
+`type` = `traite` ou `ecarte`, `source`, `id`, `onglet`) avec la même clé et le même contrôle
+d'origine que les autres clics, mais sans passer par la chaîne : le site réécrit le fichier tout de
+suite (`status` devient `resolved` ou `dismissed`, `resolvedAt` prend l'heure, `resolvedBy` vaut
+`tableau-de-bord`, le reste est conservé), comme `tools/manage_reports.py --resolve` ou
+`--dismiss`. Un signalement déjà traité, absent ou illisible est refusé sans rien écrire, et un
+identifiant ou une source qui n'a pas la bonne forme reçoit un 400.
+
 ### Modèle d'extraction (chaîne venus)
 
 - `RECO_MODELE_EXTRACTION` — modèle utilisé par la chaîne (défaut :

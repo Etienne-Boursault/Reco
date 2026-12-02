@@ -8,7 +8,15 @@
  *   quand la chaîne peut le retirer (`retirable`), sinon la raison (« à corriger
  *   à la main », « lien de TMDB », « sans page ») ;
  * - les autres lignes de la chaîne (relecture, PR à fusionner) ;
- * - les signalements des visiteurs, que le site lit lui-même.
+ * - les signalements des visiteurs, que le site lit lui-même : catégorie, titre
+ *   de l'œuvre (lien vers sa page), date et message, avec « Traité » et
+ *   « Écarté » (décision du 2026-12-02). Ni le nom ni l'adresse du visiteur
+ *   n'arrivent ici : `lecture.ts` ne les copie pas. Le message est du texte du
+ *   visiteur : Astro l'échappe, jamais de `set:html`.
+ *
+ * Leurs boutons sont des formulaires comme les autres, vers `POST /bord/action`
+ * (`type` `traite` ou `ecarte`, `source`, `id`) : le signalement change tout de
+ * suite chez le site et quitte la liste, sans « En cours » ni « Annuler ».
  *
  * LES CLICS. Des formulaires HTML ordinaires, sans script : `POST /bord/action`
  * avec les champs que `src/server/bord-action.mjs` attend (`cle`, `type`,
@@ -108,14 +116,33 @@ const RAISONS: Record<string, string> = { 'a-la-main': 'à corriger à la main',
     })}
     {coupees > 0 && <li class="calme"><span>+ {coupees} autres lignes de la chaîne</span></li>}
 
-    <li class="calme">
-      <span>
-        Signalements des visiteurs :
-        {signalements.etat === 'lu'
-          ? (signalements.attente === 0 ? ' aucun en attente' : ` ${signalements.attente} en attente`)
-          : <span class="inconnu"> inconnu</span>}
-      </span>
-    </li>
+    {signalements.etat === 'lu' && signalements.liste.map((s) => (
+      <li>
+        <span>
+          {s.categorie} · {s.page ? <a href={s.page}>{s.titre ?? s.recoId}</a> : (s.titre ?? s.recoId)}
+          {s.titre === null && <small class="inconnu">titre inconnu : la fiche n’a pas été trouvée</small>}
+          <small>signalement du visiteur · {s.date ?? 'date inconnue'}</small>
+          {s.message && <small class="message">{s.message}</small>}
+        </span>
+        <span class="sig-actions">
+          {[['traite', 'Traité', 'btn'], ['ecarte', 'Écarté', 'btn suppr']].map(([type, libelle, classe]) => (
+            <form method="post" action="/bord/action">
+              <input type="hidden" name="cle" value={cle} />
+              <input type="hidden" name="type" value={type} />
+              <input type="hidden" name="source" value={s.source} />
+              <input type="hidden" name="id" value={s.id} />
+              <input type="hidden" name="onglet" value="a-faire" />
+              <button class={classe} type="submit">{libelle}</button>
+            </form>
+          ))}
+        </span>
+      </li>
+    ))}
+    {signalements.etat === 'lu' && signalements.reste > 0 && (
+      <li class="calme"><span>{plusDAutres(signalements.reste, 'signalement', 'signalements')} en attente, non listé{signalements.reste > 1 ? 's' : ''} ici : ils s’afficheront quand ceux-ci seront traités</span></li>
+    )}
+    {signalements.etat === 'lu' && signalements.attente === 0 && <li class="calme"><span>Signalements des visiteurs : aucun en attente</span></li>}
+    {signalements.etat === 'inconnu' && <li class="calme"><span>Signalements des visiteurs : <span class="inconnu">inconnu</span></span></li>}
   </ul>
 
   <h2>Liens morts</h2>

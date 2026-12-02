@@ -157,6 +157,36 @@ pas comme des visites (`derive.mjs`).
   (`/<source>/report/<id>`), seulement si l'identifiant a la forme d'un
   identifiant de reco et que le site n'a qu'une source ; sinon, le titre seul.
 
+## Les signalements des visiteurs (décision du 2/12/2026)
+
+L'éditeur : « Je vois 2 signalements des visiteurs mais je ne peux pas y accéder. » Les signalements
+sont gardés par le site (`tools/output/reports/<source>/<id>.json`) et aucune page ne les montrait :
+la page d'administration n'existe qu'avec `RECO_ADMIN=1`, le reste passe par
+`tools/manage_reports.py`. Décision : ils s'affichent dans À faire, et « Traité » / « Écarté »
+s'appliquent par le site lui-même.
+
+- **Lecture** (`lib/bord/lecture.ts`) : les signalements `pending` de toutes les sources, du plus
+  récent au plus ancien, dix au plus, avec « + N autres » (F23). Un fichier illisible rend le tout
+  « inconnu » (F22) : le compte ne serait qu'un plancher pris pour le total. Ils comptent dans les
+  gestes attendus par la même fonction que les autres lignes. Chaque ligne dit la catégorie, le
+  titre de l'œuvre, sa date et le message. Le titre vient de la fiche, **retrouvée par l'id lu dans
+  son JSON**, jamais par le nom du fichier (`3401.json` porte `ubm-3401`, F30) ; fiche introuvable :
+  « titre inconnu », le lien reste.
+- **Jamais le nom ni l'adresse du visiteur** : la lecture ne copie que les champs affichés, donc
+  aucune page ne peut les rendre par mégarde. Le message est du texte du visiteur : Astro
+  l'échappe, jamais de `set:html`.
+- **Écriture** (`lib/bord/signalements.mjs`, appelé par `bord-action.mjs`) : types `traite` et
+  `ecarte`, champs `source` et `id`. Mêmes contrôles de clé et d'origine que les autres clics,
+  mais hors `actions.json` et sans résumé gardé : le signalement vit chez le site, le clic le
+  change tout de suite. `source` doit être un dossier de `reports/`, `id` suivre `^rep-[0-9a-f-]{36}$`
+  (sinon 400, jamais 500) ; absent, illisible, d'un autre id que celui demandé ou plus `pending` :
+  409, rien d'écrit. Écriture en `.tmp` puis renommage ; seuls `status`, `resolvedAt` et
+  `resolvedBy` (`tableau-de-bord`, aucun nom) changent, avec les mêmes statuts que
+  `manage_reports.py` (`resolved`, `dismissed`). Un module `.mjs` à part, parce que le gestionnaire
+  de clics tourne sous Node seul, qui n'importe pas `storage.ts`.
+- **Limite** : pas de verrou `pipeline` (celui de `manage_reports.py`). Un traitement simultané,
+  depuis le site et depuis le script, écrirait deux fois une résolution presque identique.
+
 ## Écarté
 
 - **Que le site interroge la chaîne** : il faudrait lui donner un accès et un
