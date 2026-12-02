@@ -46,6 +46,7 @@ import {
   estHumaine,
   estInterne,
   estSonde,
+  joursDisponibles,
   lireJsonl,
   periodeLue,
   type Clic,
@@ -141,12 +142,16 @@ const estFin = (ligne: object): ligne is Fin => (ligne as { nature?: string }).n
 /** Une fin se rattache à sa visite à une heure près, comme le signal (`classement.ts`). */
 const FENETRE_FIN_MS = 3_600_000;
 
-/** Chaque jour civil entre le premier et le dernier jour lus ; un jour sans fichier vaut `null`. */
-function joursDeLaPeriode(lus: string[], parJour: Map<string, number | null>): JourVisiteurs[] {
-  if (lus.length === 0) return [];
+/**
+ * Chaque jour civil de la fenêtre, du premier (`depuis`) au jour d'aujourd'hui (ou au dernier jour lu
+ * s'il lui est postérieur) : un jour sans fichier de visites vaut `null` (inconnu), au début comme à
+ * la fin de la fenêtre.
+ */
+function joursDeLaPeriode(depuis: string, aujourdhui: Date, lus: string[], parJour: Map<string, number | null>): JourVisiteurs[] {
   const resultat: JourVisiteurs[] = [];
-  const fin = Date.parse(`${lus[lus.length - 1]}T00:00:00Z`);
-  for (let t = Date.parse(`${lus[0]}T00:00:00Z`); t <= fin; t += 86_400_000) {
+  const dernier = [aujourdhui.toISOString().slice(0, 10), ...lus].sort().at(-1)!;
+  const fin = Date.parse(`${dernier}T00:00:00Z`);
+  for (let t = Date.parse(`${depuis}T00:00:00Z`); t <= fin; t += 86_400_000) {
     const jour = new Date(t).toISOString().slice(0, 10);
     resultat.push({ jour, visiteurs: parJour.get(jour) ?? null });
   }
@@ -168,7 +173,9 @@ export function agregerVisite({
   hoteDuSite?: string | null;
   classe?: ClasseDemandee;
 }): AgregatVisite {
-  const { dossiers, jours } = periodeLue(racine, sourceId, nbJours, aujourdhui);
+  const { dossiers, jours, depuis } = periodeLue(racine, sourceId, nbJours, aujourdhui);
+  // Les jours qui ont un fichier de VISITES : un jour qui n'a que des clics n'a aucune mesure de visiteurs.
+  const avecVisites = new Set(dossiers.flatMap((d) => joursDisponibles(d.visites)));
   const lus = jours.map((jour) => {
     const lignes = dossiers.flatMap((d) => lireJsonl<object>(join(d.visites, `${jour}.jsonl`)));
     return {
@@ -207,7 +214,8 @@ export function agregerVisite({
     const duJour = compterVisiteurs(dujour);
     visiteurs += duJour;
     // Avant la bascule, « confirmés » ne compte rien faute de tri : inconnu, pas 0.
-    parJour.set(jour, classe === 'confirmes' && classes === null ? null : duJour);
+    // Sans fichier de visites (que des clics ce jour-là), pas de mesure de visiteurs : inconnu, pas 0.
+    parJour.set(jour, !avecVisites.has(jour) || (classe === 'confirmes' && classes === null) ? null : duJour);
     // Les revenants se lisent sur les seuls confirmés, quel que soit le filtre (`parcours.ts`).
     brutsParcours.push(compterJour(v, classes, signaux, []));
     clics.push(...c);
@@ -254,7 +262,7 @@ export function agregerVisite({
     bascule,
     pagesVues: consultees.length,
     visiteurs,
-    jours: joursDeLaPeriode(jours, parJour),
+    jours: joursDeLaPeriode(depuis, aujourdhui, jours, parJour),
     revenants: parts(sommer(brutsParcours)).revenants,
     topPages: pages.slice(0, 12),
     pagesDistinctes: pages.length,

@@ -208,9 +208,13 @@ describe('les revenants et les visiteurs par jour, page entière', () => {
     const html = await rendrePage('&qui=tout');
     const ref = agregerVisite({ racine, sourceId: SOURCE, nbJours: 7, aujourdhui: MAINTENANT, hoteDuSite: 'exemple.test', classe: 'avec-robots' });
 
-    expect(ref.jours).toEqual([{ jour: JOUR, visiteurs: 3 }]);
-    expect(texte(html)).toContain(`Visiteurs par jour ${jourCourt(JOUR)} 3`);
-    expect(texte(await rendrePage())).toContain(`Visiteurs par jour ${jourCourt(JOUR)} 1`);
+    // les sept jours de la fenêtre : les six sans fichier sont inconnus, le dernier porte les trois visiteurs
+    expect(ref.jours).toHaveLength(7);
+    expect(ref.jours.slice(0, 6).every((j) => j.visiteurs === null)).toBe(true);
+    expect(ref.jours[6]).toEqual({ jour: JOUR, visiteurs: 3 });
+    expect(texte(html)).toContain(`Visiteurs par jour ${jourCourt('2026-11-26')} inconnu`);
+    expect(texte(html)).toContain(`${jourCourt('2026-12-01')} inconnu ${jourCourt(JOUR)} 3`);
+    expect(texte(await rendrePage())).toContain(`${jourCourt('2026-12-01')} inconnu ${jourCourt(JOUR)} 1`);
   });
 
   it('dit « inconnu » pour un jour sans fichier et pour un jour d’avant la bascule, jamais 0', async () => {

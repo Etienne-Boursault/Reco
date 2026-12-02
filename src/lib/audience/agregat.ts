@@ -295,13 +295,16 @@ function mediane(valeurs: number[]): number | null {
   return tri.length % 2 ? tri[milieu] : Math.round((tri[milieu - 1] + tri[milieu]) / 2);
 }
 
-/** Les dossiers de visites et de clics des sources, et les jours lus sur les `nbJours` derniers. */
+/**
+ * Les dossiers de visites et de clics des sources, les jours lus sur les `nbJours` derniers, et le
+ * premier jour de cette fenêtre (`depuis`, même s'il n'a aucun fichier).
+ */
 export function periodeLue(
   racine: string,
   sourceId: string | string[],
   nbJours: number,
   aujourdhui: Date,
-): { dossiers: { visites: string; clics: string }[]; jours: string[] } {
+): { dossiers: { visites: string; clics: string }[]; jours: string[]; depuis: string } {
   const sources = Array.isArray(sourceId) ? sourceId : [sourceId];
   const dossiers = sources.map((s) => ({
     visites: join(racine, 'tools', 'output', 'audience', s),
@@ -317,7 +320,7 @@ export function periodeLue(
       dossiers.flatMap((d) => [...joursDisponibles(d.visites), ...joursDisponibles(d.clics)]),
     ),
   ].filter((j) => j >= depuis).sort();
-  return { dossiers, jours };
+  return { dossiers, jours, depuis };
 }
 
 /**
