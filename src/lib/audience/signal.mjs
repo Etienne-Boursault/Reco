@@ -38,7 +38,7 @@
  *   comme une visite : un sel absent ne fait pas taire la mesure.
  * - Origine : `memeHote` et la lecture du corps en flux (`lireCorps`) sont
  *   partagés avec les adresses du tableau de bord (`lib/bord/requete.mjs`),
- *   qui dit pourquoi on compare le nom d'hôte seul.
+ *   qui dit comment on compare l'hôte et le port.
  * - shortcut : le plafond de lignes du jour et la table de limitation sont en
  *   mémoire, ils repartent de zéro au redémarrage ; à revoir si le serveur
  *   tourne en plusieurs processus.

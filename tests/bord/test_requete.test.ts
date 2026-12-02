@@ -17,9 +17,20 @@ afterEach(() => {
 describe('memeHote', () => {
   const ok = { host: 'unebonnere.co', origin: 'https://unebonnere.co' };
 
-  it('accepte le même nom d\'hôte, quels que soient le protocole et le port', () => {
+  it('accepte le même nom d\'hôte et le même port, le port par défaut du protocole étant sous-entendu', () => {
     expect(memeHote(ok)).toBe(true);
-    expect(memeHote({ host: 'unebonnere.co:8080', origin: 'http://unebonnere.co' })).toBe(true);
+    expect(memeHote({ host: 'unebonnere.co', origin: 'http://unebonnere.co' })).toBe(true);
+    expect(memeHote({ host: 'unebonnere.co:443', origin: 'https://unebonnere.co' })).toBe(true);
+    expect(memeHote({ host: 'unebonnere.co:80', origin: 'http://unebonnere.co:80' })).toBe(true);
+    expect(memeHote({ host: 'localhost:4321', origin: 'http://localhost:4321' })).toBe(true);
+    expect(memeHote({ host: '[::1]:4321', origin: 'http://[::1]:4321' })).toBe(true);
+  });
+
+  it('refuse le même nom d\'hôte sur un autre port : un autre service de la même machine n\'est pas le site', () => {
+    expect(memeHote({ host: 'unebonnere.co:8080', origin: 'http://unebonnere.co' })).toBe(false);
+    expect(memeHote({ host: 'unebonnere.co', origin: 'https://unebonnere.co:8443' })).toBe(false);
+    expect(memeHote({ host: 'unebonnere.co:80', origin: 'https://unebonnere.co' })).toBe(false);
+    expect(memeHote({ host: 'localhost:4321', origin: 'http://localhost:9999' })).toBe(false);
   });
 
   it('refuse un autre hôte', () => {

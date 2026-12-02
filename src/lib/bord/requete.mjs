@@ -5,27 +5,37 @@
  *
  * Sortis de `audience/signal.mjs` le 2026-12-02 (tableau de bord sur le site,
  * décision du 2026-12-01) pour que les trois adresses lisent un corps et
- * contrôlent l'origine de la même façon, sans copie. Aucun changement de
- * comportement pour `/api/vue`.
+ * contrôlent l'origine de la même façon, sans copie. `/api/vue` partage la
+ * comparaison, donc aussi le port (durcissement du 2026-12-02).
  *
  * ORIGINE
  * -------
- * On compare le NOM D'HÔTE de `Origin` à celui de `Host`, sans le protocole et
- * sans `SITE_URL`. Derrière le mandataire la requête arrive en http et
+ * On compare le NOM D'HÔTE ET LE PORT de `Origin` à ceux de `Host` (un autre
+ * service de la même machine, sur un autre port, n'est pas le site), sans
+ * comparer le protocole ni lire `SITE_URL`. Un port non écrit est celui par
+ * défaut du protocole de `Origin` (443 pour https, 80 pour http). Derrière le mandataire la requête arrive en http et
  * `SITE_URL` est absente : l'origine attendue de `/api/click`, tirée de cette
  * variable, y répondait 403 à tout le monde. `Sec-Fetch-Site` doit valoir
  * `same-origin` quand il est présent. Un `Origin` absent est refusé : un
  * formulaire ou un `fetch` du navigateur l'envoie toujours en POST.
  */
 
-/** Le nom d'hôte de `Origin` est-il celui de `Host` ? Voir « origine » plus haut. */
+/** Le nom d'hôte ET le port de `Origin` sont-ils ceux de `Host` ? Voir « origine » plus haut. */
 export function memeHote(entetes) {
   const site = entetes['sec-fetch-site'];
   if (site !== undefined && site !== 'same-origin') return false;
   const { origin, host } = entetes;
   if (typeof origin !== 'string' || typeof host !== 'string') return false;
   try {
-    return new URL(origin).hostname === new URL(`http://${host}`).hostname;
+    const o = new URL(origin);
+    const h = new URL(`http://${host}`);
+    // `Origin` porte son protocole : son port par défaut est celui de ce protocole (443 ou 80).
+    const defaut = o.protocol === 'https:' ? '443' : '80';
+    const portOrigine = o.port || defaut;
+    // `Host` n'a pas de protocole : un port écrit est lu tel quel (`URL` efface le 80 d'un `http:`),
+    // sinon c'est celui par défaut du protocole de `Origin` (le mandataire n'écrit pas le 443).
+    const portEcrit = /:(\d+)$/.exec(host)?.[1];
+    return o.hostname === h.hostname && portOrigine === (portEcrit ?? defaut);
   } catch {
     return false;
   }
