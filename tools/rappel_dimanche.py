@@ -37,7 +37,7 @@ import bord_reseaux
 import common
 import review_render
 import review_render_page
-from bord_rendu_blocs import _fuseau
+from bord_afaire import _fuseau
 from common import log
 
 VARIABLE = "RECO_RAPPEL_DIMANCHE"

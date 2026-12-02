@@ -54,8 +54,9 @@ COMPLÉMENTS DU 28/11/2026
 from __future__ import annotations
 
 import re
-from datetime import date
+from datetime import UTC, date
 from typing import Any
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import bord_distant
 from bord_reseaux import LIBELLES, N_PUBLICATION, RESEAUX, branche_de
@@ -65,8 +66,16 @@ from review_render_focus import _ep_label, entry_state, short_title
 
 #: `propriétaire/nom` en caractères sûrs : seul un dépôt de cette forme entre dans un lien.
 _DEPOT = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
-#: Début de la ligne d'un épisode poussé sans PR : `bord_rendu_blocs` y règle son bouton « Créer la PR ».
+#: Début de la ligne d'un épisode poussé sans PR.
 A_CREER = "ouvrir puis fusionner"
+
+
+def _fuseau():
+    """L'heure de Paris ; repli sur UTC sans `tzdata` (même choix que `date_sortie`)."""
+    try:
+        return ZoneInfo("Europe/Paris")
+    except ZoneInfoNotFoundError:
+        return UTC
 
 
 class Note(str):

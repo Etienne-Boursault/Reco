@@ -37,7 +37,6 @@ from review_render import (
     _render_index,
     refresh_reco_in_cache,
 )
-from review_routes_bord import BordRoutesMixin
 from review_routes_merge import MergeRoutesMixin
 
 # _allocate_new_reco ré-exporté pour la compat (review_server + tests l'importent
@@ -88,7 +87,7 @@ def _cleanup_orphan_tmp_files(source_id: str) -> int:
 
 
 class Handler(MergeRoutesMixin, RecoCrudRoutesMixin, LienRoutesMixin,
-              TableRoutesMixin, BordRoutesMixin, ReviewJournalMixin, BaseHandler):
+              TableRoutesMixin, ReviewJournalMixin, BaseHandler):
     """Handler HTTP métier — assemble GET/POST sur les routes du review_server.
 
     Hérite de :
@@ -137,9 +136,6 @@ class Handler(MergeRoutesMixin, RecoCrudRoutesMixin, LienRoutesMixin,
                 kind = "info"
             self._send(200, render_dedup_page(self.source_id, flash=flash,
                                               flash_kind=kind))
-            return
-        if parsed.path == "/bord" or parsed.path.startswith("/polices/"):
-            self._handle_get_bord(parsed)  # tableau de bord (review_routes_bord)
             return
         if parsed.path == "/tableau":
             # Tableau de pilotage des recos actives (cf. review_table) : une
@@ -245,8 +241,6 @@ class Handler(MergeRoutesMixin, RecoCrudRoutesMixin, LienRoutesMixin,
         if route == "/activite":
             self._handle_activite(data)
             return
-        if route == "/bord/reseau":  # hors du journal : aucune reco n'y change
-            return self._handle_bord_reseau(data)
         # Avant/après sur disque : seules les écritures réussies sont journalisées.
         with self._journal_revue(route, data):
             self._router_post(route, data)
