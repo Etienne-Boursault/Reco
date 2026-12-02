@@ -50,6 +50,22 @@ def _assert_under_recos(path: Path, source_id: str) -> bool:
         return False
 
 
+def retirer_lien(reco: dict, url: str) -> dict | None:
+    """La reco sans le lien `url`, qui entre dans `linksRejected` ; `None` si `url` n'est pas dans `links`.
+
+    Commune à la route /retirer-lien et à l'application des clics du tableau de bord (décision du
+    2026-12-01) : l'entrée n'est pas modifiée.
+    """
+    liens = reco.get("links") or []
+    gardes = [link for link in liens if not (isinstance(link, dict) and link.get("url") == url)]
+    if len(gardes) == len(liens):
+        return None
+    rejetes = list(reco.get("linksRejected") or [])
+    if url not in rejetes:
+        rejetes.append(url)
+    return {**reco, "links": gardes, "linksRejected": rejetes}
+
+
 class RecoCrudRoutesMixin:
     """Routes create/delete d'une reco (+ garde-fou backup au delete).
 
@@ -254,18 +270,12 @@ class LienRoutesMixin:
             self._reply_post("", "", "error", "Reco introuvable.", reco_id)
             return
         reco = read_json(path)
-        liens = reco.get("links") or []
-        gardes = [link for link in liens
-                  if not (isinstance(link, dict) and link.get("url") == url)]
-        if len(gardes) == len(liens):
+        nouvelle = retirer_lien(reco, url)
+        if nouvelle is None:
             self._reply_post(reco.get("episodeGuid", ""), "", "warning",
                              "Ce lien n'est plus sur la reco.", reco_id)
             return
-        reco["links"] = gardes
-        rejetes = list(reco.get("linksRejected") or [])
-        if url not in rejetes:
-            rejetes.append(url)
-        reco["linksRejected"] = rejetes
+        reco = nouvelle
         write_json_if_changed(path, reco)
         refresh_reco_in_cache(self.source_id, path)
         log.info("Lien retiré : %s → %s", reco_id, url)
