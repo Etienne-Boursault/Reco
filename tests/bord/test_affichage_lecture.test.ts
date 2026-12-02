@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import {
-  coutsDits, duree, etatMarche, gestesAttendus, jourCourt, lireAudienceCourte, lireSignalementsEnAttente, quand, reseauxDe,
+  conclusionDite, controlesDits, coutsDits, duree, etatMarche, gestesAttendus, jourCourt, lireAudienceCourte, lireSignalementsEnAttente, quand, reseauxDe,
 } from '../../src/lib/bord/lecture';
 import { AUJOURDHUI, SOURCE, ecrire, effacerLaRacine, installerLaRacine, racine as racineAudience, visite } from '../audience/_agregat_aide';
 
@@ -57,7 +57,7 @@ describe('etatMarche', () => {
   it.each([
     ['un passage en échec', (r: any) => { r.passages.liste[0].echecs = ['liens']; }],
     ['des contrôles en échec', (r: any) => { r.systeme.github.ci.conclusion = 'failure'; }],
-    ['un déploiement en échec', (r: any) => { r.systeme.github.deploiement.conclusion = 'cancelled'; }],
+    ['un déploiement en échec', (r: any) => { r.systeme.github.deploiement.conclusion = 'timed_out'; }],
     ['un envoi refusé', (r: any) => { r.envoi.etat = 'refuse'; }],
     ['un envoi en panne', (r: any) => { r.envoi.etat = 'panne'; }],
   ])('est « ko » avec %s', (_nom, abimer) => {
@@ -84,6 +84,49 @@ describe('etatMarche', () => {
     r.systeme = null;
     r.passages.liste[0].echecs = ['liens'];
     expect(etatMarche(r)).toBe('ko');
+  });
+
+  it.each(['cancelled', 'skipped', 'neutral'])('une course « %s » n’est pas un échec : « inconnu » (ni « à regarder », ni « tout va bien »)', (conclusion) => {
+    for (const course of ['ci', 'deploiement']) {
+      const r = temoin();
+      r.systeme.github[course].conclusion = conclusion;
+      expect(etatMarche(r)).toBe('inconnu');
+    }
+    const r = temoin();
+    r.systeme.github.ci.conclusion = conclusion;
+    r.passages.liste[0].echecs = ['liens']; // un vrai échec ailleurs reste dit
+    expect(etatMarche(r)).toBe('ko');
+  });
+});
+
+describe('conclusionDite', () => {
+  it.each([
+    ['success', 'ok', '✓ réussi'],
+    ['failure', 'ko', '✕ échec'],
+    ['timed_out', 'ko', '✕ délai dépassé'],
+    ['cancelled', 'neutre', '– annulé'],
+    ['skipped', 'neutre', '– sauté'],
+    ['neutral', 'neutre', '– neutre'],
+    ['quelque_chose_de_nouveau', 'ko', '✕ quelque_chose_de_nouveau'],
+  ])('dit « %s » pour ce qu’elle est', (conclusion, classe, libelle) => {
+    expect(conclusionDite(conclusion)).toMatchObject({ classe, libelle });
+  });
+});
+
+describe('controlesDits', () => {
+  const course = (conclusion: string) => ({ conclusion, date: '2026-12-04T10:00:00+00:00' });
+
+  it('dit inconnu (null) quand une des deux courses manque', () => {
+    expect(controlesDits(null, course('success'))).toBeNull();
+    expect(controlesDits(course('success'), null)).toBeNull();
+  });
+
+  it('dit réussi, échec, ou ce qu’est la course qui n’est pas un échec (annulé, sauté, neutre)', () => {
+    expect(controlesDits(course('success'), course('success'))).toEqual({ classe: 'ok', libelle: '✓' });
+    expect(controlesDits(course('failure'), course('cancelled'))).toEqual({ classe: 'ko', libelle: '✕ échec' });
+    expect(controlesDits(course('cancelled'), course('success'))).toEqual({ classe: 'neutre', libelle: '– contrôles : annulé' });
+    expect(controlesDits(course('success'), course('skipped'))).toEqual({ classe: 'neutre', libelle: '– déploiement : sauté' });
+    expect(controlesDits(course('neutral'), course('skipped'))).toEqual({ classe: 'neutre', libelle: '– contrôles : neutre · déploiement : sauté' });
   });
 });
 

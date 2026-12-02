@@ -16,7 +16,7 @@
  * le nombre est dit « au moins ».
  */
 import type { AudienceCourte, EtatResume, Signalements } from '../../lib/bord/lecture';
-import { ONGLETS_BORD, coutsDits, etatMarche, gestesAttendus, jourCourt, quand, reseauxDe } from '../../lib/bord/lecture';
+import { ONGLETS_BORD, controlesDits, coutsDits, etatMarche, gestesAttendus, jourCourt, quand, reseauxDe } from '../../lib/bord/lecture';
 
 interface Props {
   resume: EtatResume;
@@ -63,7 +63,7 @@ const etat = r ? etatMarche(r) : 'inconnu';
 const dernier = r?.passages?.liste[0] ?? null;
 const ci = r?.systeme?.github.ci ?? null;
 const deploiement = r?.systeme?.github.deploiement ?? null;
-const controles = ci && deploiement ? (ci.conclusion === 'success' && deploiement.conclusion === 'success') : null;
+const controles = controlesDits(ci, deploiement);
 const couts = r?.systeme ? coutsDits(r.systeme.couts.semaine) : null;
 
 // Graphies apprises
@@ -171,7 +171,7 @@ const graphies = r?.graphies ?? null;
     <li>
       <span>Contrôles et déploiement</span>
       {controles === null ? <small class="inconnu">inconnu</small>
-        : <small class={controles ? 'ok' : 'ko'}>{controles ? '✓' : '✕ échec'} {quand(deploiement.date)}</small>}
+        : <small class={controles.classe === 'neutre' ? 'inconnu' : controles.classe}>{controles.libelle} {quand(deploiement.date)}</small>}
     </li>
     <li>
       <span>Coût des modèles, 7 jours</span>

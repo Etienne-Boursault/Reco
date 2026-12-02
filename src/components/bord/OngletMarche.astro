@@ -12,7 +12,7 @@
  * résumé n'entre dans un `href` ; Astro échappe tout texte rendu.
  */
 import type { EtatResume } from '../../lib/bord/lecture';
-import { coutsDits, duree, quand } from '../../lib/bord/lecture';
+import { conclusionDite, coutsDits, duree, quand } from '../../lib/bord/lecture';
 
 interface Props {
   resume: EtatResume;
@@ -30,10 +30,6 @@ const systeme = r?.systeme ?? null;
 const envoi = r?.envoi ?? null;
 const graphies = r?.graphies ?? null;
 
-const COURSES: Record<string, string> = {
-  failure: 'échec', cancelled: 'annulé', timed_out: 'délai dépassé', skipped: 'sauté', neutral: 'neutre',
-  startup_failure: 'échec au démarrage', action_required: 'action requise', stale: 'périmé',
-};
 const LECTURES_GITHUB: Record<string, string> = {
   inconnu: 'GitHub n’a pas été lu', panne: 'GitHub n’a pas répondu', limite: 'limite de GitHub atteinte',
   'reponse-illisible': 'réponse de GitHub illisible', 'cache-illisible': 'données gardées illisibles',
@@ -102,8 +98,8 @@ const ENVOIS: Record<string, string> = { ok: 'reçu par le site', refuse: 'refus
           <li>
             <span>{nom}</span>
             {course === null ? <small class="inconnu">inconnu</small> : (
-              <small class={course.conclusion === 'success' ? 'ok' : 'ko'}>
-                {course.conclusion === 'success' ? '✓ réussi' : `✕ ${COURSES[course.conclusion] ?? course.conclusion}`} · {quand(course.date)}
+              <small class={conclusionDite(course.conclusion).classe === 'neutre' ? 'inconnu' : conclusionDite(course.conclusion).classe}>
+                {conclusionDite(course.conclusion).libelle} · {quand(course.date)}
               </small>
             )}
           </li>

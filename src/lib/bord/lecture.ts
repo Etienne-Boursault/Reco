@@ -91,15 +91,43 @@ export function coutsDits(fenetre: { appels: number; connu: { devise: string; mo
   return `${sommes.length ? sommes.join(' + ') : '0 $'} · ${fenetre.appels} appel${fenetre.appels > 1 ? 's' : ''}${sansPrix}`;
 }
 
-/** `ok` : tout est vu et bon ; `ko` : un échec connu ; `inconnu` : une partie manque (jamais « tout va bien » sans l'avoir lue). */
+/** Les conclusions d'une course GitHub qui ne sont ni une réussite ni un échec : annulée, sautée, neutre. */
+const NEUTRES: Record<string, string> = { cancelled: 'annulé', skipped: 'sauté', neutral: 'neutre' };
+const ECHECS: Record<string, string> = {
+  failure: 'échec', timed_out: 'délai dépassé', startup_failure: 'échec au démarrage', action_required: 'action requise', stale: 'périmé',
+};
+
+/** Une course dite pour ce qu'elle est : « ✓ réussi », « ✕ échec » (ou sa cause), « – annulé » (sauté, neutre : pas un échec). `mot` : le mot seul. */
+export function conclusionDite(conclusion: string): { classe: 'ok' | 'ko' | 'neutre'; libelle: string; mot: string } {
+  if (conclusion === 'success') return { classe: 'ok', libelle: '✓ réussi', mot: 'réussi' };
+  if (Object.hasOwn(NEUTRES, conclusion)) return { classe: 'neutre', libelle: `– ${NEUTRES[conclusion]}`, mot: NEUTRES[conclusion] };
+  const mot = Object.hasOwn(ECHECS, conclusion) ? ECHECS[conclusion] : conclusion;
+  return { classe: 'ko', libelle: `✕ ${mot}`, mot };
+}
+
+type Course = { conclusion: string; date: string } | null;
+
+/** Contrôles et déploiement ensemble (bloc Marche de Général) : `null` si l'un des deux manque ; un échec l'emporte sur un « annulé ». */
+export function controlesDits(ci: Course, deploiement: Course): { classe: 'ok' | 'ko' | 'neutre'; libelle: string } | null {
+  if (!ci || !deploiement) return null;
+  const courses: [string, NonNullable<Course>][] = [['contrôles', ci], ['déploiement', deploiement]];
+  if (courses.some(([, c]) => conclusionDite(c.conclusion).classe === 'ko')) return { classe: 'ko', libelle: '✕ échec' };
+  const neutres = courses.filter(([, c]) => conclusionDite(c.conclusion).classe === 'neutre').map(([nom, c]) => `${nom} : ${NEUTRES[c.conclusion]}`);
+  return neutres.length ? { classe: 'neutre', libelle: `– ${neutres.join(' · ')}` } : { classe: 'ok', libelle: '✓' };
+}
+
+/**
+ * `ok` : tout est vu et bon ; `ko` : un échec connu ; `inconnu` : une partie manque, ou une course est annulée,
+ * sautée ou neutre (ni un échec ni une réussite : jamais « tout va bien » sans l'avoir lue).
+ */
 export function etatMarche(resume: any): 'ok' | 'ko' | 'inconnu' {
   const { passages, systeme, envoi } = resume;
   const ci = systeme?.github.ci ?? null;
   const dep = systeme?.github.deploiement ?? null;
   const dernier = passages?.liste[0] ?? null;
-  if (dernier?.echecs.length || (ci && ci.conclusion !== 'success') || (dep && dep.conclusion !== 'success')
+  if (dernier?.echecs.length || (ci && conclusionDite(ci.conclusion).classe === 'ko') || (dep && conclusionDite(dep.conclusion).classe === 'ko')
     || envoi?.etat === 'refuse' || envoi?.etat === 'panne') return 'ko';
-  return dernier && ci && dep && envoi?.etat === 'ok' ? 'ok' : 'inconnu';
+  return dernier && ci?.conclusion === 'success' && dep?.conclusion === 'success' && envoi?.etat === 'ok' ? 'ok' : 'inconnu';
 }
 
 export type Signalements = { etat: 'lu'; attente: number } | { etat: 'inconnu' };

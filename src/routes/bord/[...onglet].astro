@@ -32,7 +32,7 @@
  */
 import { acces } from '../../lib/audience/acces.mjs';
 import { ENTETES_PRIVES } from '../../lib/bord/requete.mjs';
-import { gestesAttendus, lireAudienceCourte, lireSignalementsEnAttente, lireTableau, ongletDe, quand, quiDemande, sourceDesPages } from '../../lib/bord/lecture';
+import { conclusionDite, gestesAttendus, lireAudienceCourte, lireSignalementsEnAttente, lireTableau, ongletDe, quand, quiDemande, sourceDesPages } from '../../lib/bord/lecture';
 import Onglets from '../../components/bord/Onglets.astro';
 import OngletAFaire from '../../components/bord/OngletAFaire.astro';
 import OngletAudience from '../../components/bord/OngletAudience.astro';
@@ -60,6 +60,8 @@ const { resume, actions } = lireTableau(racine);
 const r = resume.etat === 'recu' ? resume.resume : null;
 const dernier = r?.passages?.liste[0] ?? null;
 const deploiement = r?.systeme?.github.deploiement ?? null;
+// Annulé, sauté ou neutre : dit pour ce que c'est, ce n'est pas un échec de déploiement.
+const deploiementDit = deploiement ? conclusionDite(deploiement.conclusion) : null;
 // Le site lit lui-même l'audience et les signalements. Général compte les confirmés ; l'onglet Audience
 // ajoute le filtre `?qui=` (valeur inconnue : les confirmés).
 const general = onglet.cle === 'general';
@@ -86,7 +88,7 @@ const compteur = gestesAttendus(resume, signalements);
       <h1>Un Bon Moment · <span>tableau de bord</span></h1>
       <div class="etat">
         <span>Chaîne · {dernier ? <>{dernier.echecs.length ? <span class="ko">✕ échec</span> : <span class="ok">✓</span>} passage du {quand(dernier.fin)}</> : <span class="inconnu">inconnu</span>}</span>
-        <span>Site · {deploiement ? <>{deploiement.conclusion === 'success' ? <span class="ok">✓ déployé</span> : <span class="ko">✕ déploiement en échec</span>} le {quand(deploiement.date)}</> : <span class="inconnu">inconnu</span>}</span>
+        <span>Site · {deploiement && deploiementDit ? <>{deploiementDit.classe === 'ok' ? <span class="ok">✓ déployé</span> : deploiementDit.classe === 'neutre' ? <span class="inconnu">– déploiement {deploiementDit.mot}</span> : <span class="ko">✕ déploiement en échec</span>} le {quand(deploiement.date)}</> : <span class="inconnu">inconnu</span>}</span>
       </div>
     </header>
     {resume.etat === 'recu' ? (

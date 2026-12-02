@@ -283,8 +283,25 @@ describe('Marche sur le témoin', () => {
     r.systeme.github.etat = 'panne';
     const t = texte(await rendre(r, 'marche'));
     expect(t).toContain('Contrôles du code ✕ échec · 4/12 à 10 h 00');
-    expect(t).toContain('Dernier déploiement ✕ annulé');
+    expect(t).toContain('Dernier déploiement – annulé');
     expect(t).toContain('GitHub n’a pas répondu : les contrôles et déploiements datent de la lecture du 4/12 à 11 h 20.');
+  });
+
+  it('un déploiement annulé, sauté ou neutre n’est pas un échec : dit pour ce qu’il est, sans « à regarder »', async () => {
+    for (const [conclusion, dit] of [['cancelled', 'annulé'], ['skipped', 'sauté'], ['neutral', 'neutre']]) {
+      const r = temoin();
+      r.systeme.github.deploiement.conclusion = conclusion;
+      const marche = texte(await rendre(r, 'marche'));
+      expect(marche).toContain(`Dernier déploiement – ${dit}`);
+      expect(marche).toContain(`– déploiement ${dit}`); // l'en-tête
+      expect(marche).not.toContain('en échec');
+      expect(marche).not.toContain('✕');
+      const general = texte(await rendre(r));
+      expect(general).toContain(`– déploiement : ${dit}`);
+      expect(general).not.toContain('À regarder');
+      expect(general).not.toContain('Tout va bien');
+      expect(general).not.toContain('✕ échec');
+    }
   });
 
   it('dit inconnu pour chaque bloc à null, et jamais « aucun passage » ni « tout va bien »', async () => {
