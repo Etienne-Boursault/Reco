@@ -26,7 +26,7 @@
  * traitement simultané des deux côtés écrirait deux fois la même résolution
  * ; à reprendre si le site et le script se mettent à traiter en masse.
  */
-import { closeSync, existsSync, fsyncSync, openSync, readFileSync, readdirSync, renameSync, statSync, writeSync } from 'node:fs';
+import { closeSync, existsSync, fsyncSync, openSync, readFileSync, readdirSync, renameSync, writeSync } from 'node:fs';
 import { join } from 'node:path';
 
 /** La forme d'un identifiant de signalement : `rep-` et un UUID (`handler.ts`). */
@@ -41,13 +41,7 @@ const racineDesSignalements = (racine) => join(racine, 'tools', 'output', 'repor
 function sources(racine) {
   const dossier = racineDesSignalements(racine);
   if (!existsSync(dossier)) return [];
-  return readdirSync(dossier).filter((nom) => {
-    try {
-      return statSync(join(dossier, nom)).isDirectory();
-    } catch {
-      return false;
-    }
-  });
+  return readdirSync(dossier, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
 }
 
 /**
