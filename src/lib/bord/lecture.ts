@@ -70,6 +70,12 @@ export function quand(iso: string): string {
   return `${Number(p.day)}/${Number(p.month)} à ${Number(p.hour)} h ${p.minute}`; // « 04/12 » → « 4/12 » (fr-FR pose le zéro)
 }
 
+/** « + 1 autre lien mort », « + 2 autres liens morts » : « autre » et le nom s'accordent avec `n`. */
+export function plusDAutres(n: number, singulier = '', pluriel = singulier): string {
+  const nom = n > 1 ? pluriel : singulier;
+  return `+ ${n} ${n > 1 ? 'autres' : 'autre'}${nom ? ` ${nom}` : ''}`;
+}
+
 /** « mer. 2 déc. », pour un jour `AAAA-MM-JJ` (un jour civil, sans fuseau). */
 export function jourCourt(jour: string): string {
   return new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })

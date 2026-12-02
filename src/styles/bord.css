@@ -112,6 +112,7 @@ a { color: var(--lien); }
 
 /* ===== Général : six blocs, cliquables ===== */
 .p-general { grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+@media (min-width: 1000px) { .p-general { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .recap {
   display: grid;
   gap: 0.55rem;
@@ -129,6 +130,8 @@ a { color: var(--lien); }
 .recap:active { transform: scale(0.99); }
 .recap.alerte { border-color: var(--accent); background: var(--alerte-fond); }
 .gros { font: 400 2.9rem/0.95 var(--display); letter-spacing: 0.01em; }
+.gros.ok, .gros.ko { font-weight: 400; } /* le grand chiffre reste en graisse normale, seule la couleur change */
+.gros.inconnu { font-size: 1.5rem; line-height: 1.2; } /* « pas encore mesuré » tient sur une ligne */
 .gros small { font: 500 0.85rem 'Inter', system-ui, sans-serif; color: var(--doux); margin-left: 0.4rem; letter-spacing: 0; text-transform: none; }
 .recap ul, .liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.2rem; font-size: 0.86rem; }
 .recap li, .liste li { display: flex; justify-content: space-between; gap: 0.5rem; }

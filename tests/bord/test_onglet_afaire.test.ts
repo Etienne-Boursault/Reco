@@ -260,6 +260,14 @@ describe('À faire : les listes coupées disent combien il en reste (F23)', () =
     expect(t).toContain('+ 3 autres fiches');
     expect(t).toContain('+ 25 autres lignes de la chaîne');
   });
+
+  it('un seul lien mort non listé : « autre » et « listé » au singulier', async () => {
+    const r = temoin();
+    r.liensMorts.morts = r.liensMorts.liste.length + 1;
+    const t = texte(await afaire(r));
+    expect(t).toContain('+ 1 autre lien mort, non listé ici');
+    expect(t).not.toContain('autres liens morts');
+  });
 });
 
 describe('À faire : les gardes de lien', () => {

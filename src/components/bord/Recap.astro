@@ -16,7 +16,7 @@
  * le nombre est dit « au moins ».
  */
 import type { AudienceCourte, EtatResume, Signalements } from '../../lib/bord/lecture';
-import { ONGLETS_BORD, controlesDits, coutsDits, etatMarche, gestesAttendus, jourCourt, quand, reseauxDe } from '../../lib/bord/lecture';
+import { ONGLETS_BORD, controlesDits, coutsDits, etatMarche, gestesAttendus, jourCourt, plusDAutres, quand, reseauxDe } from '../../lib/bord/lecture';
 
 interface Props {
   resume: EtatResume;
@@ -34,6 +34,8 @@ const lien = (onglet: string) => {
 
 // Audience : visiteurs confirmés des 7 derniers jours. Sans signal reçu, personne n'est confirmable.
 const aud = audience.etat === 'lu' && audience.agregat.bascule !== null ? audience.agregat : null;
+// Les clics ne portent pas de visiteur : on les compte tous, pas « pour 100 visiteurs ».
+const clics = aud ? aud.plateformes.reduce((somme, p) => somme + p.n, 0) : 0;
 
 // À faire
 const gestes = gestesAttendus(resume, signalements);
@@ -77,6 +79,7 @@ const graphies = r?.graphies ?? null;
       <div class="gros">{aud.visiteurs}<small>visiteurs confirmés</small></div>
       <ul>
         <li><span>Pages vues</span><small>{aud.pagesVues}</small></li>
+        <li><span>Clics vers une plateforme</span><small>{clics}</small></li>
         <li><span>Première provenance</span><small>{aud.provenances[0] ? `${aud.provenances[0].cle} · ${aud.provenances[0].n}` : 'aucune'}</small></li>
       </ul>
     </>
@@ -104,7 +107,7 @@ const graphies = r?.graphies ?? null;
     ) : r.afaire === null ? (
       <li><span>Lignes de la chaîne</span><small class="inconnu">inconnu</small></li>
     ) : lignesAFaire.map((l: any) => <li><span>{l.texte}</span></li>)}
-    {autres > 0 && <li><span class="petit">+ {autres} autres lignes</span></li>}
+    {autres > 0 && <li><span class="petit">{plusDAutres(autres, 'ligne', 'lignes')}</span></li>}
     <li>
       <span>Signalements</span>
       {signalements.etat === 'lu'
@@ -146,7 +149,7 @@ const graphies = r?.graphies ?? null;
     <ul>
       {sortiesVues.map((s: any) => <li><span><b>{s.titre}</b></span><small>{jourCourt(s.date)}</small></li>)}
       {sorties.total === 0 && <li><span>Aucune sortie dans la fenêtre</span></li>}
-      {sorties.total > sortiesVues.length && <li><span class="petit">+ {sorties.total - sortiesVues.length} autres</span></li>}
+      {sorties.total > sortiesVues.length && <li><span class="petit">{plusDAutres(sorties.total - sortiesVues.length)}</span></li>}
       <li>
         <span class="petit">Fiches non vérifiées</span>
         <small class={nonVerifiees === null ? 'inconnu' : ''}>{nonVerifiees === null ? 'inconnu' : nonVerifiees}</small>
@@ -190,7 +193,7 @@ const graphies = r?.graphies ?? null;
       <div class="gros">{graphies.total}<small>au total</small></div>
       <ul>
         {graphies.plusVues.slice(0, 2).map((g: any) => <li><span>{g.fausse} → <b>{g.juste}</b></span><small>vue {g.vu} fois</small></li>)}
-        {graphies.total > graphies.plusVues.slice(0, 2).length && <li><span class="petit">+ {graphies.total - graphies.plusVues.slice(0, 2).length} autres</span></li>}
+        {graphies.total > graphies.plusVues.slice(0, 2).length && <li><span class="petit">{plusDAutres(graphies.total - graphies.plusVues.slice(0, 2).length)}</span></li>}
       </ul>
     </>
   )}

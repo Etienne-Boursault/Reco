@@ -28,7 +28,7 @@
  * reste.
  */
 import type { EtatActions, EtatResume, Signalements } from '../../lib/bord/lecture';
-import { PREFIXES, codeEpisode, empechementDuClic, etatDuClic, jourCourt, lienSur, pageDeReco } from '../../lib/bord/lecture';
+import { PREFIXES, codeEpisode, empechementDuClic, etatDuClic, jourCourt, lienSur, pageDeReco, plusDAutres } from '../../lib/bord/lecture';
 
 interface Props {
   resume: EtatResume;
@@ -153,7 +153,7 @@ const RAISONS: Record<string, string> = { 'a-la-main': 'à corriger à la main',
           );
         })}
         {morts.morts === 0 && <li class="calme"><span>Aucun lien mort au dernier contrôle</span></li>}
-        {morts.morts > morts.liste.length && <li class="calme"><span>+ {morts.morts - morts.liste.length} autres liens morts, non listés ici</span></li>}
+        {morts.morts > morts.liste.length && <li class="calme"><span>{plusDAutres(morts.morts - morts.liste.length, 'lien mort', 'liens morts')}, non listé{morts.morts - morts.liste.length > 1 ? 's' : ''} ici</span></li>}
       </ul>
       <p class="petit">
         Contrôle du {jourCourt(morts.date)}{morts.ancien && ` (ancien : ${morts.age} jours)`} : {morts.vivants} vivants, {morts.morts} morts, {morts.inconnus} sans réponse sûre.
