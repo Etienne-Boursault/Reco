@@ -8,7 +8,10 @@ bloc ou une chaîne modifiée changent l'empreinte.
 
 Si l'empreinte d'une copie rougit : porter la même correction dans l'autre dépôt, puis changer la
 valeur dans les deux. Le jumeau de ce test vit dans la V2, avec les mêmes valeurs et la même règle
-d'empreinte (`empreinte`, recopiable telle quelle ; le module témoin en garde la forme).
+d'empreinte (`empreinte`, recopiable telle quelle ; le module témoin en garde la forme). Trois modules
+(`nouvelle_reco`, `reecoute_bandeaux`, `rapprochement_bandeaux`) sont adaptés dans la V2
+(`rapprochement_traitement` y est identique) : elle les ramène à la forme de la V1 par une table de remplacements déclarés avant
+de comparer à l'empreinte d'ici, qui rougit donc dès que la V1 change.
 
 shortcut : les valeurs sont celles des jetons de Python 3.12 (un f-string y est découpé en
 plusieurs jetons, d'un seul sous 3.11) ; sous 3.11 la comparaison des copies est sautée, à
@@ -25,6 +28,8 @@ from pathlib import Path
 
 import pytest
 
+import consigne_extraction
+
 TOOLS = Path(__file__).resolve().parents[1] / "tools"
 
 # Écrites en dur, jamais calculées par ce test.
@@ -34,9 +39,25 @@ EMPREINTES = {
     "cadres_bandeaux.py": "4874f6fbb2a82163c167c67fc90153df1853fb5adce3c0dd80b0f6dc1fa23f0b",
     "lire_bandeaux.py": "e15899c87a43acf4f818eda1164d0242d70699fdc56b7703298b0e91e98e006f",
     "review_bandeaux.py": "bc807d8bedad9b60b32bf89a524d20cb18f56d9e4cb9bc036fe226d29dc44694",
+    "cartes_bandeaux.py": "ccde35a273aab35d1dca97aefb8f6bdde7c6c6321ea2456bd63bddba5afcce1b",
+    "caler_citations.py": "8723d308e3f8a272324f73162b2e46c1e237c8f0a567bc9bc323b94901802737",
+    "review_bandeaux_v1.py": "b5e5831a9c24379726b5dc98cec64db6710357996ebd049e0abc80235d276ed8",
+    # Copies adaptées : la V2 en garde une version qui diffère par une table de remplacements déclarés ;
+    # l'empreinte ici est celle du fichier de la V1, que la V2 retrouve après ses remplacements.
+    "nouvelle_reco.py": "12750f7033cbc85dcc1eaca0a37218e6acd6bffd29db941e5fbbc9bbfddc211e",
+    "reecoute_bandeaux.py": "0f70b84b1a73267fc3b6462ed4dd5aa873221a17a5a709cc3527c6664ddc64f2",
+    "rapprochement_bandeaux.py": "f5f18e7326f23231ea599595a621630b7afe50f304c3a12c2542edce980d23eb",
+    "rapprochement_traitement.py": "4d3181652438f50b0d2125ffdfa3640f84aae75b797cb594b528f7f6f9d3f2ce",
 }
 
+# La constante n'est pas un module : l'empreinte est celle de sa valeur, octet pour octet.
+EMPREINTE_INDICATION_REECOUTE = "0087e20f41194f2881161f803e4da117b9a335741358aecd191293008a4559e2"
+
 EMPREINTE_TEMOIN = "d473356206b0e5f98854bc92d1d9f2b177a27df74d44478e013c81a0d9b0c903"
+
+# La fonction `relu` n'est gardée par aucune des tables ci-dessus (la V2 la range dans `nouvelle_reco.py`, que sa table de
+# remplacements efface avant l'empreinte) : l'empreinte est celle du texte de la fonction, identique dans les deux dépôts.
+EMPREINTE_RELU = "d89a109e52141800c327523c94b56f5f7989a339bc43c23bd35016e10bdc2f51"
 
 TEMOIN = '''"""Docstring du module."""
 import re
@@ -52,6 +73,15 @@ class A:
             y = re.sub("a", "b", x) + "c"
         return y
 '''
+
+
+def source_de_fonction(chemin: Path, nom: str) -> str:
+    """Le texte de la fonction `nom` de premier niveau, tel que le fichier l'écrit (`ast.get_source_segment`)."""
+    texte = chemin.read_text(encoding="utf-8")
+    for noeud in ast.parse(texte).body:
+        if isinstance(noeud, ast.FunctionDef) and noeud.name == nom:
+            return ast.get_source_segment(texte, noeud)
+    raise AssertionError(f"fonction {nom} introuvable dans {chemin.name}")
 
 
 def empreinte(source: str) -> str:
@@ -111,4 +141,18 @@ def test_la_copie_n_a_pas_derive_de_la_v2(module):
     attendue = EMPREINTES[module]
     assert empreinte((TOOLS / module).read_text(encoding="utf-8")) == attendue, (
         f"{module} ne correspond plus à la copie de la V2 : porter la correction dans l'autre "
-        "dépôt, puis changer la valeur dans les deux")
+        "dépôt (pour une copie adaptée, sa table de remplacements), puis changer la valeur dans les deux")
+
+
+def test_l_indication_de_reecoute_n_a_pas_derive_de_la_v2():
+    assert hashlib.sha256(consigne_extraction.INDICATION_REECOUTE.encode("utf-8")).hexdigest() == (
+        EMPREINTE_INDICATION_REECOUTE), (
+        "INDICATION_REECOUTE ne correspond plus à la copie de la V2 : porter la correction dans "
+        "l'autre dépôt, puis changer la valeur dans les deux")
+
+
+@pytest.mark.skipif(sys.version_info < (3, 12), reason="empreintes calculées sous les jetons de 3.12")
+def test_relu_n_a_pas_derive_de_la_v2():
+    assert empreinte(source_de_fonction(TOOLS / "publier_episode.py", "relu")) == EMPREINTE_RELU, (
+        "`relu` ne correspond plus à celle de la V2 : porter la correction dans l'autre dépôt, "
+        "puis changer la valeur dans les deux")
