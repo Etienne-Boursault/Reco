@@ -169,6 +169,38 @@ a { color: var(--lien); }
 .barres .piste i { display: block; height: 100%; background: var(--accent); }
 .barres small { text-align: right; color: var(--doux); font-size: inherit; }
 
+/* ===== À faire : tâches et boutons (formulaires ordinaires) ===== */
+.p-a-faire { max-width: 60rem; }
+.taches { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.55rem; }
+.taches li { display: flex; align-items: center; gap: 0.8rem; background: var(--carte); border: 1px solid var(--trait); border-left: 4px solid var(--accent); border-radius: 14px; padding: 0.7rem 0.9rem; font-size: 0.95rem; }
+.taches li > span:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.taches small { display: block; color: var(--doux); font-size: 0.78rem; }
+.taches .calme { background: transparent; border: 1px dashed var(--trait); color: var(--doux); }
+.taches details { font-size: 0.8rem; color: var(--doux); }
+.taches pre { white-space: pre-wrap; margin: 0.3rem 0 0; font: inherit; color: var(--fg); }
+.url { font-size: 0.8rem; color: var(--doux); }
+.btn { font: 600 0.8rem 'Inter', system-ui, sans-serif; border-radius: 999px; padding: 0.35rem 0.9rem; white-space: nowrap; background: var(--accent); color: var(--accent-texte); border: 1px solid var(--accent); cursor: pointer; text-decoration: none; }
+.btn.suppr { background: transparent; color: var(--ko); border-color: var(--ko); }
+.btn:focus-visible { outline: 2px solid var(--lien); outline-offset: 2px; }
+.taches form { margin: 0; }
+.pastille { display: inline-block; min-width: 1.4em; margin-left: 0.35em; padding: 0 0.4em; border-radius: 999px; background: var(--ko); color: #fff; font-size: 0.75em; text-align: center; }
+
+/* ===== Épisode et réseaux : frise des étapes, tableau des réseaux ===== */
+.p-episode { grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem 2.2rem; }
+.titre-ep { margin: 0; }
+.frise { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); font-size: 0.76rem; text-align: center; color: var(--doux); }
+.frise div { border-top: 4px solid var(--accent); padding-top: 5px; }
+.frise .a_venir { border-top-color: var(--trait); }
+.frise .inconnu { border-top-color: var(--trait); font-style: italic; }
+.frise b { display: block; color: var(--fg); font-size: 0.8rem; }
+.tab { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 0.86rem; }
+th, td { padding: 0.32rem 0.4rem; text-align: left; border-bottom: 1px solid var(--trait); }
+th { font-weight: 600; color: var(--doux); font-size: 0.76rem; }
+td.fait { color: var(--ok); font-weight: 600; }
+td.a-faire { color: var(--lien); font-weight: 700; }
+td.pas-enregistre { color: var(--doux); font-style: italic; }
+
 @media (min-width: 1000px) {
   .p-general { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .p-audience { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }

@@ -21,18 +21,22 @@
  *
  * LE CONTENU
  * -----------
- * Général (`Recap.astro`) et Marche (`OngletMarche.astro`) disent le résumé
- * reçu de la chaîne ; Audience (`OngletAudience.astro`) lit les mesures du site
- * lui-même ; les autres onglets s'ajoutent un à un. En tête de chaque
+ * Général (`Recap.astro`), À faire (`OngletAFaire.astro`, avec ses formulaires
+ * de clic vers `POST /bord/action`), Épisode et réseaux (`OngletEpisode.astro`)
+ * et Marche (`OngletMarche.astro`) disent le résumé reçu de la chaîne, que le
+ * site complète de ses signalements et de ses clics ; Audience
+ * (`OngletAudience.astro`) lit les mesures du site lui-même. En tête de chaque
  * page, l'état du résumé : reçu à telle heure, périmé au-delà de 2 h 30, absent
  * ou illisible (« inconnu », F22). La feuille de style est servie en lien :
  * aucun script.
  */
 import { acces } from '../../lib/audience/acces.mjs';
 import { ENTETES_PRIVES } from '../../lib/bord/requete.mjs';
-import { lireAudienceCourte, lireSignalementsEnAttente, lireTableau, ongletDe, quand, quiDemande } from '../../lib/bord/lecture';
+import { gestesAttendus, lireAudienceCourte, lireSignalementsEnAttente, lireTableau, ongletDe, quand, quiDemande, sourceDesPages } from '../../lib/bord/lecture';
 import Onglets from '../../components/bord/Onglets.astro';
+import OngletAFaire from '../../components/bord/OngletAFaire.astro';
 import OngletAudience from '../../components/bord/OngletAudience.astro';
+import OngletEpisode from '../../components/bord/OngletEpisode.astro';
 import OngletMarche from '../../components/bord/OngletMarche.astro';
 import Recap from '../../components/bord/Recap.astro';
 import '../../styles/bord.css';
@@ -52,7 +56,7 @@ Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
 Astro.response.headers.set('Content-Security-Policy', "frame-ancestors 'none'");
 
 const racine = process.cwd();
-const { resume } = lireTableau(racine);
+const { resume, actions } = lireTableau(racine);
 const r = resume.etat === 'recu' ? resume.resume : null;
 const dernier = r?.passages?.liste[0] ?? null;
 const deploiement = r?.systeme?.github.deploiement ?? null;
@@ -63,7 +67,9 @@ const qui = quiDemande(Astro.url.searchParams.get('qui'));
 const audience = general || onglet.cle === 'audience'
   ? lireAudienceCourte(racine, Astro.site?.hostname ?? Astro.url.hostname, new Date(), general ? 'confirmes' : qui)
   : null;
-const signalements = general ? lireSignalementsEnAttente(racine) : null;
+// Les signalements nourrissent aussi la pastille « À faire » de la barre, sur chaque onglet.
+const signalements = lireSignalementsEnAttente(racine);
+const compteur = gestesAttendus(resume, signalements);
 ---
 
 <html lang="fr">
@@ -93,19 +99,18 @@ const signalements = general ? lireSignalementsEnAttente(racine) : null;
         Inconnu :{resume.raison === 'absent' ? ' la chaîne n’a encore rien envoyé.' : ' le résumé gardé est illisible.'}
       </p>
     )}
-    <Onglets courant={onglet.cle} cle={cle ?? ''} />
+    <Onglets courant={onglet.cle} cle={cle ?? ''} compteur={compteur} />
     <main id="main" class={`panneau p-${onglet.cle}`} aria-label={onglet.libelle}>
-      {general && audience && signalements ? (
+      {general && audience ? (
         <Recap resume={resume} audience={audience} signalements={signalements} cle={cle ?? ''} />
       ) : onglet.cle === 'audience' && audience ? (
         <OngletAudience audience={audience} qui={qui} cle={cle ?? ''} />
-      ) : onglet.cle === 'marche' ? (
-        <OngletMarche resume={resume} />
+      ) : onglet.cle === 'a-faire' ? (
+        <OngletAFaire resume={resume} actions={actions} signalements={signalements} source={sourceDesPages(racine)} cle={cle ?? ''} />
+      ) : onglet.cle === 'episode' ? (
+        <OngletEpisode resume={resume} />
       ) : (
-        <>
-          <h2>{onglet.libelle}</h2>
-          <p class="inconnu">Cet onglet n’est pas encore sur le site.</p>
-        </>
+        <OngletMarche resume={resume} />
       )}
     </main>
   </div>

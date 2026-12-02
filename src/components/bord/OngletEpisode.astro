@@ -1,0 +1,134 @@
+---
+/**
+ * L'onglet Épisode et réseaux : l'épisode de la semaine et ses étapes, les
+ * sorties à venir d'après TMDB, et les réseaux des trois derniers épisodes
+ * (décision du 2026-12-01, maquette validée ; ADR 0056).
+ *
+ * Tout vient du résumé reçu, rien n'est recalculé ici.
+ *
+ * F22 : « aucune sortie » ne se dit que si la liste a été lue et qu'elle est
+ * vide ; un bloc `null` se dit « inconnu ». Des fiches que TMDB n'a pas pu
+ * vérifier se disent toujours (« N fiches non vérifiées »), même sous une liste
+ * vide. Un post pas encore enregistré se dit « pas encore enregistré », jamais
+ * « à faire » : seul le commentaire YouTube se fait à la main.
+ * F23 : une liste coupée dit combien il en reste.
+ *
+ * LIENS. L'adresse d'un post ne devient un `href` que si elle commence par
+ * `https://www.instagram.com/` ou `https://www.threads.com/` ; sinon, texte.
+ * Astro échappe tout texte ; aucun `set:html`.
+ */
+import type { EtatResume } from '../../lib/bord/lecture';
+import { PREFIXES, codeEpisode, jourCourt, lienSur, quand, reseauxDe } from '../../lib/bord/lecture';
+
+interface Props {
+  resume: EtatResume;
+}
+const { resume } = Astro.props;
+
+const r = resume.etat === 'recu' ? resume.resume : null;
+const ep = r?.episode ?? null;
+const sorties = r?.sorties ?? null;
+// Les fiches que TMDB n'a pas pu lire (panne ou fichier illisible) ; `null` : on ne sait pas combien.
+const nonVerifiees = sorties ? (sorties.echecs === null ? null : sorties.echecs + sorties.illisibles) : null;
+const episodes: any[] | null = r?.reseaux?.episodes ?? null;
+const POSTS = [
+  { cle: 'instagram', libelle: 'Instagram', prefixes: PREFIXES.instagram },
+  { cle: 'threads', libelle: 'Threads', prefixes: PREFIXES.threads },
+];
+const echecsVus: string[] = ep ? ep.enEchec.liste.slice(0, 5) : [];
+// Le titre sans son code « S6-E12 » (déjà dit en gras), ni les signes qui le suivaient.
+const suite = ep?.titre ? ep.titre.replace(codeEpisode(ep), '').replace(/^[\s:·–-]+/, '') : '';
+const DITS: Record<string, string> = { fait: '✓', 'a-faire': 'à faire', 'pas-enregistre': 'pas encore enregistré' };
+---
+
+<div class="col">
+  <h2>Épisode de la semaine</h2>
+  {ep === null ? (
+    <p class="inconnu">inconnu : la chaîne n’a pas pu lire l’état de l’épisode.</p>
+  ) : (
+    <>
+      <p class="titre-ep"><b>{codeEpisode(ep)}</b>{suite && ` · ${suite}`}{ep.date && ` · ${quand(ep.date)}`}</p>
+      {ep.etatLu ? (
+        <div class="frise">
+          {ep.etapes.map((e: any) => (
+            <div class={e.etat}>
+              <b>{e.libelle}</b>
+              {e.heure ? quand(e.heure) : e.etat === 'fait' ? 'fait' : e.etat === 'a_venir' ? 'à venir' : 'inconnu'}
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p class="inconnu">étapes inconnues : l’état de la chaîne n’a pas pu être lu.</p>
+      )}
+      {ep.attenteBandeaux && <p class="petit">{ep.attenteBandeaux}</p>}
+      {ep.fichesIllisibles > 0 && <p class="ko-note">{ep.fichesIllisibles} fiche{ep.fichesIllisibles > 1 ? 's' : ''} illisible{ep.fichesIllisibles > 1 ? 's' : ''} : le compte des recos est incertain.</p>}
+      {ep.enEchec.total > 0 && (
+        <p class="ko-note">
+          Étapes en échec : {echecsVus.join(', ')}{ep.enEchec.total > echecsVus.length && ` + ${ep.enEchec.total - echecsVus.length} autres`}.
+        </p>
+      )}
+    </>
+  )}
+
+  <h2>Sorties à venir · d’après TMDB</h2>
+  {sorties === null ? (
+    <p class="inconnu">inconnu : la chaîne n’a pas pu lire les sorties.</p>
+  ) : (
+    <>
+      <ul class="liste">
+        {sorties.liste.map((s: any) => <li><span><b>{s.titre}</b></span><small>{jourCourt(s.date)}</small></li>)}
+        {sorties.total === 0 && sorties.liste.length === 0 && <li><span>Aucune sortie dans la fenêtre</span></li>}
+        {sorties.total > sorties.liste.length && <li><span class="petit">+ {sorties.total - sorties.liste.length} autres</span></li>}
+      </ul>
+      <p class="petit">
+        {sorties.interroges === null ? 'Nombre de fiches interrogées inconnu' : `${sorties.interroges} fiches interrogées`}
+        {' '}; de 7 jours avant à 60 jours après.
+        {nonVerifiees === null
+          ? <span class="inconnu"> Fiches non vérifiées : inconnu.</span>
+          : nonVerifiees > 0 && <span class="ko"> {nonVerifiees} fiche{nonVerifiees > 1 ? 's' : ''} non vérifiée{nonVerifiees > 1 ? 's' : ''}.</span>}
+      </p>
+    </>
+  )}
+</div>
+
+<div class="col">
+  <h2>Réseaux</h2>
+  {episodes === null ? (
+    <p class="inconnu">inconnu : la chaîne n’a pas pu lire les réseaux.</p>
+  ) : episodes.length === 0 ? (
+    <p>Aucun épisode récent.</p>
+  ) : (
+    <>
+      <div class="tab">
+        <table>
+          <thead>
+            <tr><th></th>{episodes.map((e) => <th>{codeEpisode(e)}</th>)}</tr>
+          </thead>
+          <tbody>
+            {POSTS.map((p) => (
+              <tr>
+                <td>{p.libelle}</td>
+                {episodes.map((e) => {
+                  const { etat, lien } = e[p.cle];
+                  const href = lienSur(lien, p.prefixes);
+                  // Une adresse hors du préfixe attendu s'affiche en texte, jamais en lien.
+                  return href ? <td><a href={href}>post ↗</a></td> : <td class={etat}>{lien ?? DITS[etat]}</td>;
+                })}
+              </tr>
+            ))}
+            {[['playlists', 'Playlists'], ['senscritique', 'SensCritique'], ['youtube', 'Commentaire YouTube']].map(([cle, libelle]) => (
+              <tr>
+                <td>{libelle}</td>
+                {episodes.map((e) => {
+                  const etat = reseauxDe(e).find((x) => x.cle === cle)!.etat;
+                  return <td class={etat}>{DITS[etat]}</td>;
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="petit">Les liens des posts s’enregistrent avec la publication de l’épisode, et n’arrivent qu’après la fusion de sa PR : d’ici là, « pas encore enregistré ».</p>
+    </>
+  )}
+</div>

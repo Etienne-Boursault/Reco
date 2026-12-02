@@ -176,3 +176,60 @@ export function reseauxDe(ep: any): { cle: string; libelle: string; etat: 'fait'
     { cle: 'youtube', libelle: 'Commentaire YouTube', etat: ep.youtube.etat },
   ];
 }
+
+// --- Ce que les onglets À faire et Épisode et réseaux disent du résumé --------------------
+
+/**
+ * Une adresse du résumé ne devient un `href` que si elle commence par ce qu'on en attend
+ * (décision du 2026-12-01, ADR 0056) : une PR sur GitHub, un post sur Instagram ou Threads.
+ * Sinon elle s'affiche en texte. Le texte d'un lien mort, lui, ne va jamais dans un `href`.
+ */
+export const PREFIXES = {
+  pr: ['https://github.com/'],
+  instagram: ['https://www.instagram.com/'],
+  threads: ['https://www.threads.com/', 'https://www.threads.net/'],
+};
+
+export function lienSur(valeur: unknown, prefixes: string[]): string | null {
+  return typeof valeur === 'string' && prefixes.some((p) => valeur.startsWith(p)) && !/[\s"'<>\\]/.test(valeur) ? valeur : null;
+}
+
+/** La source des pages du site, quand il n'y en a qu'une (celle dont l'audience est mesurée) ; sinon `null`. */
+export function sourceDesPages(racine: string): string | null {
+  try {
+    const sources = sourcesDisponibles(racine);
+    return sources.length === 1 && /^[A-Za-z0-9_-]+$/.test(sources[0]) ? sources[0] : null;
+  } catch {
+    return null;
+  }
+}
+
+/** La page d'une reco, faite de son id (celui que le contrat du résumé accepte), comme `RecoCard` ; `null` si l'id est étrange. */
+export function pageDeReco(source: string | null, id: string): string | null {
+  return source !== null && /^[A-Za-z0-9_-]{1,120}$/.test(id) ? `/${source}/report/${id}` : null;
+}
+
+export type EtatActions = ReturnType<typeof lireTableau>['actions'];
+
+/**
+ * Ce que la page dit d'un clic possible sur une cible : `bouton` (le formulaire s'affiche), le texte de
+ * son état, l'adresse de la PR si la chaîne en a ouverte une (à passer par `lienSur`). `null` = les clics sont illisibles (inconnu, F22) : ni
+ * bouton, ni « demandé ». Une cible déjà demandée ou faite n'a plus de bouton ; une refusée en garde un.
+ */
+export function etatDuClic(actions: EtatActions, resume: EtatResume, type: string, cible: string):
+  { bouton: boolean; texte: string | null; pr: string | null; refuse: boolean } | null {
+  if (actions.etat !== 'ok') return null;
+  const a = actions.actions.find((x: any) => x.type === type && x.cible === cible);
+  if (!a) return { bouton: true, texte: null, pr: null, refuse: false };
+  if (a.etat === 'echouee') return { bouton: true, texte: `refusé : ${a.raison ?? 'raison non donnée'}`, pr: null, refuse: true };
+  if (a.etat === 'demandee') {
+    return { bouton: false, texte: `demandé le ${quand(a.heure)} : la chaîne l’applique à son prochain passage`, pr: null, refuse: false };
+  }
+  const rendue = resume.etat === 'recu' ? resume.resume.actions?.liste.find((x: any) => x.id === a.id) : undefined;
+  const dit = rendue?.etat === 'pr-ouverte' ? `PR ouverte${rendue.raison ? ` (${rendue.raison})` : ''}` : 'appliqué';
+  return { bouton: false, texte: `${dit}${a.acquittee ? ` · ${quand(a.acquittee)}` : ''}`, pr: rendue?.pr ?? null, refuse: false };
+}
+
+/** « S6-E12 » d'un titre, sinon le titre, sinon le guid : de quoi nommer un épisode (jamais un texte vide). */
+export const codeEpisode = (ep: { titre: string | null; guid: string }): string =>
+  (ep.titre ? /S\d+-E\d+/i.exec(ep.titre)?.[0] : null) ?? ep.titre ?? ep.guid;
