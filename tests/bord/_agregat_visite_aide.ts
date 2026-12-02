@@ -12,6 +12,6 @@ export const agregat = (over: Partial<AgregatVisite> = {}): AgregatVisite => ({
   erreurs404: [], erreurs404Distinctes: 0, sondes: 0, plateformes: [], plateformesDistinctes: 0, clicsFiltrables: false,
   durees: { etat: 'pas-mesure', mesure: false, rattachees: 0, tranches: TRANCHES.map((cle) => ({ cle, n: 0 })), interagi: null },
   jours: [], revenants: null,
-  provenancesAutres: 0, sansProvenance: 0, paysAutres: 0, erreurs404Total: 0,
+  provenancesAutres: 0, sansProvenance: 0, arrivees: 0, paysAutres: 0, erreurs404Total: 0,
   ...over,
 });

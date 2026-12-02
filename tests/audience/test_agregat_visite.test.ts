@@ -383,8 +383,27 @@ describe('les parts des barres retombent sur le total', () => {
     expect(a.provenancesAutres).toBe(2);
     expect(a.sansProvenance).toBe(3);
     const parts = a.provenances.reduce((n, p) => n + p.n, 0) + a.provenancesAutres + a.sansProvenance;
-    expect(parts).toBe(a.pagesVues);
-    expect(a.pagesVues).toBe(18);
+    expect(parts).toBe(a.arrivees);
+    expect(a.arrivees).toBe(18); // un visiteur par ligne, donc autant d'arrivées que de pages vues
+  });
+
+  it('la provenance compte les arrivées : la navigation interne d’un visiteur ne devient pas « adresse tapée »', () => {
+    ecrire('audience', J3, [
+      // Marie arrive de Google, puis navigue sur le site (provenance null, ou un de nos domaines) : une seule arrivée.
+      v({ ts: '2026-08-25T10:00:00.000Z', provenance: 'www.google.com', visiteur: 'marie0000000' }),
+      v({ ts: '2026-08-25T10:01:00.000Z', provenance: null, visiteur: 'marie0000000', chemin: '/un-bon-moment/series' }),
+      v({ ts: '2026-08-25T10:02:00.000Z', provenance: 'unebonnere.co', visiteur: 'marie0000000', chemin: '/un-bon-moment/livres' }),
+      // Paul tape l'adresse : la première page n'a pas de provenance, la suivante en a une (écrite dans le désordre du fichier).
+      v({ ts: '2026-08-25T11:05:00.000Z', provenance: 'www.instagram.com', visiteur: 'paul00000000', chemin: '/un-bon-moment/series' }),
+      v({ ts: '2026-08-25T11:00:00.000Z', provenance: null, visiteur: 'paul00000000' }),
+    ]);
+    const a = lire('tout');
+
+    expect(a.pagesVues).toBe(5);
+    expect(a.arrivees).toBe(2);
+    expect(a.provenances).toEqual([{ cle: 'www.google.com', n: 1 }]);
+    expect(a.sansProvenance).toBe(1);
+    expect(a.provenancesAutres).toBe(0);
   });
 
   it('sans visite, « autres » et « adresse tapée » valent 0 et le total des 404 aussi', () => {
