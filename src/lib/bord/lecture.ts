@@ -184,6 +184,44 @@ export function nomDuPays(code: string): string {
   }
 }
 
+export type EtatActions = ReturnType<typeof lireTableau>['actions'];
+
+/** Un clic que la chaîne n'a pas fini : `annulable` tant qu'elle ne l'a pas prise (son état et sa PR : `etatDuClic`). */
+export type EnCours = { action: any; annulable: boolean };
+
+/**
+ * Les clics « en cours » (décision du 2026-12-02 : après un clic, la ligne quitte la liste et les compteurs) :
+ * une action `demandee` (annulable tant qu'elle n'a pas été remise à la chaîne), et une action `faite` dont la
+ * cible est encore proposée par le résumé (lien mort dont la PR n'est pas fusionnée : la ligne reviendrait).
+ * Une action `echouee` n'y est pas : elle revient dans la liste avec sa raison. Fichier des clics illisible : rien
+ * n'est dit en cours (F22 : la page le dit « inconnu »).
+ */
+export function gestesEnCours(resume: EtatResume, actions: EtatActions): EnCours[] {
+  if (actions.etat !== 'ok') return [];
+  const r = resume.etat === 'recu' ? resume.resume : null;
+  const proposee = (a: any) => (a.type === 'youtube-fait'
+    ? r?.reseaux?.episodes.some((e: any) => e.guid === a.cible && e.youtube.etat === 'a-faire')
+    : r?.liensMorts?.liste.some((l: any) => l.url === a.cible)) === true;
+  return actions.actions.filter((a: any) => a.etat === 'demandee' || (a.etat === 'faite' && proposee(a))).map((a: any) => ({
+    action: a,
+    annulable: a.etat === 'demandee' && a.remise === null,
+  }));
+}
+
+/** La ligne de la chaîne est-elle déjà portée par un clic en cours ? (pour ne pas la compter deux fois) */
+function ligneEnCours(ligne: any, r: any, enCours: EnCours[]): boolean {
+  const cibles = (type: string) => new Set(enCours.filter((e) => e.action.type === type).map((e) => e.action.cible));
+  // Une ligne « réseaux de S6-E12 : Commentaire YouTube » ne dit que ce commentaire ; avec d'autres réseaux elle reste.
+  if (ligne.bloc === 'reseaux') return ligne.guid !== null && ligne.texte.endsWith(' : Commentaire YouTube') && cibles('youtube-fait').has(ligne.guid);
+  // « N liens morts » ne tombe que si CHAQUE lien mort de la liste est en cours et qu'aucun n'est hors liste.
+  if (ligne.bloc === 'liens' && ligne.href === null && r.liensMorts) {
+    const { liste, morts } = r.liensMorts;
+    const urls = cibles('retirer-lien');
+    return morts > 0 && liste.length === morts && liste.every((l: any) => urls.has(l.url));
+  }
+  return false;
+}
+
 /**
  * Ce qui attend un geste : les lignes de la chaîne qui ne sont ni « inconnu » ni une note, plus les
  * signalements. `auMoins` : une source manque, la liste est coupée (F23) ou une ligne « inconnu »
@@ -191,15 +229,16 @@ export function nomDuPays(code: string): string {
  * `inconnu` : rien de sûr n'est compté (`total` nul, ou zéro avec un plancher) ; Général et la pastille
  * de la barre disent alors « inconnu » (« ? »), jamais 0 (F22).
  */
-export function gestesAttendus(resume: any, signalements: Signalements) {
+export function gestesAttendus(resume: any, signalements: Signalements, actions: EtatActions = { etat: 'ok', actions: [] }) {
   const afaire = resume.etat === 'recu' ? resume.resume.afaire : null;
-  const lignes: any[] = afaire ? afaire.liste.filter((l: any) => !l.inconnu && !l.note) : [];
+  const enCours = gestesEnCours(resume, actions);
+  const lignes: any[] = afaire ? afaire.liste.filter((l: any) => !l.inconnu && !l.note && !ligneEnCours(l, resume.resume, enCours)) : [];
   const lignesInconnues = afaire ? afaire.liste.some((l: any) => l.inconnu) : false;
   const reste = afaire ? afaire.total - afaire.liste.length : 0;
   const lu = [afaire !== null, signalements.etat === 'lu'];
   const total = lu.some(Boolean) ? lignes.length + (signalements.etat === 'lu' ? signalements.attente : 0) : null;
   const auMoins = !lu.every(Boolean) || reste > 0 || lignesInconnues;
-  return { lignes, reste, total, auMoins, inconnu: total === null || (total === 0 && auMoins) };
+  return { lignes, reste, total, auMoins, inconnu: total === null || (total === 0 && auMoins), enCours };
 }
 
 /** Les cinq lignes de réseaux d'un épisode ; les deux playlists n'en font qu'une, « fait » quand les deux le sont. */
@@ -251,8 +290,6 @@ export function sourceDesPages(racine: string): string | null {
 export function pageDeReco(source: string | null, id: string): string | null {
   return source !== null && /^[A-Za-z0-9_-]{1,120}$/.test(id) ? `/${source}/report/${id}` : null;
 }
-
-export type EtatActions = ReturnType<typeof lireTableau>['actions'];
 
 /**
  * Ce que la page dit d'un clic possible sur une cible : `bouton` (le formulaire s'affiche), le texte de

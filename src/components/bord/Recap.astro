@@ -15,16 +15,17 @@
  * signalements des visiteurs, que le site lit lui-même ; s'il manque une source,
  * le nombre est dit « au moins ».
  */
-import type { AudienceCourte, EtatResume, Signalements } from '../../lib/bord/lecture';
+import type { AudienceCourte, EtatActions, EtatResume, Signalements } from '../../lib/bord/lecture';
 import { ONGLETS_BORD, controlesDits, coutsDits, etatMarche, gestesAttendus, jourCourt, plusDAutres, quand, reseauxDe } from '../../lib/bord/lecture';
 
 interface Props {
   resume: EtatResume;
   audience: AudienceCourte;
   signalements: Signalements;
+  actions: EtatActions;
   cle: string;
 }
-const { resume, audience, signalements, cle } = Astro.props;
+const { resume, audience, signalements, actions, cle } = Astro.props;
 
 const r = resume.etat === 'recu' ? resume.resume : null;
 const lien = (onglet: string) => {
@@ -38,7 +39,7 @@ const aud = audience.etat === 'lu' && audience.agregat.bascule !== null ? audien
 const clics = aud ? aud.plateformes.reduce((somme, p) => somme + p.n, 0) : 0;
 
 // À faire
-const gestes = gestesAttendus(resume, signalements);
+const gestes = gestesAttendus(resume, signalements, actions);
 const lignesAFaire = gestes.lignes.slice(0, 3);
 const autres = gestes.lignes.length - lignesAFaire.length + gestes.reste;
 

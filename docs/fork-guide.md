@@ -259,9 +259,10 @@ serveur le refuserait). `/bord` et ses onglets ne comptent pas comme des visites
   mort avec « Supprimer le lien » quand la chaîne peut le retirer (sinon la raison : « à corriger à
   la main », « lien de TMDB », « sans page »), les autres lignes de la chaîne et les signalements
   des visiteurs, que le site lit lui-même. Le nombre de choses à faire est sur l'onglet. Les clics
-  sont des formulaires `POST /bord/action` (champs `cle`, `type`, `cible`, `onglet`) : un clic
-  s'affiche « demandé », puis son état (PR ouverte, refusé et pourquoi) quand la chaîne l'a
-  appliqué à son passage suivant.
+  sont des formulaires `POST /bord/action` (champs `cle`, `type`, `cible`, `onglet`) : après un
+  clic, la ligne quitte la liste et les compteurs et va dans la section repliée « En cours :
+  appliqué au prochain passage », d'où « Annuler » (type `annuler`, champ `id`) la retire tant que
+  la chaîne ne l'a pas prise ; une action refusée revient dans la liste avec sa raison.
 - **Épisode et réseaux** montre l'épisode de la semaine et ses étapes, les sorties à venir (« aucune
   sortie » seulement si la liste est lue et vide ; « N fiches non vérifiées » dès qu'il y en a) et,
   pour les trois derniers épisodes, les liens des posts Instagram et Threads (« pas encore

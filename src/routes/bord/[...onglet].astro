@@ -84,7 +84,7 @@ const audience = general || onglet.cle === 'audience'
   : null;
 // Les signalements nourrissent aussi la pastille « À faire » de la barre, sur chaque onglet.
 const signalements = lireSignalementsEnAttente(racine);
-const compteur = gestesAttendus(resume, signalements);
+const compteur = gestesAttendus(resume, signalements, actions);
 ---
 
 <html lang="fr">
@@ -117,7 +117,7 @@ const compteur = gestesAttendus(resume, signalements);
     <Onglets courant={onglet.cle} cle={cle ?? ''} compteur={compteur} />
     <main id="main" class={`panneau p-${onglet.cle}`} aria-label={onglet.libelle}>
       {general && audience ? (
-        <Recap resume={resume} audience={audience} signalements={signalements} cle={cle ?? ''} />
+        <Recap resume={resume} audience={audience} signalements={signalements} actions={actions} cle={cle ?? ''} />
       ) : onglet.cle === 'audience' && audience ? (
         <OngletAudience audience={audience} qui={qui} cle={cle ?? ''} />
       ) : onglet.cle === 'a-faire' ? (

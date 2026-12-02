@@ -331,6 +331,17 @@ describe('les clics : acquittement puis réponse', () => {
     expect(stock.find((a: any) => a.id === faite.id)).toMatchObject({ etat: 'faite' });
   });
 
+  it('pose `remise` sur chaque action rendue à la chaîne, et garde la première heure au renvoi (l’annulation s’arrête là)', async () => {
+    const a = clic('guid-rendu');
+    const { envoyer } = monter();
+    expect((await poster(envoyer)).json.actions).toHaveLength(1);
+    const stock = () => JSON.parse(readFileSync(cheminActions(racine), 'utf8')).actions.find((x: any) => x.id === a.id);
+    expect(stock().remise).toBe(new Date(T0).toISOString());
+    maintenant = T0 + 120_000;
+    await poster(envoyer); // même résumé : un renvoi
+    expect(stock().remise).toBe(new Date(T0).toISOString());
+  });
+
   it('une action refusée par la chaîne devient « echouee », avec sa raison', async () => {
     const a = clic('guid-refuse');
     const { envoyer } = monter();

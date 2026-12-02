@@ -173,6 +173,33 @@ describe('gestesAttendus', () => {
     expect(gestesAttendus({ etat: 'inconnu', raison: 'absent' }, { etat: 'lu', attente: 2 })).toMatchObject({ total: 2, auMoins: true, inconnu: false });
     expect(gestesAttendus(recu(temoin()), { etat: 'lu', attente: 0 }).inconnu).toBe(false);
   });
+
+  describe('avec les clics (la ligne d’un clic en cours ne compte plus)', () => {
+    const clics = (...actions: any[]) => ({ etat: 'ok' as const, actions: actions.map((a) => ({ remise: null, acquittee: null, raison: null, heure: '2026-12-02T10:00:00.000Z', ...a })) });
+    const YT = { id: 'a1b2c3d4e5f60718', type: 'youtube-fait', cible: 'yt-exemple12345' };
+
+    it('une demande retire sa ligne du compte ; annulable tant qu’elle n’est pas remise', () => {
+      const g = gestesAttendus(recu(temoin()), { etat: 'lu', attente: 0 }, clics({ ...YT, etat: 'demandee' }));
+      expect(g.total).toBe(4);
+      expect(g.enCours.map((e: any) => e.annulable)).toEqual([true]);
+      const remise = gestesAttendus(recu(temoin()), { etat: 'lu', attente: 0 }, clics({ ...YT, etat: 'demandee', remise: '2026-12-02T10:30:00.000Z' }));
+      expect(remise.enCours.map((e: any) => e.annulable)).toEqual([false]);
+    });
+
+    it('une action « faite » dont la cible n’est plus proposée n’est plus en cours ; « echouee » n’y est jamais', () => {
+      const r = temoin();
+      r.reseaux.episodes[0].youtube.etat = 'fait';
+      expect(gestesAttendus(recu(r), { etat: 'lu', attente: 0 }, clics({ ...YT, etat: 'faite' })).enCours).toEqual([]);
+      expect(gestesAttendus(recu(temoin()), { etat: 'lu', attente: 0 }, clics({ ...YT, etat: 'echouee' })).enCours).toEqual([]);
+      expect(gestesAttendus(recu(temoin()), { etat: 'lu', attente: 0 }, clics({ ...YT, etat: 'faite' })).enCours).toHaveLength(1);
+    });
+
+    it('sans résumé, une demande reste en cours ; un fichier de clics illisible ne cache rien', () => {
+      expect(gestesAttendus({ etat: 'inconnu', raison: 'absent' }, { etat: 'lu', attente: 0 }, clics({ ...YT, etat: 'demandee' })).enCours).toHaveLength(1);
+      expect(gestesAttendus({ etat: 'inconnu', raison: 'absent' }, { etat: 'lu', attente: 0 }, clics({ ...YT, etat: 'faite' })).enCours).toEqual([]);
+      expect(gestesAttendus(recu(temoin()), { etat: 'lu', attente: 0 }, { etat: 'inconnu' }).total).toBe(5);
+    });
+  });
 });
 
 describe('suiteDuTitre', () => {

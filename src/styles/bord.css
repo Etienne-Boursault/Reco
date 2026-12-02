@@ -191,6 +191,8 @@ a { color: var(--lien); }
 .btn.suppr { background: transparent; color: var(--ko); border-color: var(--ko); }
 .btn:focus-visible { outline: 2px solid var(--lien); outline-offset: 2px; }
 .taches form { margin: 0; }
+.encours { margin-top: 1.4rem; }
+.encours > summary { cursor: pointer; color: var(--doux); font-size: 0.85rem; margin-bottom: 0.55rem; }
 .pastille { display: inline-block; font: 600 0.64rem/1.3 'Inter', system-ui, sans-serif; letter-spacing: 0.05em; text-transform: uppercase; border-radius: 999px; padding: 2px 7px; white-space: nowrap; vertical-align: middle; }
 .nouveau { background: var(--nouveau-fond); color: var(--accent); }
 

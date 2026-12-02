@@ -122,10 +122,26 @@ pas comme des visites (`derive.mjs`).
   être lu). *Épisode et réseaux* : l'épisode et ses étapes, les sorties à
   venir, les liens des posts des trois derniers épisodes. *Marche* : passages,
   contrôles, déploiement, coûts, modèles, graphies, issue du dernier envoi.
-- **Un clic s'affiche « demandé »**, puis son état quand la chaîne l'a
-  appliqué (PR ouverte, refusé et pourquoi). Une cible demandée ou faite n'a
-  plus de bouton ; une cible refusée en garde un ; un fichier de clics
-  illisible se dit « inconnu » et ne propose aucun bouton.
+- **Après un clic, la ligne disparaît tout de suite** (décision du 2/12/2026,
+  l'éditeur : « la partie "à faire" ne se met pas à jour » ; avant, la ligne
+  restait « demandée » et le compteur ne baissait pas jusqu'au passage suivant
+  de la chaîne, environ 2 h). Une demande en attente, ou une action faite dont
+  la cible est encore proposée (un lien mort dont la PR n'est pas fusionnée :
+  la ligne reviendrait), quitte la liste et tous les compteurs (pastille de
+  l'onglet, bloc de Général : une seule fonction, `gestesAttendus`) et va dans
+  la section repliée « En cours : appliqué au prochain passage ». Une action
+  refusée par la chaîne revient dans la liste avec sa raison et son bouton ; un
+  fichier de clics illisible se dit « inconnu » et ne propose aucun bouton.
+- **Annuler** (type d'action `annuler`, champ `id` de 16 signes
+  hexadécimaux) retire une demande tant que la chaîne ne l'a pas prise : même
+  clé, même contrôle d'origine, sans résumé à vérifier. La chaîne applique ses
+  clics dans le passage même qui les reçoit, mais le site ne passe l'action à
+  « faite » qu'au résumé suivant : sans garde, « Annuler » dans cet
+  intervalle effacerait un clic déjà appliqué. L'envoi du résumé pose donc
+  `remise` (heure) sur chaque action qu'il rend, et `annuler` refuse (409,
+  « déjà pris par la chaîne : il s'appliquera ») toute action qui n'est pas
+  `demandee` ou qui porte `remise`. Lecture et écriture du fichier se suivent sans attente. Un
+  fichier écrit avant ce champ reste valide (l'absence vaut « pas remise »).
 - **Ce qui est inconnu se dit inconnu** (F22) : un résumé absent, illisible ou
   un bloc `null` ; « aucune sortie » ne se dit que si la liste est lue et
   vide ; un post pas encore enregistré se dit « pas encore enregistré », jamais
@@ -181,5 +197,5 @@ pas comme des visites (`derive.mjs`).
   la seule page du site qui se bâtit de l'identifiant de la reco seul (la fiche
   de l'épisode demande son guid, que la liste des liens morts ne porte pas).
 - Une action `demandee` n'a pas de délai d'alerte : si la chaîne se tait,
-  l'onglet dit « demandé » aussi longtemps qu'elle n'a rien envoyé ; l'en-tête
+  la section « En cours » dit « demandé » aussi longtemps qu'elle n'a rien envoyé ; l'en-tête
   de page, lui, dit le résumé « périmé ».

@@ -12,9 +12,11 @@ import {
   MAX_ACTIONS,
   ajouter,
   acquitter,
+  annuler,
   cheminActions,
   lire,
   purger,
+  remettre,
   // @ts-expect-error — module `.mjs` sans déclaration de types
 } from '../../src/lib/bord/actions.mjs';
 
@@ -81,6 +83,7 @@ describe('ajouter', () => {
       etat: 'demandee',
       raison: null,
       acquittee: null,
+      remise: null,
     });
     expect(lire(racine).actions).toEqual([r.action]);
     expect(brut()).toMatch(/\n$/);
@@ -116,7 +119,7 @@ describe('ajouter', () => {
     expect(r.ok).toBe(true);
     expect(lire(racine).actions).toEqual([{
       id: a.action.id, type: 'retirer-lien', cible: lien(1), heure: '2026-12-02T10:00:00.000Z',
-      etat: 'demandee', raison: null, acquittee: null,
+      etat: 'demandee', raison: null, acquittee: null, remise: null,
     }]);
   });
 
@@ -254,6 +257,72 @@ describe('acquitter', () => {
   it('sans fichier, rien à acquitter et rien d\'écrit', () => {
     expect(acquitter(racine, [{ id: 'abcdef12abcdef12', etat: 'appliquee', raison: null }], T0)).toEqual({ ok: true, acquittees: 0 });
     expect(existsSync(fichier())).toBe(false);
+  });
+});
+
+describe('remise et annuler (la ligne disparaît tout de suite, l’annulation s’arrête à la remise)', () => {
+  const T1 = new Date('2026-12-01T10:05:00Z');
+
+  it('un fichier écrit avant le champ `remise` reste valide : l’absence vaut « pas remise », donc annulable', () => {
+    const ancienne = { id: 'abcdef12abcdef12', type: 'youtube-fait', cible: 'g', heure: T0.toISOString(), etat: 'demandee', raison: null, acquittee: null };
+    ecrire(JSON.stringify({ version: 1, actions: [ancienne] }));
+
+    expect(lire(racine).actions[0]).toMatchObject({ remise: null });
+    expect(annuler(racine, 'abcdef12abcdef12')).toEqual({ ok: true });
+    expect(lire(racine).actions).toEqual([]);
+  });
+
+  it('une `remise` illisible rend le fichier « inconnu »', () => {
+    const a = { id: 'abcdef12abcdef12', type: 'youtube-fait', cible: 'g', heure: T0.toISOString(), etat: 'demandee', raison: null, acquittee: null, remise: 'hier' };
+    ecrire(JSON.stringify({ version: 1, actions: [a] }));
+    expect(lire(racine).etat).toBe('inconnu');
+  });
+
+  it('remettre note l’heure des seules actions demandées citées, garde la première remise, n’écrit rien sinon', () => {
+    const a = ajouter(racine, { type: 'youtube-fait', cible: 'g1' }, T0).action;
+    const b = ajouter(racine, { type: 'youtube-fait', cible: 'g2' }, T0).action;
+
+    expect(remettre(racine, [a.id], T1)).toEqual({ ok: true });
+    expect(lire(racine).actions.map((x: any) => x.remise)).toEqual([T1.toISOString(), null]);
+
+    const avant = brut();
+    expect(remettre(racine, [a.id, 'inconnu'], new Date('2026-12-01T12:00:00Z'))).toEqual({ ok: true });
+    expect(brut()).toBe(avant);
+    expect(b.id).toBeDefined();
+  });
+
+  it('remettre n’écrit pas dans un fichier illisible', () => {
+    ecrire('{ tronqué');
+    expect(remettre(racine, ['x'], T1)).toEqual({ ok: false, raison: 'inconnu' });
+    expect(brut()).toBe('{ tronqué');
+  });
+
+  it('annuler retire une action demandée et non remise, et laisse les autres', () => {
+    const a = ajouter(racine, { type: 'youtube-fait', cible: 'g1' }, T0).action;
+    const b = ajouter(racine, { type: 'youtube-fait', cible: 'g2' }, T0).action;
+
+    expect(annuler(racine, a.id)).toEqual({ ok: true });
+    expect(lire(racine).actions.map((x: any) => x.id)).toEqual([b.id]);
+  });
+
+  it('annuler refuse une action déjà remise à la chaîne, et ne change rien', () => {
+    const a = ajouter(racine, { type: 'youtube-fait', cible: 'g1' }, T0).action;
+    remettre(racine, [a.id], T1);
+    const avant = brut();
+
+    expect(annuler(racine, a.id)).toEqual({ ok: false, raison: 'prise' });
+    expect(brut()).toBe(avant);
+  });
+
+  it('annuler refuse une action déjà acquittée, un identifiant inconnu et un fichier illisible', () => {
+    const a = ajouter(racine, { type: 'youtube-fait', cible: 'g1' }, T0).action;
+    acquitter(racine, [{ id: a.id, etat: 'appliquee', raison: null }], T1);
+
+    expect(annuler(racine, a.id)).toEqual({ ok: false, raison: 'prise' });
+    expect(annuler(racine, '0123456789abcdef')).toEqual({ ok: false, raison: 'introuvable' });
+    ecrire('{ tronqué');
+    expect(annuler(racine, a.id)).toEqual({ ok: false, raison: 'inconnu' });
+    expect(brut()).toBe('{ tronqué');
   });
 });
 
