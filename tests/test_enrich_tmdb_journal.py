@@ -69,3 +69,13 @@ def test_reponse_http_stricte_exception_sans_la_cle():
         enrich_tmdb._tmdb_get(requests.Session(), "/movie/1", api_key=CLE, strict=True)
     assert CLE not in str(info.value) + repr(info.value)
     assert info.value.status_code == 401
+
+
+@responses.activate
+def test_une_cle_a_cheval_sur_la_coupe_du_corps_ne_laisse_pas_son_debut_au_journal(caplog):
+    """La clé est remplacée avant la coupe à 200 signes : coupée avant, il en resterait un morceau."""
+    responses.add(responses.GET, "https://api.themoviedb.org/3/movie/1",
+                  body="x" * 195 + CLE, status=401)
+    with caplog.at_level(logging.DEBUG):
+        assert enrich_tmdb._tmdb_get(requests.Session(), "/movie/1", api_key=CLE) is None
+    assert CLE[:5] not in caplog.text and "401" in caplog.text

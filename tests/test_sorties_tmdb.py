@@ -86,10 +86,10 @@ def poser(recos: Path, *docs: dict) -> None:
         (recos / f"{doc['id']}.json").write_text(json.dumps(doc), encoding="utf-8")
 
 
-def lancer(dossiers, session, *, maintenant=MIDI, cle=lambda: CLE) -> int:
+def lancer(dossiers, session, *, maintenant=MIDI, cle=lambda: CLE, **options) -> int:
     recos, chemin = dossiers
-    return sorties_tmdb.produire(recos, chemin, cle_api=cle, session=session, maintenant=maintenant,
-                                 pause=lambda _s: None)
+    options.setdefault("pause", lambda _s: None)
+    return sorties_tmdb.produire(recos, chemin, cle_api=cle, session=session, maintenant=maintenant, **options)
 
 
 def lu(dossiers) -> dict:
@@ -275,6 +275,41 @@ def test_au_plus_trois_cents_appels_par_passage_les_plus_anciens_d_abord(dossier
     lancer(dossiers, session, maintenant=MIDI + timedelta(days=1))
     # Celle qui n'avait jamais été vue passe avant les deux déjà vérifiées.
     assert session.appels[0] == "/movie/2/release_dates"
+
+
+def test_une_reco_en_json_valide_qui_n_est_pas_un_objet_est_comptee_illisible(dossiers):
+    poser(dossiers[0], reco("r1", tmdb="11"))
+    (dossiers[0] / "liste.json").write_text("[1, 2]", encoding="utf-8")  # F22 : ni sautée en silence, ni « aucune »
+    lancer(dossiers, FausseSession({"/movie/11/release_dates": film_fr(_jour(5))}))
+    sortie = lu(dossiers)
+    assert sortie["illisibles"] == 1 and len(sortie["liste"]) == 1
+
+
+def test_une_etape_qui_depasse_son_echeance_ecrit_ce_qui_est_fait_et_reprend_au_passage_suivant(dossiers):
+    """5 fiches, 100 s par appel, échéance de 240 s : 3 interrogées, 2 non vérifiées, dites telles quelles."""
+    poser(dossiers[0], *(reco(f"r{i}", tmdb=str(i)) for i in range(5)))
+    reponses = {f"/movie/{i}/release_dates": film_fr(_jour(i + 1)) for i in range(5)}
+    horloge = [0.0]
+    session = FausseSession(reponses)
+
+    assert lancer(dossiers, session, horloge=lambda: horloge[0],
+                  pause=lambda _s: horloge.__setitem__(0, horloge[0] + 100)) == 0
+
+    sortie = lu(dossiers)
+    assert len(session.appels) == 3 and sortie["complet"] is False
+    assert (sortie["interroges"], sortie["echecs"]) == (5, 2)  # les 2 non interrogées sont « non vérifiées »
+    assert len(sortie["liste"]) == 3  # sans date connue, elles ne sont ni listées ni dites « sans sortie »
+
+    # Le même jour, le passage suivant reprend où l'étape s'est arrêtée : il n'interroge que les 2 restantes.
+    session.appels.clear()
+    assert lancer(dossiers, session) == 0
+    assert sorted(session.appels) == ["/movie/3/release_dates", "/movie/4/release_dates"]
+    sortie = lu(dossiers)
+    assert sortie["complet"] is True and (sortie["interroges"], sortie["echecs"]) == (2, 0)
+    assert len(sortie["liste"]) == 5
+
+    session.appels.clear()  # puis plus rien avant demain
+    assert lancer(dossiers, session) == 0 and session.appels == []
 
 
 def test_main_sans_cle_rend_3(monkeypatch, tmp_path):

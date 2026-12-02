@@ -10,7 +10,11 @@ Format de `sorties.json` :
   genere, jour      l'instant UTC et le jour de Paris du passage (la cadence se lit sur `jour`) ;
   interroges, echecs  les fiches interrogées ce jour-là, dont celles que TMDB n'a pas rendues : le
                     tableau de bord dit « N fiches non vérifiées » dès la première ;
-  illisibles        les recos du dossier qui ne se lisent pas (F22 : comptées, jamais « aucune ») ;
+  complet           `false` quand l'échéance de l'étape a coupé le passage : les fiches restantes sont comptées
+                    dans `echecs` (« non vérifiées », jamais « sans sortie ») et le passage suivant du même
+                    jour reprend là où il s'est arrêté ; `true` sinon ;
+  illisibles        les recos du dossier qui ne se lisent pas, ou dont le JSON n'est pas un objet (F22 :
+                    comptées, jamais « aucune ») ;
   liste             les sorties de J-7 à J+60, triées : {id, titre, date, detail, origine} ; `detail` dit
                     « saison N » (le prochain épisode est le premier) ou « épisode N », `origine` vaut
                     `tmdb` ou `annoncee` ;
@@ -19,7 +23,9 @@ Format de `sorties.json` :
 Ce qui n'est pas réinterrogé : un film sorti dans le monde depuis plus d'un an, une série sans prochain
 épisode vérifiée depuis moins de 7 jours. Une fiche en échec garde sa dernière valeur connue. Un film sans
 date française n'est pas listé. Au plus `MAX_APPELS` appels par passage, les plus anciennement vérifiés
-d'abord : les autres attendent le lendemain.
+d'abord : les autres attendent le lendemain. Le passage s'arrête de lui-même après `ECHEANCE_S` secondes
+(`tick.sh` coupe l'étape à 300 s, sans rien écrire) : il écrit alors ce qui est fait, et une fiche déjà
+vérifiée ce jour-là n'est pas rappelée.
 
 Codes de sortie : 0 (passage fait, ou rien à faire aujourd'hui) ; 1 (toutes les fiches en échec, ou fichier
 d'état illisible, jamais écrasé) ; 3 (clé TMDB absente). Ni le journal ni l'exception ne portent la clé
@@ -55,6 +61,8 @@ VIEUX_JOURS = 365
 SERIE_FINIE_JOURS = 7
 #: Bornes d'un passage : 10 appels par seconde (`RATE_LIMIT_SLEEP`) font moins de 1 min 30.
 MAX_APPELS = 300
+#: Échéance interne du passage, sous la borne de 300 s de `tick.sh` : ce qui est fait s'écrit avant la coupe.
+ECHEANCE_S = 240
 
 
 def chemin_sorties() -> Path:
@@ -149,14 +157,19 @@ def _lire_recos(dossier: Path) -> tuple[list[dict[str, Any]], int]:
             log.error("reco illisible : %s", chemin.name)
             illisibles += 1
             continue
-        if isinstance(doc, dict) and doc.get("status") == "validated" and doc.get("id"):
+        if not isinstance(doc, dict):  # un JSON valide qui n'est pas un objet est illisible, comme un JSON faux
+            log.error("reco qui n'est pas un objet : %s", chemin.name)
+            illisibles += 1
+            continue
+        if doc.get("status") == "validated" and doc.get("id"):
             recos.append(doc)
     return recos, illisibles
 
 
 def produire(recos_dir: Path, chemin: Path, *, cle_api: Callable[[], str] = enrich_tmdb.cle_api,
              session: Any = None, maintenant: datetime | None = None,
-             pause: Callable[[float], None] = time.sleep) -> int:
+             pause: Callable[[float], None] = time.sleep,
+             horloge: Callable[[], float] = time.monotonic) -> int:
     """Le passage du jour ; rend le code de sortie (voir l'en-tête)."""
     maintenant = maintenant or _maintenant()
     if not _ouvert(maintenant):
@@ -167,13 +180,14 @@ def produire(recos_dir: Path, chemin: Path, *, cle_api: Callable[[], str] = enri
     except ValueError as exc:  # F22 : un fichier qu'on ne sait pas lire n'est jamais écrasé
         log.error("sorties.json illisible (%s), étape arrêtée", exc)
         return 1
-    if avant and avant.get("jour") == jour.isoformat():
+    if avant and avant.get("jour") == jour.isoformat() and avant.get("complet", True):
         return 0
     try:
         cle = cle_api()
     except RuntimeError as exc:
         log.error("%s", exc)
         return 3
+    debut = horloge()
     session = session or requests.Session()
     anciens = (avant or {}).get("vus", {})
     recos, illisibles = _lire_recos(recos_dir)
@@ -184,13 +198,19 @@ def produire(recos_dir: Path, chemin: Path, *, cle_api: Callable[[], str] = enri
         genre = ext.get("tmdbType")
         if ext.get("tmdb") and genre in ("movie", "tv") and not doc.get("releaseDate"):
             vu = anciens.get(doc["id"])
+            if isinstance(vu, dict) and vu.get("verifie") == jour.isoformat():
+                continue  # vérifiée plus tôt ce jour (passage coupé par l'échéance, repris) : pas rappelée
             if _a_interroger(vu if isinstance(vu, dict) else None, genre, jour):
                 candidats.append((str((vu or {}).get("verifie") or ""), doc["id"], str(ext["tmdb"]), genre))
     candidats.sort()
     presents = {d["id"] for d in recos}
     vus = {k: v for k, v in anciens.items() if isinstance(v, dict) and k in presents}
-    interroges = echecs = 0
-    for _verifie, ident, tmdb, genre in candidats[:MAX_APPELS]:
+    a_traiter = candidats[:MAX_APPELS]
+    interroges = echecs = faits = 0
+    for _verifie, ident, tmdb, genre in a_traiter:
+        if horloge() - debut >= ECHEANCE_S:
+            break
+        faits += 1
         interroges += 1
         chemin_api = f"/movie/{tmdb}/release_dates" if genre == "movie" else f"/tv/{tmdb}"
         try:
@@ -199,6 +219,11 @@ def produire(recos_dir: Path, chemin: Path, *, cle_api: Callable[[], str] = enri
         except (enrich_tmdb.TMDBAPIError, ValueError, AttributeError):
             echecs += 1  # la dernière valeur connue reste dans `vus`
         pause(enrich_tmdb.RATE_LIMIT_SLEEP)
+    complet = faits == len(a_traiter)
+    if not complet:  # non interrogées : « non vérifiées », comme un échec, jamais « aucune sortie »
+        log.warning("sorties TMDB : échéance de %d s, %d fiche(s) restent pour le prochain passage",
+                    ECHEANCE_S, len(a_traiter) - faits)
+        interroges, echecs = len(a_traiter), echecs + len(a_traiter) - faits
 
     liste = []
     for doc in recos:
@@ -212,7 +237,7 @@ def produire(recos_dir: Path, chemin: Path, *, cle_api: Callable[[], str] = enri
     liste.sort(key=lambda e: (e["date"], e["titre"], e["id"]))
     write_json_if_changed(chemin, {
         "genere": maintenant.astimezone(UTC).isoformat(timespec="seconds"), "jour": jour.isoformat(),
-        "interroges": interroges, "echecs": echecs, "illisibles": illisibles, "liste": liste, "vus": vus})
+        "interroges": interroges, "echecs": echecs, "complet": complet, "illisibles": illisibles, "liste": liste, "vus": vus})
     log.info("sorties TMDB : %d interrogée(s), %d en échec, %d dans la liste", interroges, echecs, len(liste))
     return 1 if interroges and echecs == interroges else 0
 

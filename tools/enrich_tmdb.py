@@ -108,7 +108,7 @@ def _tmdb_get(
         return None
     if r.status_code != 200:
         # Ni `params` ni la clé que le corps de la réponse répéterait n'entrent dans le journal.
-        corps = r.text[:200].replace(api_key, "…") if api_key else r.text[:200]
+        corps = (r.text.replace(api_key, "…") if api_key else r.text)[:200]  # la clé d'abord : coupée, il en resterait un morceau
         log.error("  TMDB %s → %s : %s", path, r.status_code, corps)
         if strict:
             raise TMDBAPIError(

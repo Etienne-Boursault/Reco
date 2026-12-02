@@ -394,12 +394,18 @@ def test_les_sorties_tmdb_partent_a_chaque_passage_sans_rien_noter_quand_elles_r
 
 
 @pytest.mark.skipif(_SANS_ESSAI, reason="sh ou flock absent, ou Windows")
-def test_une_cle_tmdb_absente_est_notee_et_la_chaine_continue(tmp_path):
+def test_une_cle_tmdb_absente_n_est_pas_un_echec_et_la_chaine_continue(tmp_path):
     appels, ligne = _passage_sorties(tmp_path, FAUX_CODES="sorties_tmdb.py=3")
-    assert ligne["echecs"] == ["sorties-tmdb"]
+    assert ligne["echecs"] == []  # inerte sans clé, comme l'envoi du résumé : rien n'est noté en échec
     assert not any(a.startswith("stop ") for a in appels)
     journal = next((tmp_path / "reco" / "logs").glob("tick-*.log")).read_text(encoding="utf-8")
-    assert "sorties TMDB en échec (code 3)" in journal
+    assert "sorties TMDB en échec" not in journal
+
+
+@pytest.mark.skipif(_SANS_ESSAI, reason="sh ou flock absent, ou Windows")
+def test_un_echec_des_sorties_tmdb_reste_note(tmp_path):
+    _appels, ligne = _passage_sorties(tmp_path, FAUX_CODES="sorties_tmdb.py=1")
+    assert ligne["echecs"] == ["sorties-tmdb"]
 
 
 @pytest.mark.skipif(_SANS_ESSAI, reason="sh ou flock absent, ou Windows")

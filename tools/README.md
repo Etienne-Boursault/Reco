@@ -176,6 +176,9 @@ jour, de la sortie à J+30, la recherche de liens. Modules :
   validées comptent ; une date `releaseDate` entre telle quelle, sans appel ; un film sorti depuis plus d'un an et
   une série sans prochain épisode vérifiée depuis moins de 7 jours ne sont pas réinterrogés ; 300 appels au plus
   par passage ; une fiche en échec garde sa dernière valeur (`vus`), et le nombre de fiches non vérifiées est dit.
+  Une échéance interne de 240 s (sous la borne de 300 s de `tick.sh`) écrit ce qui est fait avec `complet: false` ;
+  les fiches restantes comptent parmi les non vérifiées et le passage suivant du même jour reprend sans rappeler
+  celles déjà vérifiées.
   Ni le journal ni l'exception ne portent la clé (`enrich_tmdb._tmdb_get`).
 
 Limites de la V1 : seuls `album`, `musique`, `livre` et `jeu` sont servis (les films et
@@ -491,13 +494,15 @@ exploitation : `../deploy/venus/README.md`. Modules :
   le contrat avec `src/lib/bord/resume-recu.mjs`.
   Ses liens morts disent s'ils sont `retirable` ou pourquoi non (`a-la-main`, `tmdb`), par la même fonction que
   l'application des clics (`bord_contenu.jugement_du_lien`) : le site ne propose un bouton que si la chaîne
-  acceptera le clic.
+  acceptera le clic. Les recos se retrouvent par leur `id` (`bord_contenu.recos_par_id`, une table par passage), le
+  nom d'un fichier n'étant pas l'id.
 - `bord_envoi.py` : l'envoi de ce résumé (`POST /api/bord/resume`, clé `RECO_AUDIENCE_KEY` dans l'en-tête `X-Reco-Cle`,
   site de `SITE_URL`, aucune redirection suivie, réponse bornée à 100 000 octets), à la fin de chaque passage de
   `tick.sh` ; GitHub est rafraîchi d'abord. Sans clé : code 3, rien d'appelé ni d'écrit. Il garde l'issue dans
   `envoi.json` (`ok`, `refuse` ou `panne`, avec une phrase fixe, redite au résumé suivant ; jamais un texte du site)
   et les clics reçus (200 au plus, purgés à 90 jours) dans `actions-recues.json`, sous le dossier du tableau de bord.
-  Un `actions: null` du site veut dire « inconnu » : le fichier n'est pas touché.
+  Un `actions: null` du site veut dire « inconnu » : le fichier n'est pas touché et aucune décision n'y est marquée
+  envoyée.
 - `bord_actions.py` : l'application de ces clics, juste après l'envoi. `youtube-fait` coche le commentaire YouTube ;
   `retirer-lien` retire l'adresse des `links` des recos que `liens.json` cite, sur une branche
   `contenu/liens-retires-<instant>` (une par passage, copie d'`origin/main`, `branche_de_contenu`), avec la fonction
