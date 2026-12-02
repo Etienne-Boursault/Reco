@@ -157,6 +157,32 @@ pas comme des visites (`derive.mjs`).
   (`/<source>/report/<id>`), seulement si l'identifiant a la forme d'un
   identifiant de reco et que le site n'a qu'une source ; sinon, le titre seul.
 
+## Les liens des playlists et des listes (décision du 2/12/2026)
+
+L'éditeur : « sur la partie réseaux, les liens des playlists ne sont pas là ». Le tableau
+des réseaux n'avait de lien que pour Instagram et Threads. Or une playlist est **par saison**
+(Spotify : une par saison ; Deezer : une par saison, plus « Toutes les recos musicales »)
+et SensCritique a **une liste par type** (film, série, livre, BD) : ce ne sont pas des
+liens d'un épisode.
+
+- **Le champ.** `reseaux.playlists`, à côté de `reseaux.episodes` :
+  `{ saison, spotify, deezer, deezerTout, senscritique: { film, serie, livre, bd } }`.
+  `saison` est un texte court (« Saison 6 ») ; chaque autre valeur est une adresse `https:`
+  ou `null` (liste inconnue ou pas encore créée). Le bloc entier peut lui aussi être `null`.
+- **Facultatif.** Le champ peut manquer : un résumé envoyé par une chaîne plus ancienne, ou
+  déjà gardé sur disque, reste valide, et le champ reste absent de ce que le site garde.
+  C'est la seule exception à « un champ manquant est refusé » (un oubli ne doit pas passer
+  pour « inconnu »). Le site peut donc partir avant la chaîne.
+- **Qui le remplit.** La chaîne (saison lue du code de l'épisode, adresses construites
+  depuis les listes qu'elle tient). Le site ne les calcule pas.
+- **Affichage.** Sous le tableau, une ligne par réseau (Spotify, Deezer, SensCritique) avec
+  ses liens : « Playlist Saison 6 », « Toutes les recos musicales », « Films », « Séries »,
+  « Livres », « BD ». Chaque lien passe par `lienSur` et ne devient un `href` que sur sa
+  plateforme (`https://open.spotify.com/`, `https://www.deezer.com/`,
+  `https://www.senscritique.com/liste/`). Une adresse ailleurs **n'empêche pas** le résumé
+  d'être accepté (sinon une seule faute figerait tout le tableau) : elle n'est simplement
+  pas affichée. L'état de chaque ligne (fait, à faire, pas encore enregistré) ne change pas.
+
 ## Écarté
 
 - **Que le site interroge la chaîne** : il faudrait lui donner un accès et un

@@ -285,6 +285,15 @@ le préfixe attendu (`https://github.com/`, `https://www.instagram.com/`,
 identifiant, seulement s'il a la forme d'un identifiant de reco et que la source du site est
 connue ; aucun `set:html` n'est utilisé.
 
+**Les liens des playlists et des listes (facultatif).** Le bloc `reseaux` du résumé peut porter
+`playlists: { saison, spotify, deezer, deezerTout, senscritique: { film, serie, livre, bd } }` :
+`saison` est un texte court (« Saison 6 »), chaque autre valeur une adresse `https:` ou `null`.
+Le champ est **facultatif** : un résumé qui ne l'a pas (chaîne plus ancienne, fork sans chaîne)
+reste valide et l'onglet Épisode n'affiche simplement aucun de ces liens. C'est la chaîne qui le
+remplit. L'onglet ne rend un lien que sur sa plateforme (`https://open.spotify.com/`,
+`https://www.deezer.com/`, `https://www.senscritique.com/liste/`) ; une autre adresse est
+acceptée par le validateur mais pas affichée.
+
 ### Modèle d'extraction (chaîne venus)
 
 - `RECO_MODELE_EXTRACTION` — modèle utilisé par la chaîne (défaut :
