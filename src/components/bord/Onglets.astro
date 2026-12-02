@@ -1,0 +1,37 @@
+---
+/**
+ * La barre d'onglets du tableau de bord (décision du 2026-12-01, maquette
+ * validée). Des liens ordinaires, sans script : chacun garde la clé dans son
+ * adresse, puisqu'il n'y a ni cookie ni session, et l'onglet courant porte
+ * `aria-current="page"`.
+ *
+ * Sur « À faire », une pastille dit combien de choses attendent un geste
+ * (`compteur`, de `gestesAttendus`) : « + » quand une source manque ou que la
+ * liste est coupée ou qu'une ligne est inconnue (le nombre est un plancher), « ? »
+ * quand rien de sûr n'est compté (`compteur.inconnu`, le même mot que le bloc
+ * « À faire » de Général), jamais « 0 » à la place d'un inconnu (F22). Rien à
+ * faire et tout lu : pas de pastille.
+ */
+import { ONGLETS_BORD } from '../../lib/bord/lecture';
+
+interface Props {
+  courant: string;
+  cle: string;
+  compteur?: { total: number | null; auMoins: boolean; inconnu: boolean };
+}
+const { courant, cle, compteur } = Astro.props;
+
+const pastille = compteur === undefined ? null
+  : compteur.inconnu || compteur.total === null ? '?'
+  : compteur.total > 0 ? `${compteur.total}${compteur.auMoins ? '+' : ''}`
+  : null;
+---
+
+<nav class="onglets" aria-label="Onglets du tableau de bord">
+  {ONGLETS_BORD.map((o) => (
+    <a href={`${o.chemin}?cle=${encodeURIComponent(cle)}`} aria-current={o.cle === courant ? 'page' : undefined}>
+      {o.libelle}
+      {o.cle === 'a-faire' && pastille !== null && <span class="pastille">{pastille}</span>}
+    </a>
+  ))}
+</nav>

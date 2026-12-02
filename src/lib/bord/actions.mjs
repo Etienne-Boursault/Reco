@@ -71,7 +71,8 @@ const TYPES = {
 /** Le chemin du fichier sous la racine. */
 export const cheminActions = (racine) => join(racine, 'tools', 'output', 'bord-site', 'actions.json');
 
-const cibleValide = (type, cible) =>
+/** La cible est-elle acceptable pour ce type ? Les pages s'en servent pour ne proposer que des boutons que le serveur accepte. */
+export const cibleValide = (type, cible) =>
   typeof cible === 'string' && cible.length >= 1 && cible.length <= 500 && !/[\u0000-\u001f\u007f]/.test(cible)
   && TYPES[type](cible);
 

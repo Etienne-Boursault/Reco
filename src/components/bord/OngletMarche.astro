@@ -1,0 +1,145 @@
+---
+/**
+ * L'onglet Marche : le dernier passage de la chaîne et le dernier passage sans
+ * erreur (même s'il n'a rien fait), l'issue du dernier envoi au site, les
+ * contrôles du code, le dernier déploiement, le coût des modèles sur 7 jours,
+ * les modèles et les graphies apprises (décision du 2026-12-01 ; ADR 0056).
+ *
+ * Tout vient du résumé reçu, rien n'est recalculé ici. F22 : un bloc `null`, un
+ * résumé absent ou illisible se disent « inconnu », jamais « tout va bien » ni
+ * « aucun ». F23 : une liste coupée dit combien il en reste. Une étape en échec
+ * se dit par son nom (le résumé n'en porte jamais le message). Aucun texte du
+ * résumé n'entre dans un `href` ; Astro échappe tout texte rendu.
+ */
+import type { EtatResume } from '../../lib/bord/lecture';
+import { conclusionDite, coutsDits, duree, quand } from '../../lib/bord/lecture';
+
+interface Props {
+  resume: EtatResume;
+}
+const { resume } = Astro.props;
+
+const r = resume.etat === 'recu' ? resume.resume : null;
+const passages = r?.passages ?? null;
+const dernier = passages?.liste[0] ?? null;
+const sansErreur = passages?.dernierSansErreur ?? null;
+const memePassage = dernier && sansErreur && dernier.debut === sansErreur.debut;
+const ETAPES_VUES = 5;
+
+const systeme = r?.systeme ?? null;
+const envoi = r?.envoi ?? null;
+const graphies = r?.graphies ?? null;
+
+const LECTURES_GITHUB: Record<string, string> = {
+  inconnu: 'GitHub n’a pas été lu', panne: 'GitHub n’a pas répondu', limite: 'limite de GitHub atteinte',
+  'reponse-illisible': 'réponse de GitHub illisible', 'cache-illisible': 'données gardées illisibles',
+};
+const ENVOIS: Record<string, string> = { ok: 'reçu par le site', refuse: 'refusé par le site', panne: 'le site n’a pas répondu', inconnu: 'issue inconnue' };
+---
+
+<div class="col">
+  <h2>Passages de la chaîne</h2>
+  {passages === null ? (
+    <p class="inconnu">inconnu : la chaîne n’a pas pu lire son journal de passages.</p>
+  ) : (
+    <>
+    <ul class="liste">
+      <li>
+        <span>Dernier passage</span>
+        {dernier === null ? <small>aucun passage dans le journal</small> : (
+          <small class={dernier.echecs.length ? 'ko' : 'ok'}>
+            {dernier.echecs.length ? '✕ échec' : '✓ réussi'} · {quand(dernier.fin)}
+            {!dernier.echecs.length && dernier.lancees.length === 0 && ' · rien à traiter'}
+            {duree(dernier.debut, dernier.fin) && ` · ${duree(dernier.debut, dernier.fin)}`}
+          </small>
+        )}
+      </li>
+      <li>
+        <span>Dernier passage sans erreur</span>
+        {sansErreur === null ? <small>aucun dans les derniers passages lus</small> : (
+          <small class="ok">✓ {memePassage ? 'le même' : quand(sansErreur.fin)}</small>
+        )}
+      </li>
+      {passages.enCours !== null && <li><span>En cours</span><small>depuis {quand(passages.enCours)}</small></li>}
+    </ul>
+    {dernier && dernier.echecs.length > 0 && (
+      <p class="ko-note">
+        Étapes en échec : {dernier.echecs.slice(0, ETAPES_VUES).join(', ')}{dernier.echecs.length > ETAPES_VUES && ` + ${dernier.echecs.length - ETAPES_VUES} autres`}.
+        {sansErreur && ` Tout allait bien jusqu’au ${quand(sansErreur.fin)}.`}
+      </p>
+    )}
+    </>
+  )}
+
+  <h2>Dernier envoi au site</h2>
+  {envoi === null ? (
+    <p class="inconnu">inconnu : la chaîne ne sait pas ce que le site a répondu.</p>
+  ) : (
+    <ul class="liste">
+      <li>
+        <span>Envoi du résumé</span>
+        <small class={envoi.etat === 'ok' ? 'ok' : envoi.etat === 'inconnu' ? 'inconnu' : 'ko'}>
+          {envoi.etat === 'ok' ? '✓' : envoi.etat === 'inconnu' ? '' : '✕'} {ENVOIS[envoi.etat]}{envoi.quand && ` · ${quand(envoi.quand)}`}
+        </small>
+      </li>
+      {envoi.raison && <li><span>Raison</span><small>{envoi.raison}</small></li>}
+    </ul>
+  )}
+</div>
+
+<div class="col">
+  <h2>Système</h2>
+  {systeme === null ? (
+    <p class="inconnu">inconnu : la chaîne n’a pas pu lire l’état du code, des déploiements et des modèles.</p>
+  ) : (
+    <>
+      <ul class="liste">
+        {[['Contrôles du code', systeme.github.ci], ['Dernier déploiement', systeme.github.deploiement]].map(([nom, course]: any) => (
+          <li>
+            <span>{nom}</span>
+            {course === null ? <small class="inconnu">inconnu</small> : (
+              <small class={conclusionDite(course.conclusion).classe === 'neutre' ? 'inconnu' : conclusionDite(course.conclusion).classe}>
+                {conclusionDite(course.conclusion).libelle} · {quand(course.date)}
+              </small>
+            )}
+          </li>
+        ))}
+        <li>
+          <span>Coût des modèles, 7 jours</span>
+          {coutsDits(systeme.couts.semaine) === null ? <small class="inconnu">inconnu</small> : <small>{coutsDits(systeme.couts.semaine)}</small>}
+        </li>
+        <li>
+          <span>Modèle d’extraction</span>
+          {systeme.modeles.extraction.nom === null ? <small class="inconnu">inconnu</small> : (
+            <small>{systeme.modeles.extraction.nom} · {systeme.modeles.extraction.source === 'mesure' ? 'vu au dernier appel' : 'réglé, pas encore vu'}</small>
+          )}
+        </li>
+        <li>
+          <span>Modèle de secours</span>
+          <small>{systeme.modeles.secours.nom ?? 'coupé'}</small>
+        </li>
+      </ul>
+      {systeme.github.etat !== 'ok' && (
+        <p class="ko-note">
+          {LECTURES_GITHUB[systeme.github.etat]}{systeme.github.lu ? ` : les contrôles et déploiements datent de la lecture du ${quand(systeme.github.lu)}` : ''}.
+        </p>
+      )}
+    </>
+  )}
+</div>
+
+<div class="col">
+  <h2>Graphies apprises</h2>
+  {graphies === null ? (
+    <p class="inconnu">inconnu : la chaîne n’a pas pu lire les graphies.</p>
+  ) : (
+    <>
+      <ul class="liste">
+        {graphies.plusVues.map((g: any) => <li><span>{g.fausse} → <b>{g.juste}</b></span><small>vue {g.vu} fois</small></li>)}
+        {graphies.total > graphies.plusVues.length && <li><span class="petit">+ {graphies.total - graphies.plusVues.length} autres</span></li>}
+        {graphies.total === 0 && <li><span>Aucune graphie apprise</span></li>}
+      </ul>
+      {graphies.ecartees > 0 && <p class="petit">{graphies.ecartees} entrée{graphies.ecartees > 1 ? 's' : ''} mal formée{graphies.ecartees > 1 ? 's' : ''} ignorée{graphies.ecartees > 1 ? 's' : ''}, gardée{graphies.ecartees > 1 ? 's' : ''} dans le fichier.</p>}
+    </>
+  )}
+</div>

@@ -1,0 +1,198 @@
+---
+/**
+ * L'onglet Général : six blocs, un par sujet, chacun avec son chiffre clé et
+ * deux ou trois lignes, et un clic qui ouvre l'onglet du détail (décision du
+ * 2026-12-01, maquette validée ; ADR 0056).
+ *
+ * Chaque bloc est un lien ordinaire, sans script. Son adresse est celle d'un
+ * onglet (liste fixe) et la clé de la page : aucun texte du résumé n'entre dans
+ * un `href`, et Astro échappe tout texte rendu.
+ *
+ * F22 : une donnée absente du résumé (`null`), un résumé absent ou illisible, un
+ * fichier de signalements ou une audience qui ne se lisent pas se disent
+ * « inconnu », jamais « 0 » ni « aucun ». F23 : une liste coupée dit combien il
+ * en reste. Le bloc « À faire » compte ce que la chaîne propose et les
+ * signalements des visiteurs, que le site lit lui-même ; s'il manque une source,
+ * le nombre est dit « au moins ».
+ */
+import type { AudienceCourte, EtatResume, Signalements } from '../../lib/bord/lecture';
+import { ONGLETS_BORD, controlesDits, coutsDits, etatMarche, gestesAttendus, jourCourt, quand, reseauxDe } from '../../lib/bord/lecture';
+
+interface Props {
+  resume: EtatResume;
+  audience: AudienceCourte;
+  signalements: Signalements;
+  cle: string;
+}
+const { resume, audience, signalements, cle } = Astro.props;
+
+const r = resume.etat === 'recu' ? resume.resume : null;
+const lien = (onglet: string) => {
+  const o = ONGLETS_BORD.find((x) => x.cle === onglet);
+  return `${o?.chemin}?cle=${encodeURIComponent(cle)}`;
+};
+
+// Audience : visiteurs confirmés des 7 derniers jours. Sans signal reçu, personne n'est confirmable.
+const aud = audience.etat === 'lu' && audience.agregat.bascule !== null ? audience.agregat : null;
+
+// À faire
+const gestes = gestesAttendus(resume, signalements);
+const lignesAFaire = gestes.lignes.slice(0, 3);
+const autres = gestes.lignes.length - lignesAFaire.length + gestes.reste;
+
+// Épisode de la semaine
+const ep = r?.episode ?? null;
+const code = ep?.titre ? /S\d+-E\d+/i.exec(ep.titre)?.[0] : null;
+const derniere = ep ? [...ep.etapes].reverse().find((e: any) => e.etat === 'fait') : null;
+// Les réseaux de CET épisode (même guid), pas de la première ligne. `null` : la liste n'a pas pu être lue
+// (ou l'épisode de la semaine est inconnu) ; `aucun` : la liste est lue, sans cet épisode.
+const suivis: any[] | null = r?.reseaux?.episodes ?? null;
+const suivi = ep && suivis ? suivis.find((e: any) => e.guid === ep.guid) : undefined;
+const reseaux = suivi ? reseauxDe(suivi) : null;
+const reseauxAucun = ep !== null && suivis !== null && !suivi;
+const reseauxFaits = reseaux?.filter((x) => x.etat === 'fait').length;
+const reseauxAFaire = reseaux?.filter((x) => x.etat === 'a-faire').map((x) => x.libelle) ?? [];
+
+// Sorties à venir
+const sorties = r?.sorties ?? null;
+const sortiesVues = sorties ? sorties.liste.slice(0, 4) : [];
+const nonVerifiees = sorties ? (sorties.echecs === null ? null : sorties.echecs + sorties.illisibles) : null;
+
+// Marche
+const etat = r ? etatMarche(r) : 'inconnu';
+const dernier = r?.passages?.liste[0] ?? null;
+const ci = r?.systeme?.github.ci ?? null;
+const deploiement = r?.systeme?.github.deploiement ?? null;
+const controles = controlesDits(ci, deploiement);
+const couts = r?.systeme ? coutsDits(r.systeme.couts.semaine) : null;
+
+// Graphies apprises
+const graphies = r?.graphies ?? null;
+---
+
+<a class="recap" href={lien('audience')}>
+  <h2>Audience · 7 jours</h2>
+  {aud ? (
+    <>
+      <div class="gros">{aud.visiteurs}<small>visiteurs confirmés</small></div>
+      <ul>
+        <li><span>Pages vues</span><small>{aud.pagesVues}</small></li>
+        <li><span>Première provenance</span><small>{aud.provenances[0] ? `${aud.provenances[0].cle} · ${aud.provenances[0].n}` : 'aucune'}</small></li>
+      </ul>
+    </>
+  ) : audience.etat === 'lu' ? (
+    <>
+      <div class="gros inconnu">pas encore mesuré</div>
+      <ul><li><span>Visiteurs confirmés</span><small>aucun signal reçu</small></li></ul>
+    </>
+  ) : (
+    <div class="gros inconnu">inconnu</div>
+  )}
+  <span class="voir">Voir l’audience →</span>
+</a>
+
+<a class={`recap${gestes.total ? ' alerte' : ''}`} href={lien('a-faire')}>
+  <h2>À faire</h2>
+  {gestes.inconnu ? (
+    <div class="gros inconnu">inconnu</div>
+  ) : (
+    <div class="gros">{gestes.total}<small>{gestes.total === 0 ? 'rien n’attend ton geste' : `${gestes.total! > 1 ? 'choses attendent' : 'chose attend'} ton geste${gestes.auMoins ? ' (au moins)' : ''}`}</small></div>
+  )}
+  <ul>
+    {r === null ? (
+      <li><span>Lignes de la chaîne</span><small class="inconnu">inconnu</small></li>
+    ) : r.afaire === null ? (
+      <li><span>Lignes de la chaîne</span><small class="inconnu">inconnu</small></li>
+    ) : lignesAFaire.map((l: any) => <li><span>{l.texte}</span></li>)}
+    {autres > 0 && <li><span class="petit">+ {autres} autres lignes</span></li>}
+    <li>
+      <span>Signalements</span>
+      {signalements.etat === 'lu'
+        ? <small>{signalements.attente === 0 ? 'aucun en attente' : `${signalements.attente} en attente`}</small>
+        : <small class="inconnu">inconnu</small>}
+    </li>
+  </ul>
+  <span class="voir">Voir la liste →</span>
+</a>
+
+<a class="recap" href={lien('episode')}>
+  <h2>Épisode de la semaine</h2>
+  {ep === null ? (
+    <div class="gros inconnu">inconnu</div>
+  ) : (
+    <div class="gros">{code ?? ep.titre ?? 'sans titre'}<small>{ep.etatLu ? (derniere ? derniere.libelle : 'étapes à venir') : 'étapes inconnues'}</small></div>
+  )}
+  <ul>
+    {reseaux === null ? (
+      reseauxAucun
+        ? <li><span>Réseaux</span><small>aucun suivi pour cet épisode</small></li>
+        : <li><span>Réseaux</span><small class="inconnu">inconnu</small></li>
+    ) : (
+      <li>
+        <span>Réseaux</span>
+        <small><span class="ok">{reseauxFaits} sur {reseaux.length}</span>{reseauxAFaire.length > 0 && ` · ${reseauxAFaire.join(', ')} à faire`}</small>
+      </li>
+    )}
+    {ep && ep.enEchec.total > 0 && <li><span>Étapes en échec</span><small class="ko">{ep.enEchec.total}</small></li>}
+  </ul>
+  <span class="voir">Voir l’épisode et les réseaux →</span>
+</a>
+
+<a class="recap" href={lien('episode')}>
+  <h2>Sorties à venir</h2>
+  {sorties === null ? (
+    <div class="gros inconnu">inconnu</div>
+  ) : (
+    <ul>
+      {sortiesVues.map((s: any) => <li><span><b>{s.titre}</b></span><small>{jourCourt(s.date)}</small></li>)}
+      {sorties.total === 0 && <li><span>Aucune sortie dans la fenêtre</span></li>}
+      {sorties.total > sortiesVues.length && <li><span class="petit">+ {sorties.total - sortiesVues.length} autres</span></li>}
+      <li>
+        <span class="petit">Fiches non vérifiées</span>
+        <small class={nonVerifiees === null ? 'inconnu' : ''}>{nonVerifiees === null ? 'inconnu' : nonVerifiees}</small>
+      </li>
+    </ul>
+  )}
+  <span class="voir">Voir le détail →</span>
+</a>
+
+<a class="recap" href={lien('marche')}>
+  <h2>Marche</h2>
+  <div class={`gros ${etat === 'ok' ? 'ok' : etat === 'ko' ? 'ko' : 'inconnu'}`}>
+    {etat === 'ok' ? 'Tout va bien' : etat === 'ko' ? 'À regarder' : 'Inconnu'}
+  </div>
+  <ul>
+    <li>
+      <span>Dernier passage</span>
+      {dernier ? (
+        <small class={dernier.echecs.length ? 'ko' : 'ok'}>{dernier.echecs.length ? '✕ échec' : '✓'} {quand(dernier.fin)}</small>
+      ) : <small class="inconnu">inconnu</small>}
+    </li>
+    <li>
+      <span>Contrôles et déploiement</span>
+      {controles === null ? <small class="inconnu">inconnu</small>
+        : <small class={controles.classe === 'neutre' ? 'inconnu' : controles.classe}>{controles.libelle} {quand(deploiement.date)}</small>}
+    </li>
+    <li>
+      <span>Coût des modèles, 7 jours</span>
+      {couts === null ? <small class="inconnu">inconnu</small> : <small>{couts}</small>}
+    </li>
+  </ul>
+  <span class="voir">Voir la marche →</span>
+</a>
+
+<a class="recap" href={lien('marche')}>
+  <h2>Graphies apprises</h2>
+  {graphies === null ? (
+    <div class="gros inconnu">inconnu</div>
+  ) : (
+    <>
+      <div class="gros">{graphies.total}<small>au total</small></div>
+      <ul>
+        {graphies.plusVues.slice(0, 2).map((g: any) => <li><span>{g.fausse} → <b>{g.juste}</b></span><small>vue {g.vu} fois</small></li>)}
+        {graphies.total > graphies.plusVues.slice(0, 2).length && <li><span class="petit">+ {graphies.total - graphies.plusVues.slice(0, 2).length} autres</span></li>}
+      </ul>
+    </>
+  )}
+  <span class="voir">Voir tout →</span>
+</a>

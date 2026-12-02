@@ -52,6 +52,9 @@ import { ajouter } from '../lib/bord/actions.mjs';
 import { ENTETES_PRIVES, lireCorps, memeHote, repondre } from '../lib/bord/requete.mjs';
 import { lireResumeGarde } from '../lib/bord/resume-garde.mjs';
 
+/** Taille du corps d'un clic, en octets : au-delà, le serveur répond 404 (les pages n'offrent alors pas de bouton). */
+export const MAX_CORPS = 2048;
+
 /** Les cinq onglets du tableau de bord, et l'adresse de chacun. */
 export const ONGLETS = {
   general: '/bord',
@@ -92,7 +95,7 @@ export function creerAction(options = {}) {
     horloge = Date.now,
     journal = console,
     delaiMs = 5000,
-    maxCorps = 2048,
+    maxCorps = MAX_CORPS,
   } = options;
 
   /** `introuvable` : le 404 du site (sa page), pour qu'il ne se distingue pas d'une adresse inconnue. */

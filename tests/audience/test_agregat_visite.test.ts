@@ -42,7 +42,7 @@ const fin = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-const lire = (classe: 'confirmes' | 'tout' | undefined = undefined) =>
+const lire = (classe: 'confirmes' | 'tout' | 'avec-robots' | undefined = undefined) =>
   agregerVisite({ racine, sourceId: SOURCE, nbJours: 30, aujourdhui: AUJOURDHUI, classe });
 
 /** Trois jours : un d'avant le signal, deux avec (la bascule tombe sur le dernier). */
@@ -142,6 +142,23 @@ describe('le filtre « confirmés »', () => {
 
     expect(lire('confirmes').pagesVues).toBe(0);
     expect(lire('tout').pagesVues).toBe(1);
+  });
+});
+
+describe('le filtre « avec robots » (« tout, robots compris » de la page /bord)', () => {
+  it('compte aussi les visites que le tri écarte comme robots, que « tout » laisse de côté', () => {
+    monterUnMelange();
+    ecrire('audience', J3, [
+      v({ visiteur: 'aaaaaaaaaaaa' }),
+      v({ visiteur: 'rrrrrrrrrrrr', robot: true, chemin: '/un-bon-moment/films' }),
+      signal({ visiteur: 'aaaaaaaaaaaa' }),
+    ]);
+    const tout = lire('tout');
+    const avec = lire('avec-robots');
+
+    expect(avec.classe).toBe('avec-robots');
+    expect(avec.pagesVues).toBe(tout.pagesVues + 1);
+    expect(avec.visiteurs).toBe(tout.visiteurs + 1);
   });
 });
 
@@ -343,6 +360,45 @@ describe('les listes coupées disent leur total (F23)', () => {
 
     expect(a.paysConnus).toHaveLength(12);
     expect(a.paysDistincts).toBe(15);
+  });
+});
+
+describe('les visiteurs jour par jour', () => {
+  const sept = (classe: 'confirmes' | 'tout' | 'avec-robots' = 'tout') =>
+    agregerVisite({ racine, sourceId: SOURCE, nbJours: 7, aujourdhui: AUJOURDHUI, classe });
+
+  it('parcourt les sept jours de la fenêtre : un jour sans fichier au début ou à la fin est « inconnu », jamais absent', () => {
+    ecrire('audience', J2, [v({ ts: '2026-08-24T10:00:00.000Z', visiteur: 'eeeeeeeeeeee' })]);
+    const a = sept();
+
+    expect(a.jours.map((j) => j.jour)).toEqual([
+      '2026-08-19', '2026-08-20', '2026-08-21', '2026-08-22', '2026-08-23', J2, J3,
+    ]);
+    expect(a.jours.map((j) => j.visiteurs)).toEqual([null, null, null, null, null, 1, null]);
+  });
+
+  it('un jour qui n’a qu’un fichier de clics est « inconnu » en visiteurs, jamais 0', () => {
+    ecrire('audience', J1, [v({ ts: '2026-08-23T10:00:00.000Z' })]);
+    ecrire('clicks', J2, [clic({ ts: '2026-08-24T10:00:00.000Z' })]);
+    const a = sept();
+
+    expect(a.jours.find((j) => j.jour === J1)!.visiteurs).toBe(1);
+    expect(a.jours.find((j) => j.jour === J2)!.visiteurs).toBeNull();
+    expect(a.plateformes).toHaveLength(1); // le clic, lui, est bien compté
+  });
+
+  it('un fichier de visites lu compte 0 quand il n’a personne ; avant la bascule, les confirmés restent « inconnu »', () => {
+    ecrire('audience', J3, [v({ robot: true, visiteur: 'gggggggggggg' })]);
+
+    expect(sept('confirmes').jours.at(-1)!.visiteurs).toBeNull();
+    expect(sept('tout').jours.at(-1)!.visiteurs).toBe(0);
+  });
+
+  it('sans aucun fichier, les sept jours sont tous « inconnu »', () => {
+    const a = sept();
+
+    expect(a.jours).toHaveLength(7);
+    expect(a.jours.every((j) => j.visiteurs === null)).toBe(true);
   });
 });
 

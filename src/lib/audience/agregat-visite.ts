@@ -13,6 +13,8 @@
  *     personne n'est confirmable : ces jours ne comptent rien.
  *   - `tout` : toutes les personnes (ni robot, ni sans langue), comme `agreger`.
  *     Pages, provenances, pays, langues, 404, appareils et systèmes lui sont égaux.
+ *   - `avec-robots` : toutes les lignes de visite, robots compris (« tout, robots
+ *     compris » de l'onglet Audience de /bord, décision du 2026-12-01).
  *
  * LES CLICS VERS LES PLATEFORMES n'ont aucun identifiant de visiteur : ils ne
  * se filtrent pas par classe (F10). `clicsFiltrables` le dit dans la sortie, pour
@@ -44,6 +46,7 @@ import {
   estHumaine,
   estInterne,
   estSonde,
+  joursDisponibles,
   lireJsonl,
   periodeLue,
   type Clic,
@@ -58,10 +61,11 @@ import {
   estVisite,
   type Signal,
 } from './classement';
+import { compterJour, parts, sommer, type Brut, type Part } from './parcours';
 import { TRANCHES } from './signal.mjs';
 import { join } from 'node:path';
 
-export type ClasseDemandee = 'confirmes' | 'tout';
+export type ClasseDemandee = 'confirmes' | 'tout' | 'avec-robots';
 
 /** Une ligne de fin de visite (`derive.mjs`, `evenementDeFin`). */
 interface Fin {
@@ -77,6 +81,11 @@ export interface PartInteraction {
   oui: number;
   total: number;
   pct: number;
+}
+
+export interface JourVisiteurs {
+  jour: string;
+  visiteurs: number | null;
 }
 
 export interface Durees {
@@ -99,6 +108,14 @@ export interface AgregatVisite {
   bascule: string | null;
   pagesVues: number;
   visiteurs: number;
+  /**
+   * Les visiteurs de chaque jour de la période, du plus ancien au plus récent, jours sans
+   * fichier compris : `null` = inconnu (jour sans mesure, ou « confirmés » avant la bascule
+   * du tri où personne n'est confirmable), jamais 0 (F22).
+   */
+  jours: JourVisiteurs[];
+  /** La part de revenants parmi les confirmés (`parcours.ts`) ; `null` sous le seuil : jamais 0 %. */
+  revenants: Part | null;
   topPages: Compte[];
   pagesDistinctes: number;
   provenances: Compte[];
@@ -125,6 +142,22 @@ const estFin = (ligne: object): ligne is Fin => (ligne as { nature?: string }).n
 /** Une fin se rattache à sa visite à une heure près, comme le signal (`classement.ts`). */
 const FENETRE_FIN_MS = 3_600_000;
 
+/**
+ * Chaque jour civil de la fenêtre, du premier (`depuis`) au jour d'aujourd'hui (ou au dernier jour lu
+ * s'il lui est postérieur) : un jour sans fichier de visites vaut `null` (inconnu), au début comme à
+ * la fin de la fenêtre.
+ */
+function joursDeLaPeriode(depuis: string, aujourdhui: Date, lus: string[], parJour: Map<string, number | null>): JourVisiteurs[] {
+  const resultat: JourVisiteurs[] = [];
+  const dernier = [aujourdhui.toISOString().slice(0, 10), ...lus].sort().at(-1)!;
+  const fin = Date.parse(`${dernier}T00:00:00Z`);
+  for (let t = Date.parse(`${depuis}T00:00:00Z`); t <= fin; t += 86_400_000) {
+    const jour = new Date(t).toISOString().slice(0, 10);
+    resultat.push({ jour, visiteurs: parJour.get(jour) ?? null });
+  }
+  return resultat;
+}
+
 export function agregerVisite({
   racine,
   sourceId,
@@ -140,7 +173,9 @@ export function agregerVisite({
   hoteDuSite?: string | null;
   classe?: ClasseDemandee;
 }): AgregatVisite {
-  const { dossiers, jours } = periodeLue(racine, sourceId, nbJours, aujourdhui);
+  const { dossiers, jours, depuis } = periodeLue(racine, sourceId, nbJours, aujourdhui);
+  // Les jours qui ont un fichier de VISITES : un jour qui n'a que des clics n'a aucune mesure de visiteurs.
+  const avecVisites = new Set(dossiers.flatMap((d) => joursDisponibles(d.visites)));
   const lus = jours.map((jour) => {
     const lignes = dossiers.flatMap((d) => lireJsonl<object>(join(d.visites, `${jour}.jsonl`)));
     return {
@@ -159,6 +194,8 @@ export function agregerVisite({
   const tranches: string[] = [];
   const interagis: boolean[] = [];
   let visiteurs = 0;
+  const parJour = new Map<string, number | null>();
+  const brutsParcours: Brut[] = [];
   let nbFins = 0;
 
   for (const { jour, v, signaux, fins, clics: c } of lus) {
@@ -166,13 +203,21 @@ export function agregerVisite({
     const dujour =
       classe === 'confirmes'
         ? v.filter((_, i) => classes?.[i] === 'confirme')
-        : classes
-          ? v.filter((_, i) => classes[i] !== 'robot')
-          : v.filter(estHumaine);
+        : classe === 'avec-robots'
+          ? v
+          : classes
+            ? v.filter((_, i) => classes[i] !== 'robot')
+            : v.filter(estHumaine);
     retenues.push(...dujour);
     // Sous « tout », les 404 et les sondes viennent de toutes les lignes, robots compris, comme `agreger`.
-    introuvables.push(...(classe === 'tout' ? v : dujour).filter((x) => x.statut === 404));
-    visiteurs += compterVisiteurs(dujour);
+    introuvables.push(...(classe === 'confirmes' ? dujour : v).filter((x) => x.statut === 404));
+    const duJour = compterVisiteurs(dujour);
+    visiteurs += duJour;
+    // Avant la bascule, « confirmés » ne compte rien faute de tri : inconnu, pas 0.
+    // Sans fichier de visites (que des clics ce jour-là), pas de mesure de visiteurs : inconnu, pas 0.
+    parJour.set(jour, !avecVisites.has(jour) || (classe === 'confirmes' && classes === null) ? null : duJour);
+    // Les revenants se lisent sur les seuls confirmés, quel que soit le filtre (`parcours.ts`).
+    brutsParcours.push(compterJour(v, classes, signaux, []));
     clics.push(...c);
 
     nbFins += fins.length;
@@ -217,6 +262,8 @@ export function agregerVisite({
     bascule,
     pagesVues: consultees.length,
     visiteurs,
+    jours: joursDeLaPeriode(depuis, aujourdhui, jours, parJour),
+    revenants: parts(sommer(brutsParcours)).revenants,
     topPages: pages.slice(0, 12),
     pagesDistinctes: pages.length,
     provenances: provenances.slice(0, 12),

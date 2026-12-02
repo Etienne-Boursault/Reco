@@ -1,0 +1,120 @@
+---
+/**
+ * /bord, /bord/audience, /bord/a-faire, /bord/episode, /bord/marche : le
+ * tableau de bord, sur le site (décision du 2026-12-01 ; ADR 0056).
+ *
+ * Comme `/audience`, la route n'est pas dans `src/pages/` : `astro.config.mjs`
+ * l'injecte seulement avec `RECO_SSR=1`, en rendu à la demande.
+ *
+ * L'ACCÈS
+ * -------
+ * La clé de `/audience`, dans `?cle=`. Sans clé valide, ou pour un onglet qui
+ * n'existe pas, la même 404 en texte : elle n'apprend rien à qui tâtonne.
+ *
+ * CE QUE LA PAGE PROMET
+ * ---------------------
+ * Aucun script, aucun `set:html` : tout texte du résumé passe par
+ * l'échappement d'Astro. Les en-têtes sont ceux des réponses privées
+ * (`ENTETES_PRIVES` : rien en cache, `Referrer-Policy: same-origin` pour que
+ * les formulaires de clic gardent leur `Origin`) plus `noindex` et l'interdiction
+ * d'être mise en cadre.
+ *
+ * LE CONTENU
+ * -----------
+ * Général (`Recap.astro`), À faire (`OngletAFaire.astro`, avec ses formulaires
+ * de clic vers `POST /bord/action`), Épisode et réseaux (`OngletEpisode.astro`)
+ * et Marche (`OngletMarche.astro`) disent le résumé reçu de la chaîne, que le
+ * site complète de ses signalements et de ses clics ; Audience
+ * (`OngletAudience.astro`) lit les mesures du site lui-même. En tête de chaque
+ * page, l'état du résumé : reçu à telle heure, périmé au-delà de 2 h 30, absent
+ * ou illisible (« inconnu », F22). La feuille de style est servie en lien :
+ * aucun script.
+ */
+import { acces } from '../../lib/audience/acces.mjs';
+import { ENTETES_PRIVES } from '../../lib/bord/requete.mjs';
+import { conclusionDite, gestesAttendus, lireAudienceCourte, lireSignalementsEnAttente, lireTableau, ongletDe, quand, quiDemande, sourceDesPages } from '../../lib/bord/lecture';
+import Onglets from '../../components/bord/Onglets.astro';
+import OngletAFaire from '../../components/bord/OngletAFaire.astro';
+import OngletAudience from '../../components/bord/OngletAudience.astro';
+import OngletEpisode from '../../components/bord/OngletEpisode.astro';
+import OngletMarche from '../../components/bord/OngletMarche.astro';
+import Recap from '../../components/bord/Recap.astro';
+import '../../styles/bord.css';
+
+const cle = Astro.url.searchParams.get('cle');
+const onglet = acces(cle).ouvert ? ongletDe(Astro.params.onglet) : null;
+
+if (!onglet) {
+  return new Response('Page introuvable', {
+    status: 404,
+    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+  });
+}
+
+for (const [nom, valeur] of Object.entries(ENTETES_PRIVES)) Astro.response.headers.set(nom, valeur);
+Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+Astro.response.headers.set('Content-Security-Policy', "frame-ancestors 'none'");
+
+const racine = process.cwd();
+const { resume, actions } = lireTableau(racine);
+const r = resume.etat === 'recu' ? resume.resume : null;
+const dernier = r?.passages?.liste[0] ?? null;
+const deploiement = r?.systeme?.github.deploiement ?? null;
+// Annulé, sauté ou neutre : dit pour ce que c'est, ce n'est pas un échec de déploiement.
+const deploiementDit = deploiement ? conclusionDite(deploiement.conclusion) : null;
+// Le site lit lui-même l'audience et les signalements. Général compte les confirmés ; l'onglet Audience
+// ajoute le filtre `?qui=` (valeur inconnue : les confirmés).
+const general = onglet.cle === 'general';
+const qui = quiDemande(Astro.url.searchParams.get('qui'));
+const audience = general || onglet.cle === 'audience'
+  ? lireAudienceCourte(racine, Astro.site?.hostname ?? Astro.url.hostname, new Date(), general ? 'confirmes' : qui)
+  : null;
+// Les signalements nourrissent aussi la pastille « À faire » de la barre, sur chaque onglet.
+const signalements = lireSignalementsEnAttente(racine);
+const compteur = gestesAttendus(resume, signalements);
+---
+
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>{onglet.libelle} — tableau de bord</title>
+</head>
+<body>
+  <a href="#main" class="skip-link">Aller au contenu</a>
+  <div class="ecran">
+    <header class="haut">
+      <h1>Un Bon Moment · <span>tableau de bord</span></h1>
+      <div class="etat">
+        <span>Chaîne · {dernier ? <>{dernier.echecs.length ? <span class="ko">✕ échec</span> : <span class="ok">✓</span>} passage du {quand(dernier.fin)}</> : <span class="inconnu">inconnu</span>}</span>
+        <span>Site · {deploiement && deploiementDit ? <>{deploiementDit.classe === 'ok' ? <span class="ok">✓ déployé</span> : deploiementDit.classe === 'neutre' ? <span class="inconnu">– déploiement {deploiementDit.mot}</span> : <span class="ko">✕ déploiement en échec</span>} le {quand(deploiement.date)}</> : <span class="inconnu">inconnu</span>}</span>
+      </div>
+    </header>
+    {resume.etat === 'recu' ? (
+      <p class={`avis${resume.perime ? ' ko' : ''}`}>
+        Résumé de la chaîne reçu le {quand(resume.genere)}.
+        {resume.perime && ' Périmé : la chaîne n’a rien envoyé depuis plus de 2 h 30.'}
+      </p>
+    ) : (
+      <p class="avis ko">
+        Inconnu :{resume.raison === 'absent' ? ' la chaîne n’a encore rien envoyé.' : ' le résumé gardé est illisible.'}
+      </p>
+    )}
+    <Onglets courant={onglet.cle} cle={cle ?? ''} compteur={compteur} />
+    <main id="main" class={`panneau p-${onglet.cle}`} aria-label={onglet.libelle}>
+      {general && audience ? (
+        <Recap resume={resume} audience={audience} signalements={signalements} cle={cle ?? ''} />
+      ) : onglet.cle === 'audience' && audience ? (
+        <OngletAudience audience={audience} qui={qui} cle={cle ?? ''} />
+      ) : onglet.cle === 'a-faire' ? (
+        <OngletAFaire resume={resume} actions={actions} signalements={signalements} source={sourceDesPages(racine)} cle={cle ?? ''} />
+      ) : onglet.cle === 'episode' ? (
+        <OngletEpisode resume={resume} />
+      ) : (
+        <OngletMarche resume={resume} />
+      )}
+    </main>
+  </div>
+</body>
+</html>
