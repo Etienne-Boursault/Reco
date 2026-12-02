@@ -38,10 +38,11 @@ def _chemin(id_: str) -> str:
     return f"src/content/recos/{SOURCE}/{id_}.json"
 
 
-def _ecrire_reco(racine: Path, id_: str, *urls: str, **champs) -> None:
-    doc = {"id": id_, "title": f"Reco {id_}", "status": "validated",
+def _ecrire_reco(racine: Path, numero: str, *urls: str, **champs) -> None:
+    """Le fichier se nomme `<numero>.json`, l'id de la reco est `ubm-<numero>` : le nom n'est pas l'id."""
+    doc = {"id": f"ubm-{numero}", "title": f"Reco {numero}", "status": "validated",
            "links": [{"url": u, "label": "L", "kind": "streaming", "ethics": "neutral"} for u in urls], **champs}
-    fichier = racine / _chemin(id_)
+    fichier = racine / _chemin(numero)
     fichier.parent.mkdir(parents=True, exist_ok=True)
     common.write_json_if_changed(fichier, doc)
 
@@ -86,7 +87,7 @@ def bord(tmp_path, monkeypatch):
     dossier = tmp_path / "bord"
     dossier.mkdir()
     monkeypatch.setenv("RECO_BORD_DIR", str(dossier))
-    _liens_morts(dossier, {URL_A: ["0001", "0002"], URL_B: ["0001", "0003"]})
+    _liens_morts(dossier, {URL_A: ["ubm-0001", "ubm-0002"], URL_B: ["ubm-0001", "ubm-0003"]})
     return dossier
 
 
@@ -201,7 +202,7 @@ def test_un_lien_hors_des_links_n_est_jamais_retire_et_la_raison_est_celle_du_re
     _git(depot, "add", ".")
     _git(depot, "commit", "-m", "un lien hors des links")
     _git(depot, "push", "origin", "main")
-    _liens_morts(bord, {URL_A: ["0001", "0002"], autre: ["0004"]})
+    _liens_morts(bord, {URL_A: ["ubm-0001", "ubm-0002"], autre: ["ubm-0004"]})
     _recues(bord, _clic("aaaaaaaa", "retirer-lien", autre), _clic("bbbbbbbb", "retirer-lien", URL_A))
 
     assert _appliquer(depot) == 0
@@ -279,6 +280,35 @@ def test_youtube_fait_sur_un_episode_hors_des_derniers_publies_est_refuse(depot,
     _appliquer(depot)
 
     assert _lues(bord)["aaaaaaaa"]["etat"] == "refusee" and bord_reseaux.lire() == {}
+
+
+def test_youtube_fait_avec_un_etat_de_la_chaine_illisible_reste_a_faire_et_le_code_le_dit(depot, bord, monkeypatch):
+    monkeypatch.setattr(review_render_page, "_pipeline_state", lambda _source: None)  # illisible : « inconnu » (F22)
+    _recues(bord, _clic("aaaaaaaa", "youtube-fait", "guid-1"))
+
+    assert _appliquer(depot) == 1
+
+    assert _lues(bord)["aaaaaaaa"]["etat"] is None and bord_reseaux.lire() == {}
+
+
+def test_youtube_fait_avec_un_fichier_de_cases_illisible_reste_a_faire_et_le_code_le_dit(depot, bord, monkeypatch):
+    monkeypatch.setattr(review_render_page, "_pipeline_state", lambda _source: {"published": ["guid-1"]})
+    (bord / "reseaux.json").write_text("{abîmé", encoding="utf-8")
+    _recues(bord, _clic("aaaaaaaa", "youtube-fait", "guid-1"))
+
+    assert _appliquer(depot) == 1
+
+    assert _lues(bord)["aaaaaaaa"]["etat"] is None
+
+
+def test_une_adresse_dont_aucune_reco_citee_n_est_trouvee_est_refusee(depot, bord, pr_ouverte):
+    _liens_morts(bord, {URL_A: ["ubm-9999"]})  # l'id n'est celui d'aucune reco : ni retirable, ni raison à dire
+    _recues(bord, _clic("aaaaaaaa", "retirer-lien", URL_A))
+
+    assert _appliquer(depot) == 0
+
+    fait = _lues(bord)["aaaaaaaa"]
+    assert fait["etat"] == "refusee" and "introuvable" in fait["raison"] and _branches(depot) == []
 
 
 # --- La même action reçue deux fois --------------------------------------------------------------------------

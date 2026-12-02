@@ -20,7 +20,7 @@ lit des fichiers locaux seulement. Chaque partie illisible vaut `None` (« incon
 from __future__ import annotations
 
 import json
-import re
+from collections.abc import Mapping
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
@@ -127,8 +127,32 @@ RAISONS = {"a-la-main": "à corriger à la main", "tmdb": "lien de TMDB"}
 _CHAMPS = (("customLinks", "a-la-main"), ("watchProviders", "tmdb"))
 
 
-def jugement_du_lien(dossier: Path, url: str, ids: list[str]) -> tuple[bool, str | None]:
-    """`(retirable, raison)` d'un lien mort cité par les recos `ids` du `dossier` ; une règle pour le résumé et les clics.
+def recos_par_id(dossier: Path) -> dict[str, Path]:
+    """`{id de la reco: son fichier}` des recos du `dossier` : un passage, une lecture de chaque fichier.
+
+    Le nom d'un fichier n'est pas l'id de la reco (`3401.json` porte `ubm-3401`) : c'est l'id lu dans le JSON
+    que `verifier_liens` écrit dans `liens.json`. Sans `id` dans le fichier, le nom sans extension en tient lieu,
+    comme dans `verifier_liens`. Un fichier illisible n'a pas d'id connu : il manque à la table (F22), et celui
+    qui cherche une reco absente de la table la dit « inconnue », jamais « sans lien ».
+    """
+    table: dict[str, Path] = {}
+    if not dossier.is_dir():
+        return table
+    for fichier in sorted(dossier.rglob("*.json")):
+        try:
+            reco = json.loads(fichier.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(reco, dict):
+            identifiant = reco.get("id")
+            table.setdefault(identifiant if isinstance(identifiant, str) and identifiant else fichier.stem, fichier)
+    return table
+
+
+def jugement_du_lien(table: Mapping[str, Path], url: str, ids: list[str]) -> tuple[bool, str | None]:
+    """`(retirable, raison)` d'un lien mort cité par les recos `ids` ; une règle pour le résumé et les clics.
+
+    `table` est celle de `recos_par_id` (construite une fois par passage, pas à chaque lien).
 
     Décision du 2026-12-01 : seule une adresse des `links` d'une reco se retire. Une adresse posée à la main
     (`customLinks`) se corrige à la main ; celle d'un fournisseur de TMDB (`watchProviders`) serait reposée
@@ -139,9 +163,10 @@ def jugement_du_lien(dossier: Path, url: str, ids: list[str]) -> tuple[bool, str
     inconnu = False
     for id_ in ids:
         reco = None
-        if re.fullmatch(r"[a-z0-9_-]+", id_):  # un identifiant ne sort jamais du dossier des recos
+        fichier = table.get(id_)
+        if fichier is not None:
             try:
-                reco = json.loads((dossier / f"{id_}.json").read_text(encoding="utf-8"))
+                reco = json.loads(fichier.read_text(encoding="utf-8"))
             except (OSError, ValueError):
                 pass
         if not isinstance(reco, dict):

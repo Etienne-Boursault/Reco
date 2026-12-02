@@ -12,7 +12,10 @@ LES DEUX ACTIONS
 - `retirer-lien` (cible : l'adresse d'un lien mort). Décision du 2026-12-02 : la clé de /audience suffit à forger un
   résumé, donc la chaîne ne retire QUE ce que sa propre liste de liens morts (`liens.json`, écrite par
   `verifier_liens`) cite ; sinon, refusé. Une adresse que le résumé ne propose pas à retirer (`customLinks`,
-  `watchProviders` : `bord_contenu.jugement_du_lien`, la même fonction) est refusée avec sa phrase. L'adresse est retirée des `links` de chaque reco que cette liste cite,
+  `watchProviders` : `bord_contenu.jugement_du_lien`, la même fonction) est refusée avec sa phrase ; une adresse qui n'est pas retirable sans raison
+  (aucune reco citée ne la porte dans ses `links`, ou la reco est illisible) est refusée aussi, « introuvable ».
+  Les recos se retrouvent par leur `id` (`bord_contenu.recos_par_id`, une table par passage) : le nom d'un fichier
+  n'est pas l'id de la reco. L'adresse est retirée des `links` de chaque reco que cette liste cite,
   par la fonction commune `review_routes_reco.retirer_lien` (la route de la relecture l'appelle aussi), sur une
   copie d'`origin/main` (`branche_de_contenu.publier_branche`), jamais dans le clone vivant. Une seule branche
   `contenu/liens-retires-<instant>` par passage regroupe tous les clics du passage.
@@ -32,7 +35,8 @@ CE QUI RESTE À FAIRE, ET CE QUI EST DIT
 CODES DE SORTIE
 ---------------
 0 : les clics à faire sont décidés ou remis ; 3 : aucun clic à faire ; 1 : une panne a laissé des clics à faire
-(fichier de clics ou liste des liens morts illisibles, git, poussée, écriture de l'issue).
+(fichier de clics, liste des liens morts ou état de la chaîne illisibles, case YouTube non écrite, git, poussée,
+écriture de l'issue).
 
 shortcut : une seule poussée par passage ; l'attente du verrou de `cocher` et le délai de git sont ceux de leurs
 modules. Un passage qui tombe entre la poussée et l'écriture des issues rejoue ses clics : ils se lisent alors
@@ -56,12 +60,12 @@ import review_render_page
 from branche_de_contenu import publier_branche
 from common import log, write_json_if_changed
 from publication import ErreurGit, Git
-from review_handler_base import _RE_RECO_ID
 from review_routes_reco import retirer_lien
 
 RECOS_REL = "src/content/recos"
 BASE_BRANCHE = "contenu/liens-retires-"
 _FICHIER = "actions-recues.json"
+_INTROUVABLE = "adresse introuvable dans les recos citées (ou reco illisible)"
 
 
 class Decision(NamedTuple):
@@ -71,10 +75,13 @@ class Decision(NamedTuple):
 
 
 def _youtube(source: str, action: dict[str, Any], maintenant: datetime) -> Decision | None:
-    """La case cochée ; `None` (remise) si le fichier des cases est illisible ou verrouillé."""
+    """La case cochée ; `None` (remise) si l'état de la chaîne ou le fichier des cases est illisible ou verrouillé."""
+    etat = review_render_page._pipeline_state(source)
+    if etat is None:  # illisible (ou jamais écrit) : « inconnu » n'est pas « hors des derniers publiés » (F22)
+        log.warning("bord : état de la chaîne illisible, le clic YouTube reste à faire")
+        return None
     try:
-        bord_reseaux.cocher(review_render_page._pipeline_state(source), str(action.get("cible") or ""),
-                            "youtube", True, maintenant=maintenant)
+        bord_reseaux.cocher(etat, str(action.get("cible") or ""), "youtube", True, maintenant=maintenant)
     except ValueError:
         return Decision("refusee", "épisode hors des derniers publiés")
     except (bord_reseaux.EtatIllisible, OSError) as exc:
@@ -91,12 +98,12 @@ def _morts_de_la_chaine(maintenant: datetime) -> dict[str, list[str]] | None:
     return {m["url"]: [r for r in m["recos"] if isinstance(r, str)] for m in liens["liste"]}
 
 
-def _retirer_dans(arbre: Path, source: str, url: str, ids: list[str]) -> tuple[int, bool]:
-    """Retire `url` des recos `ids` de la copie ; `(recos changées, une reco illisible ?)`."""
+def _retirer_dans(table: Mapping[str, Path], url: str, ids: list[str]) -> tuple[int, bool]:
+    """Retire `url` des recos `ids` de la copie (`table` : id → fichier) ; `(recos changées, une reco illisible ?)`."""
     changees, illisible = 0, False
     for id_ in ids:
-        chemin = arbre / RECOS_REL / source / f"{id_}.json"
-        if not _RE_RECO_ID.match(id_) or not chemin.exists():
+        chemin = table.get(id_)
+        if chemin is None:
             continue
         try:
             nouvelle = retirer_lien(common.read_json(chemin), url)
@@ -119,16 +126,10 @@ def _retirer(racine: Path, source: str, clics: list[dict[str, Any]], decisions: 
         return 1
     valables = []
     for clic in clics:
-        cible = str(clic.get("cible"))
-        if cible not in morts:
-            decisions[clic["id"]] = Decision("refusee", "adresse absente de la liste des liens morts")
-            continue
-        # Le même jugement que le résumé : un lien hors des `links` n'a pas de bouton, un clic forgé n'en a pas plus.
-        raison = bord_contenu.jugement_du_lien(racine / RECOS_REL / source, cible, morts[cible])[1]
-        if raison:
-            decisions[clic["id"]] = Decision("refusee", bord_contenu.RAISONS[raison])
-        else:
+        if str(clic.get("cible")) in morts:
             valables.append(clic)
+        else:
+            decisions[clic["id"]] = Decision("refusee", "adresse absente de la liste des liens morts")
     git = Git(racine)
     try:
         git._git("fetch", "origin")
@@ -136,17 +137,27 @@ def _retirer(racine: Path, source: str, clics: list[dict[str, Any]], decisions: 
     except ErreurGit as exc:
         log.warning("bord : git indisponible, les clics de retrait restent à faire : %s", exc)
         return 1
-    # Un clic dont une reco est en cours de modification dans le clone attend le passage suivant, en entier.
-    a_faire = [c for c in valables
-               if not any(f"{RECOS_REL}/{source}/{r}.json" in changees for r in morts[c["cible"]])]
+    table = bord_contenu.recos_par_id(racine / RECOS_REL / source)  # une fois par passage : le nom n'est pas l'id
+    a_faire = []
+    for clic in valables:
+        # Un clic dont une reco est en cours de modification dans le clone attend le passage suivant, en entier.
+        if any(table[r].relative_to(racine).as_posix() in changees for r in morts[clic["cible"]] if r in table):
+            continue
+        # Le même jugement que le résumé : un lien hors des `links` n'a pas de bouton, un clic forgé n'en a pas plus.
+        retirable, raison = bord_contenu.jugement_du_lien(table, clic["cible"], morts[clic["cible"]])
+        if retirable:
+            a_faire.append(clic)
+        else:
+            decisions[clic["id"]] = Decision("refusee", bord_contenu.RAISONS.get(raison or "", _INTROUVABLE))
     if not a_faire:
         return 0
     urls = list(dict.fromkeys(c["cible"] for c in a_faire))
     bilan: dict[str, tuple[int, bool]] = {}
 
     def ecrire(arbre: Path) -> None:
+        recos = bord_contenu.recos_par_id(arbre / RECOS_REL / source)
         for url in urls:
-            bilan[url] = _retirer_dans(arbre, source, url, morts[url])
+            bilan[url] = _retirer_dans(recos, url, morts[url])
 
     titre = f"contenu: liens morts retirés ({len(urls)} adresse{'s' if len(urls) > 1 else ''})"
     corps = ("Liens morts retirés des recos sur demande de l'éditeur, depuis le tableau de bord (décision du "
@@ -204,16 +215,21 @@ def appliquer(racine: Path | None = None, *, source: str = "un-bon-moment", main
         return 3
     decisions: dict[str, Decision] = {}
     retraits = []
+    remis = False  # un clic YouTube laissé à faire (état ou cases illisibles, verrou pris) : code 1
     for action in a_faire:
         if action.get("type") == "youtube-fait":
             decision = _youtube(source, action, maintenant)
             if decision:
                 decisions[action["id"]] = decision
+            else:
+                remis = True
         elif action.get("type") == "retirer-lien":
             retraits.append(action)
         else:
             decisions[action["id"]] = Decision("refusee", "action inconnue")
     code = _retirer(racine, source, retraits, decisions, maintenant, env, publier, poster) if retraits else 0
+    if remis:
+        code = 1
     if decisions and not _noter(decisions):
         code = 1
     return code

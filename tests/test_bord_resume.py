@@ -111,10 +111,11 @@ def fichiers(tmp_path, monkeypatch):
              "origine": "annoncee"}]})
     _json(tmp_path / "sorties-annoncees.json", {"relancees": [f"{SOURCE}/reco-exemple-4"]})
     # Le premier lien mort est dans les `links` de sa reco, le second dans les `customLinks` de la sienne.
-    _json(tmp_path / "recos" / SOURCE / "reco-exemple-1.json", {
-        "title": "Un film d'exemple", "links": [{"url": "https://exemple.invalid/film/mort"}]})
-    _json(tmp_path / "recos" / SOURCE / "reco-exemple-2.json", {
-        "title": "Une série d'exemple", "links": [], "customLinks": [{"url": "http://exemple.invalid/ancien-lien"}]})
+    # Le nom d'un fichier n'est pas l'id de la reco (comme `3401.json` porte `ubm-3401`) : l'id est dans le JSON.
+    _json(tmp_path / "recos" / SOURCE / "3401.json", {
+        "id": "reco-exemple-1", "title": "Un film d'exemple", "links": [{"url": "https://exemple.invalid/film/mort"}]})
+    _json(tmp_path / "recos" / SOURCE / "3402.json", {
+        "id": "reco-exemple-2", "title": "Une série d'exemple", "links": [], "customLinks": [{"url": "http://exemple.invalid/ancien-lien"}]})
     return tmp_path
 
 
@@ -201,12 +202,34 @@ def test_les_listes_sont_coupees_avec_leur_total(lectures, monkeypatch):
     assert len(resume["afaire"]["liste"]) == 30 and resume["afaire"]["total"] == 44  # 40 relectures et 4 autres lignes
 
 
+def test_les_etapes_d_un_passage_sont_coupees_a_la_borne_du_contrat(lectures, monkeypatch):
+    """Le contrat du site n'a pas de champ pour le total : 40 noms au plus, la coupe est celle du site."""
+    noms = [f"etape{n}" for n in range(45)]
+    chaine = {**CHAINE, "passages": [{"debut": "2026-12-04T10:00:00+00:00", "fin": "2026-12-04T10:01:00+00:00",
+                                      "lancees": noms, "echecs": noms}]}
+    monkeypatch.setattr(bord_chaine, "etat_chaine", lambda source_id, **kw: chaine)
+    passage = _construire()["passages"]["liste"][0]
+    assert len(passage["lancees"]) == 40 and len(passage["echecs"]) == 40
+
+
 def test_la_ligne_des_signalements_n_est_jamais_envoyee(lectures):
     texte = json.dumps(_construire(), ensure_ascii=False)
     assert "signalement" not in texte
 
 
 # ---- Les sorties : fenêtre, ordre, relance -------------------------------------------------------
+def test_une_sortie_du_jour_compte_parmi_les_sorties_a_venir(lectures):
+    """Aujourd'hui (`jours == 0`) passe devant les sorties passées, pas derrière elles."""
+    fichier = lectures / "bord" / "sorties.json"
+    brut = json.loads(fichier.read_text(encoding="utf-8"))
+    brut["liste"] = [
+        {"id": "hier", "titre": "Hier", "date": "2026-12-03", "detail": None, "origine": "tmdb"},
+        {"id": "aujourdhui", "titre": "Aujourd'hui", "date": "2026-12-04", "detail": None, "origine": "tmdb"},
+        {"id": "demain", "titre": "Demain", "date": "2026-12-05", "detail": None, "origine": "tmdb"}]
+    _json(fichier, brut)
+    assert [s["id"] for s in _construire()["sorties"]["liste"]] == ["aujourdhui", "demain", "hier"]
+
+
 def test_les_sorties_hors_fenetre_ou_mal_formees_ne_se_perdent_pas_en_silence(lectures):
     fichier = lectures / "bord" / "sorties.json"
     donnees = json.loads(fichier.read_text(encoding="utf-8"))
@@ -325,36 +348,51 @@ URL = "https://exemple.invalid/lien"
 
 
 def _reco(fichiers: Path, id_: str, **champs) -> None:
-    _json(fichiers / "recos" / SOURCE / f"{id_}.json", {"title": id_, **champs})
+    """Le fichier se nomme `fiche-<id>.json` : son nom n'est pas l'id de la reco."""
+    _json(fichiers / "recos" / SOURCE / f"fiche-{id_}.json", {"id": id_, "title": id_, **champs})
+
+
+def _table(fichiers: Path):
+    return bord_contenu.recos_par_id(fichiers / "recos" / SOURCE)
 
 
 def test_un_lien_des_links_d_une_reco_a_son_bouton_meme_si_une_autre_le_pose_a_la_main(fichiers):
     _reco(fichiers, "a", customLinks=[{"url": URL}])
     _reco(fichiers, "b", links=[{"url": URL}])
-    assert bord_contenu.jugement_du_lien(fichiers / "recos" / SOURCE, URL, ["a", "b"]) == (True, None)
+    assert bord_contenu.jugement_du_lien(_table(fichiers), URL, ["a", "b"]) == (True, None)
 
 
 def test_un_lien_de_tmdb_n_a_pas_de_bouton_et_le_dit(fichiers):
     _reco(fichiers, "a", links=[], watchProviders=[{"url": URL}], customLinks=None)
-    assert bord_contenu.jugement_du_lien(fichiers / "recos" / SOURCE, URL, ["a"]) == (False, "tmdb")
+    assert bord_contenu.jugement_du_lien(_table(fichiers), URL, ["a"]) == (False, "tmdb")
 
 
 def test_un_lien_pose_a_la_main_n_a_pas_de_bouton_et_le_dit(fichiers):
     _reco(fichiers, "a", customLinks=[{"url": URL}], watchProviders=[{"url": URL}])
-    assert bord_contenu.jugement_du_lien(fichiers / "recos" / SOURCE, URL, ["a"]) == (False, "a-la-main")
+    assert bord_contenu.jugement_du_lien(_table(fichiers), URL, ["a"]) == (False, "a-la-main")
 
 
 @pytest.mark.parametrize("ids", [["absente"], ["../a"], ["a", "absente"]])
 def test_une_reco_illisible_ne_dit_ni_oui_ni_pourquoi(fichiers, ids):
     _reco(fichiers, "a", customLinks=[{"url": URL}])  # illisible : « inconnu », jamais « à la main » (F22)
-    assert bord_contenu.jugement_du_lien(fichiers / "recos" / SOURCE, URL, ids) == (False, None)
+    assert bord_contenu.jugement_du_lien(_table(fichiers), URL, ids) == (False, None)
 
 
 def test_une_reco_illisible_n_empeche_pas_de_retirer_un_lien_vu_dans_une_autre(fichiers):
     _reco(fichiers, "a", links=[{"url": URL}])
-    assert bord_contenu.jugement_du_lien(fichiers / "recos" / SOURCE, URL, ["absente", "a"]) == (True, None)
+    assert bord_contenu.jugement_du_lien(_table(fichiers), URL, ["absente", "a"]) == (True, None)
 
 
 def test_une_adresse_que_aucune_reco_ne_porte_n_a_ni_bouton_ni_raison(fichiers):
     _reco(fichiers, "a", links=[{"url": "https://exemple.invalid/autre"}], customLinks="pas une liste")
-    assert bord_contenu.jugement_du_lien(fichiers / "recos" / SOURCE, URL, ["a"]) == (False, None)
+    assert bord_contenu.jugement_du_lien(_table(fichiers), URL, ["a"]) == (False, None)
+
+
+def test_la_table_des_recos_se_range_par_id_et_non_par_nom_de_fichier(fichiers):
+    dossier = fichiers / "recos" / SOURCE
+    (dossier / "0007.json").write_text("{abîmé", encoding="utf-8")  # sans id connu : il manque à la table (F22)
+    _json(dossier / "0008.json", {"title": "sans id dans le fichier"})  # le nom en tient lieu
+    _json(dossier / "0009.json", ["pas", "un", "objet"])
+    table = bord_contenu.recos_par_id(dossier)
+    assert table["reco-exemple-1"] == dossier / "3401.json" and table["0008"] == dossier / "0008.json"
+    assert "3401" not in table and "0007" not in table and "0009" not in table

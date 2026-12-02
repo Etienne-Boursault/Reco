@@ -40,7 +40,9 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Mapping
 from datetime import UTC, date, datetime
+from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -153,6 +155,8 @@ def _passage(brut: Any) -> dict[str, Any] | None:
         return None
 
     def noms(cle: str) -> list[str]:
+        # 40 noms au plus : la borne du contrat du site, qui n'a pas de champ pour un total (la chaîne n'a qu'une
+        # vingtaine d'étapes, la coupe ne se produit pas).
         valeurs = brut.get(cle)
         return [_nom_etape(n) for n in valeurs[:40]] if isinstance(valeurs, list) else []
     return {"debut": debut, "fin": fin, "lancees": noms("lancees"), "echecs": noms("echecs")}
@@ -224,19 +228,19 @@ def _afaire(lignes: list[dict[str, Any]] | None) -> dict[str, Any] | None:
 
 
 # --- Liens morts, sorties, graphies -------------------------------------------------------------
-def _titres_des_recos(source_id: str, ids: set[str]) -> dict[str, str]:
-    """Le titre de chaque reco voulue (le fichier porte son identifiant) ; une reco illisible n'a pas de titre."""
+def _titres_des_recos(table: Mapping[str, Path], ids: set[str]) -> dict[str, str]:
+    """Le titre de chaque reco voulue (`table` : id → fichier) ; une reco illisible n'a pas de titre."""
     titres: dict[str, str] = {}
-    if not ids:
-        return titres
-    for fichier in common.recos_dir_for(source_id).rglob("*.json"):
-        if fichier.stem in ids:
-            try:
-                titre = common.read_json(fichier).get("title")
-            except (OSError, ValueError, AttributeError):
-                continue
-            if isinstance(titre, str) and titre:
-                titres[fichier.stem] = titre
+    for id_ in ids:
+        fichier = table.get(id_)
+        if fichier is None:
+            continue
+        try:
+            titre = common.read_json(fichier).get("title")
+        except (OSError, ValueError, AttributeError):
+            continue
+        if isinstance(titre, str) and titre:
+            titres[id_] = titre
     return titres
 
 
@@ -246,10 +250,12 @@ def _liens_morts(source_id: str, contenu: dict[str, Any]) -> dict[str, Any] | No
         return None
     liste = liens["liste"][:_LIENS]
     recos = {m["url"]: [r for r in m["recos"] if isinstance(r, str) and r] for m in liste}
-    titres = _titres_des_recos(source_id, {r[:120] for ids in recos.values() for r in ids[:_RECOS]})
+    # Le nom d'un fichier n'est pas l'id d'une reco : une table id → fichier, lue une fois pour tous les liens.
+    table = bord_contenu.recos_par_id(common.recos_dir_for(source_id))
+    titres = _titres_des_recos(table, {r[:120] for ids in recos.values() for r in ids[:_RECOS]})
+
     def ligne(m: dict[str, Any]) -> dict[str, Any]:
-        retirable, raison = bord_contenu.jugement_du_lien(
-            common.recos_dir_for(source_id), m["url"], recos[m["url"]])
+        retirable, raison = bord_contenu.jugement_du_lien(table, m["url"], recos[m["url"]])
         return {"url": m["url"][:500], "reponse": _propre(m["reponse"], 60, "inconnue"),
                 "retirable": retirable, "raison": raison,
                 "recos": {"liste": [{"id": r[:120], "titre": _titre(titres.get(r[:120]))}
@@ -289,8 +295,8 @@ def _sorties(source_id: str, maintenant: datetime) -> dict[str, Any] | None:
             trouvees.append({"id": identifiant, "titre": titre, "date": e["date"], "jours": jours,
                              "relancee": None if relancees is None
                              else f"{source_id}/{identifiant}" in relancees})
-    # Celles à venir d'abord, la plus proche en tête, puis les passées, la plus récente en tête (F23).
-    trouvees.sort(key=lambda s: (0, s["jours"], s["id"]) if s["jours"] > 0 else (1, -s["jours"], s["id"]))
+    # Celles d'aujourd'hui et à venir d'abord, la plus proche en tête, puis les passées, la plus récente en tête (F23).
+    trouvees.sort(key=lambda s: (0, s["jours"], s["id"]) if s["jours"] >= 0 else (1, -s["jours"], s["id"]))
     return {"liste": trouvees[:_SORTIES], "total": len(trouvees),
             "interroges": brut.get("interroges") if _entier(brut.get("interroges")) else None,
             "echecs": brut.get("echecs") if _entier(brut.get("echecs")) else None,
