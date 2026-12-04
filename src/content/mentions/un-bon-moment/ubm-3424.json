@@ -1,0 +1,19 @@
+{
+  "extractors": [
+    "bandeau"
+  ],
+  "guestWork": true,
+  "id": "ubm-3424",
+  "itemId": "200e2313",
+  "kind": "reco",
+  "recommendedBy": "André Dussollier",
+  "schemaVersion": 1,
+  "sourceRef": {
+    "episodeGuid": "yt-gK8Asc4KIUw",
+    "sourceId": "un-bon-moment",
+    "timestamp": "00:27:20",
+    "transcriptSource": "youtube"
+  },
+  "status": "validated",
+  "quote": "Par exemple, celui qui a eu le plus de succès, c'est Kim Jong-un. Je sais pas si je le dis bien, le tyran nord-coréen."
+}

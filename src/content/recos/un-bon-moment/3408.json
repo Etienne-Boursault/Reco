@@ -24,9 +24,27 @@
   "kind": "reco",
   "links": [
     {
+      "ethics": "indie",
+      "kind": "official",
+      "label": "Théâtre du Marais",
+      "url": "https://theatredumarais.fr/spectacle/pierre-hillairet/"
+    },
+    {
       "ethics": "neutral",
       "kind": "buy",
       "label": "BilletRéduc",
+      "url": "https://www.billetreduc.com/spectacle/pierre-hillairet-dans-jour-de-pluie-408073"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "social",
+      "label": "Instagram",
+      "url": "https://www.instagram.com/pierrehillairet_/"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "buy",
+      "label": "BilletRéduc — toutes ses dates",
       "url": "https://www.billetreduc.com/spectacle-pierre-hillairet.htm"
     },
     {
@@ -41,10 +59,11 @@
   "sourceId": "un-bon-moment",
   "status": "validated",
   "timestamp": "00:47:13",
-  "title": "Pierre Hillairet",
+  "title": "Jour de pluie",
   "transcriptSource": "youtube",
   "types": [
-    "artiste"
+    "spectacle"
   ],
-  "guestWork": true
+  "guestWork": true,
+  "creator": "Pierre Hillairet"
 }
