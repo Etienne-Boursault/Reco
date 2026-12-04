@@ -1,0 +1,32 @@
+{
+  "creator": "François Truffaut",
+  "externalIds": {
+    "tmdb": 4683,
+    "tmdbType": "movie",
+    "watchPage": "https://www.themoviedb.org/movie/4683-une-belle-fille-comme-moi/watch?locale=FR"
+  },
+  "id": "b11122f2",
+  "schemaVersion": 1,
+  "title": "Une belle fille comme moi",
+  "types": [
+    "film"
+  ],
+  "watchProviders": [
+    {
+      "ethics": "avoid",
+      "name": "Canal VOD",
+      "url": "https://www.canalplus.com/cmd/searchOnsite?query=Une%20belle%20fille%20comme%20moi"
+    },
+    {
+      "ethics": "neutral",
+      "name": "Sooner",
+      "url": "https://www.sooner.fr/catalogue?term%5B%5D=Une%20belle%20fille%20comme%20moi"
+    },
+    {
+      "ethics": "avoid",
+      "name": "Amazon Video",
+      "url": "https://www.primevideo.com/-/fr/search/?phrase=Une%20belle%20fille%20comme%20moi"
+    }
+  ],
+  "year": 1972
+}

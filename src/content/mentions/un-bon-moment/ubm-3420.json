@@ -1,0 +1,32 @@
+{
+  "extractionHistory": [
+    {
+      "at": "2026-12-04T11:35:36+00:00",
+      "extra": {
+        "timestamp_at_extraction": "00:31:41"
+      },
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "bandeau"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "guestWork": true,
+  "id": "ubm-3420",
+  "itemId": "c39956f1",
+  "kind": "reco",
+  "quote": "il est arrivé au Russie avec Jean-Pierre, parce qu'on a tourné dans « Mic Mac à tirer l'arrêt group » et bien d'autres films.",
+  "recommendedBy": "André Dussollier",
+  "schemaVersion": 1,
+  "sourceRef": {
+    "episodeGuid": "yt-gK8Asc4KIUw",
+    "sourceId": "un-bon-moment",
+    "timestamp": "00:31:41",
+    "transcriptSource": "youtube"
+  },
+  "status": "validated"
+}

@@ -1,0 +1,96 @@
+{
+  "agentReview": {
+    "reviewedByHuman": true
+  },
+  "enrichedAt": {
+    "links": "2026-12-04T13:30:44Z"
+  },
+  "episodeGuid": "yt-gK8Asc4KIUw",
+  "externalIds": {
+    "tmdb": "37842",
+    "tmdbType": "movie",
+    "watchPage": "https://www.themoviedb.org/movie/37842-les-herbes-folles/watch?locale=FR"
+  },
+  "extractors": [
+    "bandeau"
+  ],
+  "guestWork": true,
+  "id": "ubm-3422",
+  "kind": "reco",
+  "links": [
+    {
+      "ethics": "neutral",
+      "kind": "buy",
+      "label": "Apple TV",
+      "url": "https://tv.apple.com/fr/movie/les-herbes-folles/umc.cmc.1mnvmc5zv2kuzmmg55drwn9e3"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "IMDb",
+      "url": "https://www.imdb.com/title/tt1156143/"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "TMDB",
+      "url": "https://www.themoviedb.org/movie/37842"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "AlloCiné",
+      "url": "https://www.allocine.fr/film/fichefilm_gen_cfilm=132036.html"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "streaming",
+      "label": "Où regarder",
+      "url": "https://www.themoviedb.org/movie/37842-les-herbes-folles/watch?locale=FR"
+    }
+  ],
+  "recommendedBy": "André Dussollier",
+  "sourceId": "un-bon-moment",
+  "status": "validated",
+  "timestamp": "00:04:43",
+  "title": "Les Herbes folles",
+  "transcriptSource": "youtube",
+  "types": [
+    "film"
+  ],
+  "watchProviders": [
+    {
+      "ethics": "neutral",
+      "label": "Apple TV Store",
+      "url": "https://tv.apple.com/fr/search?term=LES%20HERBES%20FOLLES"
+    },
+    {
+      "ethics": "neutral",
+      "label": "YouTube",
+      "url": "https://www.youtube.com/results?search_query=LES%20HERBES%20FOLLES"
+    },
+    {
+      "ethics": "avoid",
+      "label": "Canal VOD",
+      "url": "https://www.canalplus.com/cmd/searchOnsite?query=LES%20HERBES%20FOLLES"
+    },
+    {
+      "ethics": "neutral",
+      "label": "Sooner",
+      "url": "https://www.sooner.fr/catalogue?term%5B%5D=LES%20HERBES%20FOLLES"
+    },
+    {
+      "ethics": "avoid",
+      "label": "Amazon Video",
+      "url": "https://www.primevideo.com/-/fr/search/?phrase=LES%20HERBES%20FOLLES"
+    },
+    {
+      "ethics": "indie",
+      "label": "LaCinetek",
+      "url": "https://www.lacinetek.com/fr/?text=LES%20HERBES%20FOLLES"
+    }
+  ],
+  "creator": "Alain Resnais",
+  "year": 2009,
+  "quote": "C'était Resnais qui me propose Les Herbes folles. Il n'avait pas pensé à moi au départ."
+}

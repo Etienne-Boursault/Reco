@@ -1,0 +1,67 @@
+{
+  "agentReview": {
+    "reviewedByHuman": true
+  },
+  "creator": "Clément Michel",
+  "enrichedAt": {
+    "links": "2026-12-04T11:35:52Z"
+  },
+  "episodeGuid": "yt-gK8Asc4KIUw",
+  "externalIds": {
+    "tmdb": "1568223",
+    "tmdbType": "movie"
+  },
+  "extractionHistory": [
+    {
+      "at": "2026-12-04T11:27:40+00:00",
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "timestamp_at_extraction": "00:07:58",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "main-cpu"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "guestWork": true,
+  "id": "ubm-3402",
+  "kind": "reco",
+  "links": [
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "IMDb",
+      "url": "https://www.imdb.com/title/tt39328361/"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "TMDB",
+      "url": "https://www.themoviedb.org/movie/1568223"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "UGC — séances",
+      "url": "https://www.ugc.fr/film_claude_18038.html"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "AlloCiné",
+      "url": "https://www.allocine.fr/film/fichefilm_gen_cfilm=1000038378.html"
+    }
+  ],
+  "quote": "Mais c'est écrit avec beaucoup de finesse, de subtilité.",
+  "recommendedBy": "André Dussollier",
+  "sourceId": "un-bon-moment",
+  "status": "validated",
+  "timestamp": "00:07:58",
+  "title": "Claude",
+  "transcriptSource": "youtube",
+  "types": [
+    "film"
+  ]
+}

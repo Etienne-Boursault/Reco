@@ -1,0 +1,57 @@
+{
+  "creator": "François Ozon",
+  "externalIds": {
+    "tmdb": 735726,
+    "tmdbType": "movie",
+    "watchPage": "https://www.themoviedb.org/movie/735726-tout-s-est-bien-passe/watch?locale=FR"
+  },
+  "id": "6c69bca9",
+  "schemaVersion": 1,
+  "title": "Tout s'est bien passé",
+  "types": [
+    "film"
+  ],
+  "watchProviders": [
+    {
+      "ethics": "neutral",
+      "name": "Apple TV Store",
+      "url": "https://tv.apple.com/fr/search?term=Tout%20s%27est%20bien%20pass%C3%A9"
+    },
+    {
+      "ethics": "neutral",
+      "name": "YouTube",
+      "url": "https://www.youtube.com/results?search_query=Tout%20s%27est%20bien%20pass%C3%A9"
+    },
+    {
+      "ethics": "neutral",
+      "name": "Rakuten TV",
+      "url": "https://rakuten.tv/fr/search?q=Tout%20s%27est%20bien%20pass%C3%A9"
+    },
+    {
+      "ethics": "avoid",
+      "name": "Canal VOD",
+      "url": "https://www.canalplus.com/cmd/searchOnsite?query=Tout%20s%27est%20bien%20pass%C3%A9"
+    },
+    {
+      "ethics": "neutral",
+      "name": "Sooner",
+      "url": "https://www.sooner.fr/catalogue?term%5B%5D=Tout%20s%27est%20bien%20pass%C3%A9"
+    },
+    {
+      "ethics": "avoid",
+      "name": "Amazon Video",
+      "url": "https://www.primevideo.com/-/fr/search/?phrase=Tout%20s%27est%20bien%20pass%C3%A9"
+    },
+    {
+      "ethics": "neutral",
+      "name": "Pathé Home",
+      "url": "https://www.pathehome.com/recherche?text=Tout%20s%27est%20bien%20pass%C3%A9"
+    },
+    {
+      "ethics": "indie",
+      "name": "ARTE VOD",
+      "url": "https://www.arte.tv/fr/search/?q=Tout%20s%27est%20bien%20pass%C3%A9"
+    }
+  ],
+  "year": 2021
+}

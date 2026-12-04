@@ -1,0 +1,41 @@
+{
+  "agentReview": {
+    "reviewedByHuman": true
+  },
+  "creator": "Sebastian Marx",
+  "episodeGuid": "yt-gK8Asc4KIUw",
+  "extractionHistory": [
+    {
+      "at": "2026-12-04T11:27:40+00:00",
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "timestamp_at_extraction": "00:48:11",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "main-cpu"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3409",
+  "kind": "reco",
+  "links": [
+    {
+      "ethics": "neutral",
+      "kind": "streaming",
+      "label": "YouTube",
+      "url": "https://www.youtube.com/watch?v=_b-FN_IT5fU"
+    }
+  ],
+  "quote": "Allez, checker, je sais plus où c'est le spectacle de Sébastien Marx, très très bien.",
+  "recommendedBy": "Navo",
+  "sourceId": "un-bon-moment",
+  "status": "validated",
+  "timestamp": "00:48:11",
+  "title": "Un New-Yorkais à Paris",
+  "transcriptSource": "youtube",
+  "types": [
+    "spectacle"
+  ]
+}
