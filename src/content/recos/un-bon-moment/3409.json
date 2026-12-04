@@ -23,9 +23,9 @@
   "links": [
     {
       "ethics": "neutral",
-      "kind": "info",
-      "label": "JDS",
-      "url": "https://www.jds.fr/artistes/sebastian-marx-4185_N"
+      "kind": "streaming",
+      "label": "YouTube",
+      "url": "https://www.youtube.com/watch?v=_b-FN_IT5fU"
     }
   ],
   "quote": "Allez, checker, je sais plus où c'est le spectacle de Sébastien Marx, très très bien.",
@@ -33,9 +33,9 @@
   "sourceId": "un-bon-moment",
   "status": "validated",
   "timestamp": "00:48:11",
-  "title": "Sebastian Marx",
+  "title": "Un New-Yorkais à Paris",
   "transcriptSource": "youtube",
   "types": [
-    "artiste"
+    "spectacle"
   ]
 }
