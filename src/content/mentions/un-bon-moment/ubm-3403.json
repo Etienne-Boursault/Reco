@@ -1,0 +1,32 @@
+{
+  "extractionHistory": [
+    {
+      "at": "2026-12-04T11:27:40+00:00",
+      "extra": {
+        "timestamp_at_extraction": "00:18:19"
+      },
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "main-cpu"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "guestWork": true,
+  "id": "ubm-3403",
+  "itemId": "6c69bca9",
+  "kind": "reco",
+  "quote": "Mais c'est un film très réussi et très impressionnant,",
+  "recommendedBy": "André Dussollier",
+  "schemaVersion": 1,
+  "sourceRef": {
+    "episodeGuid": "yt-gK8Asc4KIUw",
+    "sourceId": "un-bon-moment",
+    "timestamp": "00:18:38",
+    "transcriptSource": "youtube"
+  },
+  "status": "validated"
+}

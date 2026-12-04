@@ -1,0 +1,67 @@
+{
+  "agentReview": {
+    "reviewedByHuman": true
+  },
+  "enrichedAt": {
+    "links": "2026-12-04T11:36:29Z"
+  },
+  "episodeGuid": "yt-gK8Asc4KIUw",
+  "extractionHistory": [
+    {
+      "at": "2026-12-04T11:27:40+00:00",
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "timestamp_at_extraction": "00:50:15",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "main-cpu"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3410",
+  "kind": "citation",
+  "links": [
+    {
+      "ethics": "neutral",
+      "kind": "streaming",
+      "label": "Deezer",
+      "url": "https://www.deezer.com/artist/151951"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "AlloCiné",
+      "url": "https://www.allocine.fr/personne/fichepersonne_gen_cpersonne=12093.html"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "IMDb",
+      "url": "https://www.imdb.com/name/nm0501256/"
+    },
+    {
+      "ethics": "indie",
+      "kind": "info",
+      "label": "Wikipédia",
+      "url": "https://fr.wikipedia.org/wiki/Val%C3%A9rie_Lemercier"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "streaming",
+      "label": "YT Music",
+      "url": "https://music.youtube.com/channel/UCj7L7OL6VT2OtQ5KaMssToQ"
+    }
+  ],
+  "quote": "Valérie Lemercier est un peu comme ça.",
+  "recommendedBy": "André Dussollier",
+  "sourceId": "un-bon-moment",
+  "status": "validated",
+  "timestamp": "00:50:15",
+  "title": "Valérie Lemercier",
+  "transcriptSource": "youtube",
+  "types": [
+    "artiste"
+  ]
+}

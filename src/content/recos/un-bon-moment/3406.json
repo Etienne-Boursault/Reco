@@ -1,0 +1,60 @@
+{
+  "agentReview": {
+    "reviewedByHuman": true
+  },
+  "enrichedAt": {
+    "links": "2026-12-04T11:35:56Z"
+  },
+  "episodeGuid": "yt-gK8Asc4KIUw",
+  "externalIds": {
+    "tmdb": "2774",
+    "tmdbType": "tv"
+  },
+  "extractionHistory": [
+    {
+      "at": "2026-12-04T11:27:40+00:00",
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "timestamp_at_extraction": "00:29:03",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "main-cpu"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3406",
+  "kind": "citation",
+  "links": [
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "IMDb",
+      "url": "https://www.imdb.com/title/tt0052522/"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "TMDB",
+      "url": "https://www.themoviedb.org/tv/2774"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "AlloCiné",
+      "url": "https://www.allocine.fr/series/ficheserie_gen_cserie=4128.html"
+    }
+  ],
+  "quote": "qui était en noir et blanc, qui était impressionnante.",
+  "recommendedBy": "André Dussollier",
+  "sourceId": "un-bon-moment",
+  "status": "validated",
+  "timestamp": "00:29:03",
+  "title": "Les Incorruptibles",
+  "transcriptSource": "youtube",
+  "types": [
+    "serie"
+  ],
+  "year": 1959
+}

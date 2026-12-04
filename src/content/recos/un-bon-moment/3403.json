@@ -1,0 +1,117 @@
+{
+  "agentReview": {
+    "reviewedByHuman": true
+  },
+  "creator": "François Ozon",
+  "enrichedAt": {
+    "links": "2026-12-04T11:35:54Z"
+  },
+  "episodeGuid": "yt-gK8Asc4KIUw",
+  "externalIds": {
+    "tmdb": "735726",
+    "tmdbType": "movie",
+    "watchPage": "https://www.themoviedb.org/movie/735726-tout-s-est-bien-passe/watch?locale=FR"
+  },
+  "extractionHistory": [
+    {
+      "at": "2026-12-04T11:27:40+00:00",
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "timestamp_at_extraction": "00:18:19",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "main-cpu"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "guestWork": true,
+  "id": "ubm-3403",
+  "kind": "reco",
+  "links": [
+    {
+      "ethics": "neutral",
+      "kind": "buy",
+      "label": "Apple TV",
+      "url": "https://tv.apple.com/fr/movie/tout-sest-bien-passe/umc.cmc.3l4l32spjw7r2kvu9n01276r6"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "IMDb",
+      "url": "https://www.imdb.com/title/tt12847812/"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "TMDB",
+      "url": "https://www.themoviedb.org/movie/735726"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "AlloCiné",
+      "url": "https://www.allocine.fr/film/fichefilm_gen_cfilm=281202.html"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "streaming",
+      "label": "Où regarder",
+      "url": "https://www.themoviedb.org/movie/735726-tout-s-est-bien-passe/watch?locale=FR"
+    }
+  ],
+  "quote": "Mais c'est un film très réussi et très impressionnant,",
+  "recommendedBy": "André Dussollier",
+  "sourceId": "un-bon-moment",
+  "status": "validated",
+  "timestamp": "00:18:38",
+  "title": "Tout s'est bien passé",
+  "transcriptSource": "youtube",
+  "types": [
+    "film"
+  ],
+  "watchProviders": [
+    {
+      "ethics": "neutral",
+      "label": "Apple TV Store",
+      "url": "https://tv.apple.com/fr/search?term=Tout%20s%27est%20bien%20pass%C3%A9"
+    },
+    {
+      "ethics": "neutral",
+      "label": "YouTube",
+      "url": "https://www.youtube.com/results?search_query=Tout%20s%27est%20bien%20pass%C3%A9"
+    },
+    {
+      "ethics": "neutral",
+      "label": "Rakuten TV",
+      "url": "https://rakuten.tv/fr/search?q=Tout%20s%27est%20bien%20pass%C3%A9"
+    },
+    {
+      "ethics": "avoid",
+      "label": "Canal VOD",
+      "url": "https://www.canalplus.com/cmd/searchOnsite?query=Tout%20s%27est%20bien%20pass%C3%A9"
+    },
+    {
+      "ethics": "neutral",
+      "label": "Sooner",
+      "url": "https://www.sooner.fr/catalogue?term%5B%5D=Tout%20s%27est%20bien%20pass%C3%A9"
+    },
+    {
+      "ethics": "avoid",
+      "label": "Amazon Video",
+      "url": "https://www.primevideo.com/-/fr/search/?phrase=Tout%20s%27est%20bien%20pass%C3%A9"
+    },
+    {
+      "ethics": "neutral",
+      "label": "Pathé Home",
+      "url": "https://www.pathehome.com/recherche?text=Tout%20s%27est%20bien%20pass%C3%A9"
+    },
+    {
+      "ethics": "indie",
+      "label": "ARTE VOD",
+      "url": "https://www.arte.tv/fr/search/?q=Tout%20s%27est%20bien%20pass%C3%A9"
+    }
+  ],
+  "year": 2021
+}

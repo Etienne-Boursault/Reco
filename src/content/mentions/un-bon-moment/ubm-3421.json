@@ -1,0 +1,31 @@
+{
+  "extractionHistory": [
+    {
+      "at": "2026-12-04T11:35:36+00:00",
+      "extra": {
+        "timestamp_at_extraction": "00:49:38"
+      },
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "bandeau"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3421",
+  "itemId": "ee9d4382",
+  "kind": "reco",
+  "quote": "Comme Mona qui a sorti un album de tous les morceaux qu'elle a fait ici.",
+  "recommendedBy": "Navo",
+  "schemaVersion": 1,
+  "sourceRef": {
+    "episodeGuid": "yt-gK8Asc4KIUw",
+    "sourceId": "un-bon-moment",
+    "timestamp": "00:49:38",
+    "transcriptSource": "youtube"
+  },
+  "status": "validated"
+}

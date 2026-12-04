@@ -1,0 +1,55 @@
+{
+  "agentReview": {
+    "reviewedByHuman": true
+  },
+  "enrichedAt": {
+    "links": "2026-12-04T11:35:48Z"
+  },
+  "episodeGuid": "yt-gK8Asc4KIUw",
+  "extractionHistory": [
+    {
+      "at": "2026-12-04T11:27:40+00:00",
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "timestamp_at_extraction": "00:47:13",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "main-cpu"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3408",
+  "kind": "reco",
+  "links": [
+    {
+      "ethics": "neutral",
+      "kind": "social",
+      "label": "Instagram",
+      "url": "https://www.instagram.com/pierre_thevenoux/"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "IMDb",
+      "url": "https://www.imdb.com/name/nm8460852/"
+    },
+    {
+      "ethics": "indie",
+      "kind": "info",
+      "label": "Wikipédia",
+      "url": "https://fr.wikipedia.org/wiki/Pierre_Thevenoux"
+    }
+  ],
+  "quote": "Merci beaucoup Pierre Thevenoux, au Théâtre du Marais. Tous les mercredis, jusqu'à décembre.",
+  "recommendedBy": "Kyan Khojandi",
+  "sourceId": "un-bon-moment",
+  "status": "validated",
+  "timestamp": "00:47:13",
+  "title": "Pierre Thevenoux",
+  "transcriptSource": "youtube",
+  "types": [
+    "artiste"
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "creator": "Jean-Pierre Jeunet",
+  "externalIds": {
+    "tmdb": 27936,
+    "tmdbType": "movie",
+    "watchPage": "https://www.themoviedb.org/movie/27936-micmacs-a-tire-larigot/watch?locale=FR"
+  },
+  "id": "c39956f1",
+  "schemaVersion": 1,
+  "title": "Micmacs à tire-larigot",
+  "types": [
+    "film"
+  ],
+  "watchProviders": [
+    {
+      "ethics": "neutral",
+      "name": "Apple TV Store",
+      "url": "https://tv.apple.com/fr/search?term=Micmacs%20%C3%A0%20tire-larigot"
+    },
+    {
+      "ethics": "neutral",
+      "name": "Rakuten TV",
+      "url": "https://rakuten.tv/fr/search?q=Micmacs%20%C3%A0%20tire-larigot"
+    },
+    {
+      "ethics": "avoid",
+      "name": "Canal VOD",
+      "url": "https://www.canalplus.com/cmd/searchOnsite?query=Micmacs%20%C3%A0%20tire-larigot"
+    },
+    {
+      "ethics": "neutral",
+      "name": "Sooner",
+      "url": "https://www.sooner.fr/catalogue?term%5B%5D=Micmacs%20%C3%A0%20tire-larigot"
+    },
+    {
+      "ethics": "avoid",
+      "name": "Amazon Video",
+      "url": "https://www.primevideo.com/-/fr/search/?phrase=Micmacs%20%C3%A0%20tire-larigot"
+    },
+    {
+      "ethics": "neutral",
+      "name": "Pathé Home",
+      "url": "https://www.pathehome.com/recherche?text=Micmacs%20%C3%A0%20tire-larigot"
+    }
+  ],
+  "year": 2009
+}

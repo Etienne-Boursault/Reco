@@ -1,0 +1,107 @@
+{
+  "agentReview": {
+    "reviewedByHuman": true
+  },
+  "creator": "Jean-Pierre Jeunet",
+  "enrichedAt": {
+    "links": "2026-12-04T11:36:07Z"
+  },
+  "episodeGuid": "yt-gK8Asc4KIUw",
+  "externalIds": {
+    "tmdb": "27936",
+    "tmdbType": "movie",
+    "watchPage": "https://www.themoviedb.org/movie/27936-micmacs-a-tire-larigot/watch?locale=FR"
+  },
+  "extractionHistory": [
+    {
+      "at": "2026-12-04T11:35:36+00:00",
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "timestamp_at_extraction": "00:31:41",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "bandeau"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "guestWork": true,
+  "id": "ubm-3420",
+  "kind": "reco",
+  "links": [
+    {
+      "ethics": "neutral",
+      "kind": "buy",
+      "label": "Apple TV",
+      "url": "https://tv.apple.com/fr/movie/micmacs-a-tire-larigot/umc.cmc.yl4puq86vlg6b6husi9sithc"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "IMDb",
+      "url": "https://www.imdb.com/title/tt1149361/"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "TMDB",
+      "url": "https://www.themoviedb.org/movie/27936"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "AlloCiné",
+      "url": "https://www.allocine.fr/film/fichefilm_gen_cfilm=132791.html"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "streaming",
+      "label": "Où regarder",
+      "url": "https://www.themoviedb.org/movie/27936-micmacs-a-tire-larigot/watch?locale=FR"
+    }
+  ],
+  "quote": "il est arrivé au Russie avec Jean-Pierre, parce qu'on a tourné dans « Mic Mac à tirer l'arrêt group » et bien d'autres films.",
+  "recommendedBy": "André Dussollier",
+  "sourceId": "un-bon-moment",
+  "status": "validated",
+  "timestamp": "00:31:41",
+  "title": "Micmacs à tire-larigot",
+  "transcriptSource": "youtube",
+  "types": [
+    "film"
+  ],
+  "watchProviders": [
+    {
+      "ethics": "neutral",
+      "label": "Apple TV Store",
+      "url": "https://tv.apple.com/fr/search?term=Micmacs%20%C3%A0%20tire-larigot"
+    },
+    {
+      "ethics": "neutral",
+      "label": "Rakuten TV",
+      "url": "https://rakuten.tv/fr/search?q=Micmacs%20%C3%A0%20tire-larigot"
+    },
+    {
+      "ethics": "avoid",
+      "label": "Canal VOD",
+      "url": "https://www.canalplus.com/cmd/searchOnsite?query=Micmacs%20%C3%A0%20tire-larigot"
+    },
+    {
+      "ethics": "neutral",
+      "label": "Sooner",
+      "url": "https://www.sooner.fr/catalogue?term%5B%5D=Micmacs%20%C3%A0%20tire-larigot"
+    },
+    {
+      "ethics": "avoid",
+      "label": "Amazon Video",
+      "url": "https://www.primevideo.com/-/fr/search/?phrase=Micmacs%20%C3%A0%20tire-larigot"
+    },
+    {
+      "ethics": "neutral",
+      "label": "Pathé Home",
+      "url": "https://www.pathehome.com/recherche?text=Micmacs%20%C3%A0%20tire-larigot"
+    }
+  ],
+  "year": 2009
+}

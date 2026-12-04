@@ -1,0 +1,35 @@
+{
+  "agentReview": {
+    "reviewedByHuman": true
+  },
+  "creator": "Jean Meckert",
+  "episodeGuid": "yt-gK8Asc4KIUw",
+  "extractionHistory": [
+    {
+      "at": "2026-12-04T11:27:40+00:00",
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "timestamp_at_extraction": "01:05:46",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "main-cpu"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3413",
+  "kind": "reco",
+  "links": [],
+  "quote": "Le roman est magnifique, il y a des images incroyables.",
+  "recommendedBy": "André Dussollier",
+  "sourceId": "un-bon-moment",
+  "status": "validated",
+  "timestamp": "01:05:46",
+  "title": "Les Coups",
+  "transcriptSource": "youtube",
+  "types": [
+    "livre"
+  ],
+  "year": 1942
+}

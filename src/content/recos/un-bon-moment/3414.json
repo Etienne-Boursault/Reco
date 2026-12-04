@@ -1,0 +1,39 @@
+{
+  "agentReview": {
+    "reviewedByHuman": true
+  },
+  "creator": "Ladj Ly",
+  "episodeGuid": "yt-gK8Asc4KIUw",
+  "externalIds": {
+    "tmdb": "1474666",
+    "tmdbType": "movie"
+  },
+  "extractionHistory": [
+    {
+      "at": "2026-12-04T11:27:40+00:00",
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "timestamp_at_extraction": "01:07:41",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "main-cpu"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3414",
+  "kind": "reco",
+  "links": [],
+  "quote": "Il y a même un film qui est formidable",
+  "recommendedBy": "André Dussollier",
+  "sourceId": "un-bon-moment",
+  "status": "validated",
+  "timestamp": "01:07:41",
+  "title": "Les Misérables",
+  "transcriptSource": "youtube",
+  "types": [
+    "film"
+  ],
+  "year": 2019
+}

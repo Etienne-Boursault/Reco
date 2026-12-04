@@ -1,0 +1,31 @@
+{
+  "extractionHistory": [
+    {
+      "at": "2026-12-04T11:27:40+00:00",
+      "extra": {
+        "timestamp_at_extraction": "00:28:17"
+      },
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "main-cpu"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3404",
+  "itemId": "14fb20a2",
+  "kind": "reco",
+  "quote": "C'est un film culte pour nous et très influent.",
+  "recommendedBy": "Kyan Khojandi",
+  "schemaVersion": 1,
+  "sourceRef": {
+    "episodeGuid": "yt-gK8Asc4KIUw",
+    "sourceId": "un-bon-moment",
+    "timestamp": "00:28:17",
+    "transcriptSource": "youtube"
+  },
+  "status": "validated"
+}

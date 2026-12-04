@@ -1,0 +1,32 @@
+{
+  "creator": "Étienne Chatiliez",
+  "externalIds": {
+    "tmdb": 2029,
+    "tmdbType": "movie",
+    "watchPage": "https://www.themoviedb.org/movie/2029-tanguy/watch?locale=FR"
+  },
+  "id": "74fdd518",
+  "schemaVersion": 1,
+  "title": "Tanguy",
+  "types": [
+    "film"
+  ],
+  "watchProviders": [
+    {
+      "ethics": "avoid",
+      "name": "Canal VOD",
+      "url": "https://www.canalplus.com/cmd/searchOnsite?query=Tanguy"
+    },
+    {
+      "ethics": "neutral",
+      "name": "Pathé Home",
+      "url": "https://www.pathehome.com/recherche?text=Tanguy"
+    },
+    {
+      "ethics": "indie",
+      "name": "ARTE VOD",
+      "url": "https://www.arte.tv/fr/search/?q=Tanguy"
+    }
+  ],
+  "year": 2001
+}

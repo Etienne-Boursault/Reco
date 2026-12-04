@@ -1,0 +1,52 @@
+{
+  "creator": "David Fincher",
+  "externalIds": {
+    "tmdb": 550,
+    "tmdbType": "movie",
+    "watchPage": "https://www.themoviedb.org/movie/550-fight-club/watch?locale=FR"
+  },
+  "id": "8c6ff476",
+  "schemaVersion": 1,
+  "title": "Fight Club",
+  "types": [
+    "film"
+  ],
+  "watchProviders": [
+    {
+      "ethics": "neutral",
+      "name": "Netflix",
+      "url": "https://www.netflix.com/search?q=Fight%20Club"
+    },
+    {
+      "ethics": "neutral",
+      "name": "HBO Max",
+      "url": "https://play.max.com/search?q=Fight%20Club"
+    },
+    {
+      "ethics": "avoid",
+      "name": "Amazon Video",
+      "url": "https://www.primevideo.com/-/fr/search/?phrase=Fight%20Club"
+    },
+    {
+      "ethics": "neutral",
+      "name": "Apple TV Store",
+      "url": "https://tv.apple.com/fr/search?term=Fight%20Club"
+    },
+    {
+      "ethics": "neutral",
+      "name": "YouTube",
+      "url": "https://www.youtube.com/results?search_query=Fight%20Club"
+    },
+    {
+      "ethics": "neutral",
+      "name": "Rakuten TV",
+      "url": "https://rakuten.tv/fr/search?q=Fight%20Club"
+    },
+    {
+      "ethics": "neutral",
+      "name": "Pathé Home",
+      "url": "https://www.pathehome.com/recherche?text=Fight%20Club"
+    }
+  ],
+  "year": 1999
+}

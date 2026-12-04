@@ -1,0 +1,35 @@
+{
+  "agentReview": {
+    "reviewedByHuman": true
+  },
+  "creator": "Victor Hugo",
+  "episodeGuid": "yt-gK8Asc4KIUw",
+  "extractionHistory": [
+    {
+      "at": "2026-12-04T11:27:40+00:00",
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "timestamp_at_extraction": "00:54:50",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "main-cpu"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3411",
+  "kind": "reco",
+  "links": [],
+  "quote": "Un petit poème, mais sur la rumeur justement dont je parlais tout à l'heure, et qui date de 1856.",
+  "recommendedBy": "Kyan Khojandi & Navo & André Dussollier",
+  "sourceId": "un-bon-moment",
+  "status": "validated",
+  "timestamp": "00:54:50",
+  "title": "Le Mot",
+  "transcriptSource": "youtube",
+  "types": [
+    "autre"
+  ],
+  "year": 1856
+}

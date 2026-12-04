@@ -1,0 +1,31 @@
+{
+  "extractionHistory": [
+    {
+      "at": "2026-12-04T11:27:40+00:00",
+      "extra": {
+        "timestamp_at_extraction": "01:22:49"
+      },
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "main-cpu"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3416",
+  "itemId": "0ca085d0",
+  "kind": "reco",
+  "quote": "Changer l'eau des fleurs, qui va sortir bientôt aussi.",
+  "recommendedBy": "Kyan Khojandi",
+  "schemaVersion": 1,
+  "sourceRef": {
+    "episodeGuid": "yt-gK8Asc4KIUw",
+    "sourceId": "un-bon-moment",
+    "timestamp": "01:22:49",
+    "transcriptSource": "youtube"
+  },
+  "status": "validated"
+}

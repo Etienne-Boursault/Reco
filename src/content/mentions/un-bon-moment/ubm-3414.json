@@ -1,0 +1,31 @@
+{
+  "extractionHistory": [
+    {
+      "at": "2026-12-04T11:27:40+00:00",
+      "extra": {
+        "timestamp_at_extraction": "01:07:41"
+      },
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "main-cpu"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3414",
+  "itemId": "1d08c860",
+  "kind": "reco",
+  "quote": "Il y a même un film qui est formidable",
+  "recommendedBy": "André Dussollier",
+  "schemaVersion": 1,
+  "sourceRef": {
+    "episodeGuid": "yt-gK8Asc4KIUw",
+    "sourceId": "un-bon-moment",
+    "timestamp": "01:07:41",
+    "transcriptSource": "youtube"
+  },
+  "status": "validated"
+}

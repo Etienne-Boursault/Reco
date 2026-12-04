@@ -1,0 +1,31 @@
+{
+  "extractionHistory": [
+    {
+      "at": "2026-12-04T11:27:40+00:00",
+      "extra": {
+        "timestamp_at_extraction": "00:48:11"
+      },
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "main-cpu"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3409",
+  "itemId": "d82be1c2",
+  "kind": "reco",
+  "quote": "Allez, checker, je sais plus où c'est le spectacle de Sébastien Marx, très très bien.",
+  "recommendedBy": "Navo",
+  "schemaVersion": 1,
+  "sourceRef": {
+    "episodeGuid": "yt-gK8Asc4KIUw",
+    "sourceId": "un-bon-moment",
+    "timestamp": "00:48:11",
+    "transcriptSource": "youtube"
+  },
+  "status": "validated"
+}

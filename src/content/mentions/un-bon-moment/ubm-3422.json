@@ -1,0 +1,18 @@
+{
+  "extractors": [
+    "bandeau"
+  ],
+  "guestWork": true,
+  "id": "ubm-3422",
+  "itemId": "b0edcae8",
+  "kind": "reco",
+  "recommendedBy": "André Dussollier",
+  "schemaVersion": 1,
+  "sourceRef": {
+    "episodeGuid": "yt-gK8Asc4KIUw",
+    "sourceId": "un-bon-moment",
+    "timestamp": "00:04:43",
+    "transcriptSource": "youtube"
+  },
+  "status": "validated"
+}
