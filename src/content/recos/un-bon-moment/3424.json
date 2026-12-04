@@ -1,0 +1,31 @@
+{
+  "agentReview": {
+    "reviewedByHuman": true
+  },
+  "creator": "RTL",
+  "episodeGuid": "yt-gK8Asc4KIUw",
+  "extractors": [
+    "bandeau"
+  ],
+  "guestWork": true,
+  "id": "ubm-3424",
+  "kind": "reco",
+  "links": [
+    {
+      "ethics": "neutral",
+      "kind": "streaming",
+      "label": "YouTube",
+      "url": "https://www.youtube.com/watch?v=M2da4fpj8NM"
+    }
+  ],
+  "quote": "Par exemple, celui qui a eu le plus de succès, c'est Kim Jong-un. Je sais pas si je le dis bien, le tyran nord-coréen.",
+  "recommendedBy": "André Dussollier",
+  "sourceId": "un-bon-moment",
+  "status": "validated",
+  "timestamp": "00:27:20",
+  "title": "Le Grand Récit : Kim Jong-un, la dictature en héritage",
+  "transcriptSource": "youtube",
+  "types": [
+    "podcast"
+  ]
+}
