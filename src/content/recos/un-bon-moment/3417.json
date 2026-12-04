@@ -20,13 +20,20 @@
   ],
   "id": "ubm-3417",
   "kind": "reco",
-  "links": [],
+  "links": [
+    {
+      "ethics": "neutral",
+      "kind": "streaming",
+      "label": "YouTube",
+      "url": "https://www.youtube.com/watch?v=MIUxK-0H7go"
+    }
+  ],
   "quote": "Actuellement, mon immeuble est Sans-dessus-dessous.",
   "recommendedBy": "André Dussollier",
   "sourceId": "un-bon-moment",
   "status": "validated",
   "timestamp": "01:23:37",
-  "title": "Sans dessus dessous",
+  "title": "Sens dessus dessous",
   "transcriptSource": "youtube",
   "types": [
     "spectacle"

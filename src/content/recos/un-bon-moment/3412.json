@@ -20,7 +20,14 @@
   ],
   "id": "ubm-3412",
   "kind": "reco",
-  "links": [],
+  "links": [
+    {
+      "ethics": "indie",
+      "kind": "info",
+      "label": "Wikipédia",
+      "url": "https://fr.wikipedia.org/wiki/Le_Dormeur_du_val"
+    }
+  ],
   "quote": "Mais ce poème, tel qu'il est écrit, on a l'impression que c'est un travelling avant sur le sujet.",
   "recommendedBy": "André Dussollier",
   "sourceId": "un-bon-moment",

@@ -20,7 +20,14 @@
   ],
   "id": "ubm-3413",
   "kind": "reco",
-  "links": [],
+  "links": [
+    {
+      "ethics": "indie",
+      "kind": "info",
+      "label": "Wikipédia",
+      "url": "https://fr.wikipedia.org/wiki/Les_Coups"
+    }
+  ],
   "quote": "Le roman est magnifique, il y a des images incroyables.",
   "recommendedBy": "André Dussollier",
   "sourceId": "un-bon-moment",

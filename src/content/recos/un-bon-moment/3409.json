@@ -2,7 +2,7 @@
   "agentReview": {
     "reviewedByHuman": true
   },
-  "creator": "Sébastien Marx",
+  "creator": "Sebastian Marx",
   "episodeGuid": "yt-gK8Asc4KIUw",
   "extractionHistory": [
     {
@@ -20,13 +20,20 @@
   ],
   "id": "ubm-3409",
   "kind": "reco",
-  "links": [],
+  "links": [
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "JDS",
+      "url": "https://www.jds.fr/artistes/sebastian-marx-4185_N"
+    }
+  ],
   "quote": "Allez, checker, je sais plus où c'est le spectacle de Sébastien Marx, très très bien.",
   "recommendedBy": "Navo",
   "sourceId": "un-bon-moment",
   "status": "validated",
   "timestamp": "00:48:11",
-  "title": "Sébastien Marx",
+  "title": "Sebastian Marx",
   "transcriptSource": "youtube",
   "types": [
     "artiste"

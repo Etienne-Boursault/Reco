@@ -20,7 +20,14 @@
   ],
   "id": "ubm-3405",
   "kind": "citation",
-  "links": [],
+  "links": [
+    {
+      "ethics": "indie",
+      "kind": "info",
+      "label": "Wikipédia",
+      "url": "https://fr.wikipedia.org/wiki/Le_Pop-Club"
+    }
+  ],
   "quote": "J'écoutais ça parce qu'il a une manière très décontractée d'aborder les thèmes et de rencontrer les gens, etc.",
   "recommendedBy": "André Dussollier",
   "sourceId": "un-bon-moment",

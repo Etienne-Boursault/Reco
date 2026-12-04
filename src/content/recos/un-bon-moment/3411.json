@@ -20,7 +20,14 @@
   ],
   "id": "ubm-3411",
   "kind": "reco",
-  "links": [],
+  "links": [
+    {
+      "ethics": "indie",
+      "kind": "info",
+      "label": "Wikisource",
+      "url": "https://fr.wikisource.org/wiki/Toute_la_lyre/III/XXI"
+    }
+  ],
   "quote": "Un petit poème, mais sur la rumeur justement dont je parlais tout à l'heure, et qui date de 1856.",
   "recommendedBy": "Kyan Khojandi & Navo & André Dussollier",
   "sourceId": "un-bon-moment",
