@@ -4,9 +4,8 @@
   },
   "episodeGuid": "yt-gK8Asc4KIUw",
   "externalIds": {
-    "tmdb": "76757",
-    "tmdbType": "movie",
-    "watchPage": "https://www.themoviedb.org/movie/76757-jupiter-ascending/watch?locale=FR"
+    "tmdb": "1502759",
+    "tmdbType": "movie"
   },
   "extractionHistory": [
     {
@@ -55,51 +54,6 @@
   "types": [
     "film"
   ],
-  "watchProviders": [
-    {
-      "ethics": "neutral",
-      "label": "Netflix",
-      "url": "https://www.netflix.com/search?q=Jupiter"
-    },
-    {
-      "ethics": "neutral",
-      "label": "Apple TV Store",
-      "url": "https://tv.apple.com/fr/search?term=Jupiter"
-    },
-    {
-      "ethics": "neutral",
-      "label": "YouTube",
-      "url": "https://www.youtube.com/results?search_query=Jupiter"
-    },
-    {
-      "ethics": "neutral",
-      "label": "Rakuten TV",
-      "url": "https://rakuten.tv/fr/search?q=Jupiter"
-    },
-    {
-      "ethics": "avoid",
-      "label": "Canal VOD",
-      "url": "https://www.canalplus.com/cmd/searchOnsite?query=Jupiter"
-    },
-    {
-      "ethics": "neutral",
-      "label": "Sooner",
-      "url": "https://www.sooner.fr/catalogue?term%5B%5D=Jupiter"
-    },
-    {
-      "ethics": "avoid",
-      "label": "Amazon Video",
-      "url": "https://www.primevideo.com/-/fr/search/?phrase=Jupiter"
-    },
-    {
-      "ethics": "neutral",
-      "label": "Pathé Home",
-      "url": "https://www.pathehome.com/recherche?text=Jupiter"
-    },
-    {
-      "ethics": "indie",
-      "label": "ARTE VOD",
-      "url": "https://www.arte.tv/fr/search/?q=Jupiter"
-    }
-  ]
+  "creator": "Alexandre Smia",
+  "year": 2026
 }
