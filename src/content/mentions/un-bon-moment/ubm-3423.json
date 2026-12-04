@@ -1,0 +1,18 @@
+{
+  "extractors": [
+    "manual"
+  ],
+  "id": "ubm-3423",
+  "itemId": "f8b0f6bc",
+  "kind": "reco",
+  "quote": "Déjà, votez bien, vérifiez toujours, quand vous votez, là, ça fait quoi pour la culture.",
+  "recommendedBy": "Navo",
+  "schemaVersion": 1,
+  "sourceRef": {
+    "episodeGuid": "yt-gK8Asc4KIUw",
+    "sourceId": "un-bon-moment",
+    "timestamp": "01:08:02",
+    "transcriptSource": "youtube"
+  },
+  "status": "validated"
+}

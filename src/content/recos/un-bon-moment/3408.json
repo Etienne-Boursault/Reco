@@ -25,31 +25,26 @@
   "links": [
     {
       "ethics": "neutral",
-      "kind": "social",
-      "label": "Instagram",
-      "url": "https://www.instagram.com/pierre_thevenoux/"
-    },
-    {
-      "ethics": "neutral",
-      "kind": "info",
-      "label": "IMDb",
-      "url": "https://www.imdb.com/name/nm8460852/"
+      "kind": "buy",
+      "label": "BilletRéduc",
+      "url": "https://www.billetreduc.com/spectacle-pierre-hillairet.htm"
     },
     {
       "ethics": "indie",
       "kind": "info",
-      "label": "Wikipédia",
-      "url": "https://fr.wikipedia.org/wiki/Pierre_Thevenoux"
+      "label": "Humorix",
+      "url": "https://humorix.fr/humoriste/pierre-hillairet/"
     }
   ],
-  "quote": "Merci beaucoup Pierre Thevenoux, au Théâtre du Marais. Tous les mercredis, jusqu'à décembre.",
+  "quote": "Merci beaucoup Pierre Hillairet, au Théâtre du Marais. Tous les mercredis, jusqu'à décembre.",
   "recommendedBy": "Kyan Khojandi",
   "sourceId": "un-bon-moment",
   "status": "validated",
   "timestamp": "00:47:13",
-  "title": "Pierre Thevenoux",
+  "title": "Pierre Hillairet",
   "transcriptSource": "youtube",
   "types": [
     "artiste"
-  ]
+  ],
+  "guestWork": true
 }

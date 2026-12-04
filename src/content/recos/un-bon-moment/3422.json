@@ -53,11 +53,10 @@
   "sourceId": "un-bon-moment",
   "status": "validated",
   "timestamp": "00:04:43",
-  "title": "LES HERBES FOLLES",
+  "title": "Les Herbes folles",
   "transcriptSource": "youtube",
   "types": [
-    "film",
-    "autre"
+    "film"
   ],
   "watchProviders": [
     {
