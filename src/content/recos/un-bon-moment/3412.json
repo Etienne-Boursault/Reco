@@ -24,6 +24,12 @@
     {
       "ethics": "indie",
       "kind": "info",
+      "label": "Wikisource",
+      "url": "https://fr.wikisource.org/wiki/Le_Dormeur_du_val"
+    },
+    {
+      "ethics": "indie",
+      "kind": "info",
       "label": "Wikipédia",
       "url": "https://fr.wikipedia.org/wiki/Le_Dormeur_du_val"
     }
