@@ -68,10 +68,16 @@ def _flou(lettres: tuple[str, ...]) -> str:
 # « LE12 NOVEMBRE 2027 & EN TOURNÉE » n'avait aucun des mots connus : une date (mois, année) suivie de « EN
 # TOURNÉE » est un accès. Le mois fait au moins 3 lettres, sans chiffre ; les espaces sont facultatifs, car
 # Tesseract en perd souvent.
+# Mesure du 4/12/2026 sur S6-E12 : « DISPUNIBLE SUK LA CHAINE YOUIUBE DE RIL » et « SPECIACLE DISPUNIBLE SUR
+# PARIS », deux bandeaux d'œuvre au titre bien lu, étaient écartés de même : « DISPONIBLE » et « SPECTACLE »
+# admettent aussi une lettre mal lue (le préfixe « DISPON » reste reconnu tel quel).
 _THEATRE = ("T", "H", "[EÉ]", "[AÂ]", "T", "R", "E")
 _THEATRE_FLOU = _flou(_THEATRE)
-ACCES = re.compile(r"D[I1J]SPON|AU\W*\w?\W*[CG]IN[EÉ]MA|AU\W*\w?\W*(?:" + _THEATRE_FLOU + r")|SPECTACLE|LIBRAIRIE"
-                   r"|BIENT[OÔ]T|[^\W\d_]{3,}\W*20\d\d\W*EN\W*TOURN[EÉ]E", re.IGNORECASE)
+_DISPONIBLE_FLOU = _flou(tuple("DISPONIBLE"))
+_SPECTACLE_FLOU = _flou(tuple("SPECTACLE"))
+ACCES = re.compile(r"D[I1J]SPON|" + _DISPONIBLE_FLOU + r"|AU\W*\w?\W*[CG]IN[EÉ]MA|AU\W*\w?\W*(?:" + _THEATRE_FLOU
+                   + r")|" + _SPECTACLE_FLOU + r"|LIBRAIRIE|BIENT[OÔ]T|[^\W\d_]{3,}\W*20\d\d\W*EN\W*TOURN[EÉ]E",
+                   re.IGNORECASE)
 # Un bandeau de code promotionnel a les mêmes cadres qu'un bandeau d'œuvre (« PRO RE VALABLE DANS LA LIMITE DES
 # CODES DISPONIBLES » : « DISPONIBLE » suffit à ACCES) : ces mots de sa ligne d'accès l'écartent. « CODE » est
 # cherché en mot entier, pour que « DÉCODEUR » passe. Décision du 1/12/2026 : l'annonceur dont le titre est un code
