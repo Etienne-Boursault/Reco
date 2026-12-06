@@ -251,6 +251,19 @@ def test_l_inscription_precede_l_appel_d_extraction_de_son_episode_et_n_ecrit_qu
     assert rap.lire(SOURCE, "yt-1").entrees == {} and rap.lire(SOURCE, "yt-2").entrees == {}
 
 
+def test_un_episode_transcrit_depuis_acast_n_est_pas_inscrit_au_rapprochement(depot, monkeypatch):
+    """Ses bandeaux, lus sur la vidéo dès la détection, sont minutés sur YouTube : jamais rapprochés d'une transcription
+    Acast (aucun décalage entre les deux). L'épisode est extrait comme d'habitude."""
+    monkeypatch.setenv(bandeaux_v1.VARIABLE, "1")
+    fiche = json.loads(depot["yt-2"].read_text(encoding="utf-8"))
+    depot["yt-2"].write_text(json.dumps({**fiche, "transcriptSource": "acast"}), encoding="utf-8")
+
+    code, _messages, etat = _chaine()
+
+    assert (code, etat["extracted"]) == (0, ["yt-1", "yt-2"])
+    assert [rap.inscrit(SOURCE, g) for g in ("yt-1", "yt-2")] == [True, False]
+
+
 def test_une_marque_existante_survit_a_une_reextraction_a_l_octet_pres(depot, monkeypatch):
     monkeypatch.setenv(bandeaux_v1.VARIABLE, "1")
     rap.inscrire(SOURCE, "yt-1")

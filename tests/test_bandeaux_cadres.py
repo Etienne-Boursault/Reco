@@ -89,6 +89,31 @@ def test_acces_refuse_theatre_avec_deux_lettres_mal_lues(acces):
     assert _cadres(f"MON TITRE\n{acces}") is None
 
 
+
+# « DISPONIBLE » et « SPECTACLE » admettent aussi une lettre mal lue (S6-E12, 4/12/2026) : deux bandeaux d'œuvre au
+# titre bien lu étaient écartés par leur seule ligne d'accès.
+@pytest.mark.parametrize("acces", [
+    "DISPUNIBLE SUK LA CHAINE YOUIUBE DE RIL",   # S6-E12 à 27:23, tel que lu : le O devient un U
+    "SPECIACLE DISPUNIBLE SUR PARIS",            # S6-E12 à 47:17, tel que lu : le T devient un I
+    "SPECIACLE À PARIS",
+    "XISPONIBLE SUR ARTE", "DISPONIBXE SUR ARTE", "DISPONIBLX SUR ARTE",
+    "XPECTACLE À PARIS", "SPECTAXLE À PARIS", "SPECTACLX À PARIS",
+    "ISPECTACLE À PARIS", "1SPECTACLE À PARIS",  # un glyphe parasite collé devant le mot bien lu
+])
+def test_acces_reconnait_disponible_et_spectacle_avec_une_lettre_mal_lue(acces):
+    assert _cadres(f"MON TITRE\n{acces}") == ("MON TITRE", acces)
+
+
+@pytest.mark.parametrize("titre", ["UN HOMME RESPECTABLE", "LES IRRESPECTABLES"])
+def test_un_mot_du_titre_proche_de_spectacle_n_est_pas_un_acces(titre):
+    """« RESPECTABLE » contient « SPECTABLE », à une lettre de « SPECTACLE » : la forme approchée commence un mot."""
+    assert bd.ACCES.search(titre) is None
+
+
+@pytest.mark.parametrize("acces", ["DISPUNIBXE SUR ARTE", "XISPUNIBLE SUR ARTE", "SPECIACXE À PARIS", "XPECIACLE À PARIS"])
+def test_acces_refuse_disponible_et_spectacle_avec_deux_lettres_mal_lues(acces):
+    assert _cadres(f"MON TITRE\n{acces}") is None
+
 @pytest.mark.parametrize("acces", [
     "LE12 NOVEMBRE 2027 & EN TOURNÉE",   # S6-E09, tel qu'il s'affiche
     "LET2 NOVEMBRE 2027 & EN TOURNEE",   # tel que Tesseract le lit
@@ -325,7 +350,7 @@ S6E08 = [
     (6032, 6034, "AMADEUS"),
     (6039, 6040, "J'ESPÈRE QUE NOS ENFANTS IRONT MIEUX QUE NOUS"),   # accès lu « AU THEAIRE LA PEPINIERE »
     (6044, 6045, "BREF. 2"),
-    (6123, 6124, "LANTERNS"),
+    (6122, 6124, "LANTERNS"),             # 6122 lu « DISPUNIBLE SUK HBU MAX » (4/12/2026)
     (6195, 6196, "MOBLAND"),
     (6199, 6200, "THE GENTLEMEN"),
     (6214, 6216, "PAOLO"),
@@ -345,7 +370,7 @@ S6E09 = [
     (3262, 3263, "ADELE CASTILLON - (RE)BELLE"),
     (3939, 3940, "ROSALIE TANGUY À LA CIGALE"),                    # accès lu « LET2 NOVEMBRE 2027 & EN TOURNEE »
     (4377, 4378, "SYNECDOCHE, NEW YORK"),
-    (4457, 4458, "LA MÉMOIRE ÉTERNELLE"),
+    (4457, 4459, "LA MÉMOIRE ÉTERNELLE"), # 4459 lu « DISPUNIBLE SUR IUUTES… » (4/12/2026)
     (4503, 4505, "PASSAGES - MENTEUSE, MENTEUSE SOSEP57"),
     (4763, 4764, "THE FATHER"),
     (4830, 4831, "BLONDE REDHEAD"),

@@ -28,7 +28,7 @@ markers = [
 #     pytest tests/ --cov=tools --cov-report=term-missing
 #
 # `branch = true` est REQUIS : sans lui, la couverture de branches n'est pas
-# mesurée et l'exigence « ≥95 % sur toutes les métriques » n'est pas prouvée.
+# mesurée, ni le seuil global, ni les 100 % des modules critiques.
 # ---------------------------------------------------------------------------
 [tool.coverage.run]
 branch = true
@@ -61,9 +61,10 @@ source = ["tools"]
 omit = ["tools/.venv/*"]
 
 [tool.coverage.report]
-# Garde-fou global. La vérification par métrique (statements ET branches)
-# se lit dans le rapport : colonnes `Miss` et `BrPart`/`Branch`.
-fail_under = 95
+# Garde-fou global, à 90 % depuis « COV A » (2026-12-04). Celui qui fait foi est
+# `scripts/check_coverage.py` : chaque métrique séparément, et 100 % des branches
+# sur les modules critiques (liste dans CLAUDE.md).
+fail_under = 90
 show_missing = true
 precision = 1
 exclude_lines = [

@@ -26,8 +26,8 @@ def corpus(tmp_path, monkeypatch):
     return tmp_path
 
 
-def _episode(tmp, guid, date, statut="auto", titre=None):
-    data = {"guid": guid, "date": date, "transcriptStatus": statut, "title": titre or guid}
+def _episode(tmp, guid, date, statut="auto", titre=None, **champs):
+    data = {"guid": guid, "date": date, "transcriptStatus": statut, "title": titre or guid, **champs}
     chemin = tmp / "episodes" / SOURCE / f"{guid.lower()}.json"
     chemin.write_text(json.dumps(data), encoding="utf-8")
 
@@ -355,7 +355,7 @@ def bandeaux(corpus, monkeypatch):
     import common
     monkeypatch.setattr(common, "TRANSCRIPTS_DIR", corpus / "transcripts")
     monkeypatch.setenv("RECO_BANDEAUX", "1")
-    _episode(corpus, "yt-a", "2026-11-29")
+    _episode(corpus, "yt-a", "2026-11-29", youtubeUrl="https://www.youtube.com/watch?v=aaaaaaaaaaa")
     _etat(corpus)
     transcription = common.transcript_path_for(SOURCE, "yt-a")
     transcription.parent.mkdir(parents=True)

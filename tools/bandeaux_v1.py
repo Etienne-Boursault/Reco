@@ -8,8 +8,12 @@ vu les bandeaux comme un complément pas comme un remplacement ». Dans la V1, f
 lit rien.
 
 Plus rien n'attend les bandeaux (« R1 A », 1/12/2026 : l'extraction de l'audio ne dépend plus de la lecture de l'écran).
-La lecture choisit elle-même ses épisodes : ceux qui sont **suivis**, c'est-à-dire transcrits, `yt-…`, pas finalisés, et
-soit pas extraits, soit inscrits au rapprochement (`rapprochement_bandeaux.inscrit`). Un épisode extrait puis inscrit
+La lecture choisit elle-même ses épisodes : ceux qui sont **suivis**, c'est-à-dire détectés (`yt-…` avec leur vidéo), pas
+finalisés, et soit pas extraits, soit inscrits au rapprochement (`rapprochement_bandeaux.inscrit`). Détectés, pas
+transcrits : demande d'Étienne du 4/12/2026, lire les bandeaux en parallèle de la transcription ; `tick.sh` lance la
+lecture détachée dès la détection. La copie exige `transcriptSource: youtube`, que seule la transcription écrit : un
+épisode qui n'en a pas encore lui est passé avec, car la transcription prend la vidéo dès qu'elle existe
+(`transcribe._resolve_audio`) ; la fiche n'est pas modifiée. Un épisode extrait puis inscrit
 se lit donc comme un épisode pas encore extrait. La copie `lire_bandeaux` filtre sur `state["extracted"]` et rappelle
 `a_lire` elle-même : on lui passe les épisodes déjà filtrés et `{**state, "extracted": []}`, sans modifier la copie.
 Une panne avant Python (Docker refusé, image absente) n'écrit rien dans le fichier : l'épisode reste à lire au passage
@@ -41,18 +45,35 @@ def actif(env: Mapping[str, str] = os.environ) -> bool:
 
 
 def transcrit(source_id: str, episode: dict[str, Any]) -> bool:
-    """Un épisode `yt-…` dont la transcription est faite et le fichier là : le point de départ de la lecture."""
+    """Un épisode `yt-…` dont la transcription est faite et le fichier là : le point de départ de l'extraction."""
     guid = str(episode.get("guid", ""))
     # `fetch_youtube_episodes.GUID_PREFIX`, non importé : la page de relecture n'a pas à charger le téléchargement.
     return (guid.startswith("yt-") and episode.get("transcriptStatus") in {"auto", "validated"}
             and common.transcript_path_for(source_id, guid).exists())
 
 
+def detecte(episode: dict[str, Any]) -> bool:
+    """Un épisode `yt-…` avec sa vidéo, transcrit ou non : le point de départ de la lecture."""
+    return str(episode.get("guid", "")).startswith("yt-") and bool(episode.get("youtubeUrl"))
+
+
+def _source_supposee(episode: dict[str, Any]) -> dict[str, Any]:
+    """L'épisode tel que la copie l'attend : `transcriptSource` à `youtube` tant que la transcription ne l'a pas écrit."""
+    return episode if episode.get("transcriptSource") else {**episode, "transcriptSource": "youtube"}
+
+
+def a_inscrire(episode: dict[str, Any], env: Mapping[str, str] = os.environ) -> bool:
+    """L'extraction inscrit-elle l'épisode au rapprochement ? Interrupteur mis, et transcription faite depuis YouTube :
+    les bandeaux, lus dès la détection, sont minutés sur la vidéo, et une transcription Acast ne s'y rapproche jamais
+    (aucun décalage entre les deux ; constat de la revue de la PR #280, 6/12/2026)."""
+    return actif(env) and episode.get("transcriptSource") == "youtube"
+
+
 def suivi(source_id: str, episode: dict[str, Any], state: dict[str, Any]) -> bool:
-    """Un épisode que la chaîne lit encore : transcrit, pas finalisé, et soit pas extrait, soit inscrit au rapprochement."""
+    """Un épisode que la chaîne lit encore : détecté, pas finalisé, et soit pas extrait, soit inscrit au rapprochement."""
     from rapprochement_bandeaux import inscrit
     guid = episode["guid"]
-    return (transcrit(source_id, episode) and guid not in state.get("finalized", [])
+    return (detecte(episode) and guid not in state.get("finalized", [])
             and (guid not in state.get("extracted", []) or inscrit(source_id, guid)))
 
 
@@ -68,7 +89,7 @@ def attente(source_id: str, episode: dict[str, Any] | None, state: dict[str, Any
     chaîne est illisible (`None` : on ne sait pas si l'épisode est suivi).
 
     Pour le tableau de bord, qui l'appelle à chaque affichage : rien n'est écrit ni journalisé, et aucune horloge."""
-    if (not actif(env) or not episode or not transcrit(source_id, episode)
+    if (not actif(env) or not episode or not detecte(episode)
             or lire_bandeaux._en_attente(*lire_bandeaux._etat(source_id, episode["guid"])) is None):
         return None
     if state is None:
@@ -101,7 +122,7 @@ def a_lire(source_id: str, episodes: list[tuple[Path, dict[str, Any]]], state: d
     if not guid and not actif(env):
         return []
     voulus = episodes if guid else [(p, e) for p, e in episodes if suivi(source_id, e, state)]
-    return lire_bandeaux.a_lire(source_id, voulus, {**state, "extracted": []}, guid)
+    return lire_bandeaux.a_lire(source_id, [(p, _source_supposee(e)) for p, e in voulus], {**state, "extracted": []}, guid)
 
 
 def lire(source_id: str, state: dict[str, Any], episodes: list[tuple[Path, dict[str, Any]]], *,
@@ -110,12 +131,11 @@ def lire(source_id: str, state: dict[str, Any], episodes: list[tuple[Path, dict[
     if not guid and not actif(env):
         log.info("étape inactive (%s absent)", VARIABLE)
         return 0
-    voulus = episodes if guid else a_lire(source_id, episodes, state, env=env)
+    voulus = [(p, _source_supposee(e)) for p, e in episodes] if guid else a_lire(source_id, episodes, state, env=env)
     return lire_bandeaux.lire(source_id, {**state, "extracted": []}, voulus, une=une, guid=guid)
 
 
 def sonder(etape: str, source_id: str, charger_etat: Callable[[str], dict[str, Any]],
-           transcrits: Callable[[str], list[tuple[Path, dict[str, Any]]]],
            episodes: Callable[[str], list[tuple[Path, dict[str, Any]]]]) -> int:
     """`a-lire-bandeaux` et `a-rapprocher` : 0 s'il y a du travail, 3 sinon, 2 en panne (dite au journal, jamais levée : une
     exception rendrait 1, le code de Docker quand le démon ne répond pas). Interrupteur coupé : rien n'est lu."""
@@ -124,7 +144,7 @@ def sonder(etape: str, source_id: str, charger_etat: Callable[[str], dict[str, A
         if etape == "a-rapprocher":
             from rapprochement_bandeaux import sonde
             return sonde(source_id, etat, episodes(source_id) if actif() else [])
-        a_lire_ = a_lire(source_id, transcrits(source_id), etat) if actif() else []
+        a_lire_ = a_lire(source_id, episodes(source_id), etat) if actif() else []
         log.info("%d épisode(s) à lire (bandeaux).", len(a_lire_))
         return 0 if a_lire_ else RIEN_A_LIRE
     except Exception as exc:  # noqa: BLE001

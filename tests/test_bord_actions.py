@@ -267,6 +267,49 @@ def test_une_poussee_ratee_ne_perd_rien_l_action_reste_a_faire(depot, bord, pr_o
     assert _lues(bord)["aaaaaaaa"]["etat"] == "pr-ouverte"
 
 
+def _changer_sur_origin_seulement(racine: Path, changer) -> None:
+    """`changer(racine)` est poussé sur `origin/main`, puis le clone revient en arrière : il ne le voit pas."""
+    changer(racine)
+    _git(racine, "add", "-A")
+    _git(racine, "commit", "-m", "changé ailleurs")
+    _git(racine, "push", "origin", "main")
+    _git(racine, "reset", "--hard", "HEAD~1")
+
+
+def test_une_reco_citee_supprimee_sur_main_est_sautee_et_le_lien_retire_des_autres(depot, bord, pr_ouverte):
+    _changer_sur_origin_seulement(depot, lambda r: (r / _chemin("0002")).unlink())
+    _recues(bord, _clic("aaaaaaaa", "retirer-lien", URL_A))
+
+    assert _appliquer(depot) == 0
+
+    (branche,) = _branches(depot)
+    assert [lien["url"] for lien in _sur_origin(depot, f"origin/{branche}", "0001")["links"]] == [URL_B]
+    assert _lues(bord)["aaaaaaaa"]["etat"] == "pr-ouverte"
+
+
+def test_une_reco_citee_qui_n_a_plus_le_lien_sur_main_n_est_pas_reecrite(depot, bord, pr_ouverte):
+    _changer_sur_origin_seulement(depot, lambda r: _ecrire_reco(r, "0002"))
+    _recues(bord, _clic("aaaaaaaa", "retirer-lien", URL_A))
+
+    assert _appliquer(depot) == 0
+
+    (branche,) = _branches(depot)
+    assert _sur_origin(depot, f"origin/{branche}", "0002") == _sur_origin(depot, "origin/main", "0002")
+    assert _lues(bord)["aaaaaaaa"]["etat"] == "pr-ouverte"
+
+
+def test_un_fichier_des_clics_abime_pendant_le_passage_n_est_pas_ecrase_et_le_code_le_dit(depot, bord, pr_ouverte):
+    _recues(bord, _clic("aaaaaaaa", "retirer-lien", URL_A))
+
+    def publier_puis_abimer(*args, **kwargs):
+        resultat = bdc.publier_branche(*args, **kwargs)
+        (bord / "actions-recues.json").write_text("{abîmé", encoding="utf-8")
+        return resultat
+
+    assert _appliquer(depot, publier=publier_puis_abimer) == 1
+    assert (bord / "actions-recues.json").read_text(encoding="utf-8") == "{abîmé"
+
+
 # --- Les autres actions --------------------------------------------------------------------------------------
 def test_une_action_de_type_inconnu_est_refusee(depot, bord):
     _recues(bord, _clic("aaaaaaaa", "tout-supprimer", "x"))

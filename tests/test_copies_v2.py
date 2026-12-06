@@ -35,7 +35,7 @@ TOOLS = Path(__file__).resolve().parents[1] / "tools"
 # Écrites en dur, jamais calculées par ce test.
 EMPREINTES = {
     "titres.py": "a1002d70a0cd6017096f07df0cf322baddbe3034d5155c4c298fab6338219371",
-    "bandeaux.py": "c51657b96206aa95bab6d8b9de8c133ead39926ec984854daf76fdfc9adf28ee",
+    "bandeaux.py": "9bfd5034a1cf2c3562bac1bcdfe9eb088bea17ecc8608b1d70688c2a0dba111c",
     "cadres_bandeaux.py": "4874f6fbb2a82163c167c67fc90153df1853fb5adce3c0dd80b0f6dc1fa23f0b",
     "lire_bandeaux.py": "e15899c87a43acf4f818eda1164d0242d70699fdc56b7703298b0e91e98e006f",
     "review_bandeaux.py": "bc807d8bedad9b60b32bf89a524d20cb18f56d9e4cb9bc036fe226d29dc44694",

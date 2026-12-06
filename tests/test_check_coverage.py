@@ -2,7 +2,7 @@
 
 Ce script existe parce que `--cov-fail-under` de coverage.py porte sur un
 TOTAL COMBINÉ lignes+branches : un run à 99 % de lignes et 91 % de branches le
-passerait sans broncher. L'exigence du projet étant ≥95 % sur CHAQUE métrique,
+passerait sans broncher. L'exigence du projet portant sur CHAQUE métrique,
 il faut les comparer séparément.
 
 Le mode de défaillance le plus important est testé ici : un rapport absent ou
@@ -22,8 +22,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import check_coverage as cc
 
 
-def _report(stmts: float, branches: float) -> dict:
+def _fichier(branches: int, couvertes: int) -> dict:
+    return {"summary": {"num_branches": branches, "covered_branches": couvertes}}
+
+
+def _critiques_completes() -> dict:
+    """Un fichier à 100 % des branches pour chaque module critique par défaut (`*` devient `x`)."""
+    return {motif.replace("*", "x"): _fichier(4, 4) for motif in cc.CRITIQUES}
+
+
+def _report(stmts: float, branches: float, fichiers: dict | None = None) -> dict:
     return {
+        "files": _critiques_completes() if fichiers is None else fichiers,
         "totals": {
             "percent_statements_covered": stmts,
             "percent_branches_covered": branches,
@@ -121,11 +131,58 @@ def test_metrique_manquante_echoue(tmp_path, capsys, cle):
 
 
 # ===== Interface ===========================================================
-def test_seuil_par_defaut_est_95(tmp_path):
-    path = _write(tmp_path, _report(96.0, 96.0))
+def test_seuil_par_defaut_est_90(tmp_path):
+    """« COV A » (2026-12-04) : 90 % au total hors des modules critiques."""
+    path = _write(tmp_path, _report(91.0, 90.0))
     assert cc.main(["--input", str(path)]) == 0
-    path = _write(tmp_path, _report(94.0, 96.0))
+    path = _write(tmp_path, _report(89.0, 96.0))
     assert cc.main(["--input", str(path)]) == 1
+
+
+# ===== Modules critiques : 100 % des branches, fichier par fichier (« COV A ») ===
+def test_un_module_critique_sous_100_pourcent_des_branches_echoue(tmp_path, capsys):
+    fichiers = {"tools/envoi.py": _fichier(10, 9), "tools/autre.py": _fichier(10, 5)}
+    path = _write(tmp_path, _report(99.0, 99.0, fichiers))
+    assert cc.main(["--input", str(path), "--critique", "tools/envoi.py"]) == 1
+    out = capsys.readouterr().out
+    assert "tools/envoi.py" in out
+    assert "1 branche" in out
+    assert "tools/autre.py" not in out
+
+
+def test_les_modules_critiques_complets_passent_meme_si_un_autre_fichier_est_bas(tmp_path):
+    fichiers = {"tools/notify/a.py": _fichier(6, 6), "tools/notify/b.py": _fichier(0, 0),
+                "tools/autre.py": _fichier(10, 1)}
+    path = _write(tmp_path, _report(95.0, 95.0, fichiers))
+    assert cc.main(["--input", str(path), "--critique", "tools/notify/*.py"]) == 0
+
+
+def test_un_chemin_windows_est_reconnu(tmp_path):
+    path = _write(tmp_path, _report(95.0, 95.0, {r"tools\notify\a.py": _fichier(6, 5)}))
+    assert cc.main(["--input", str(path), "--critique", "tools/notify/*.py"]) == 1
+
+
+def test_un_module_critique_absent_du_rapport_echoue(tmp_path, capsys):
+    """Un module critique non mesuré est « inconnu », jamais « couvert » (F22)."""
+    path = _write(tmp_path, _report(99.0, 99.0, {"tools/autre.py": _fichier(2, 2)}))
+    assert cc.main(["--input", str(path), "--critique", "tools/envoi.py"]) == 1
+    assert "tools/envoi.py" in capsys.readouterr().out
+
+
+def test_un_rapport_sans_fichiers_echoue_sur_les_critiques(tmp_path):
+    payload = _report(99.0, 99.0)
+    del payload["files"]
+    path = _write(tmp_path, payload)
+    assert cc.main(["--input", str(path)]) == 1
+
+
+def test_les_modules_critiques_par_defaut_s_appliquent(tmp_path, capsys):
+    fichiers = _critiques_completes()
+    premier = next(iter(fichiers))
+    fichiers[premier] = _fichier(4, 3)
+    path = _write(tmp_path, _report(99.0, 99.0, fichiers))
+    assert cc.main(["--input", str(path)]) == 1
+    assert premier in capsys.readouterr().out
 
 
 def test_input_par_defaut_est_coverage_json_a_la_racine():
