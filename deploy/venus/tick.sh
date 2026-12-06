@@ -76,7 +76,9 @@ outil detecter   || echec detecter "détection en échec"
 # output/bandeaux/ (jamais l'état de la chaîne).
 # Plafond (F26) : une seule lecture à la fois, tenue par le verrou /tmp/reco-bandeaux.lock que la lecture garde
 # jusqu'à sa fin (le passage ferme le sien juste après le lancement, et la lecture ferme celui du passage, fd 9,
-# pour que le passage suivant ne l'attende pas) ; un passage qui le trouve pris ne relance rien. La lecture est
+# pour que le passage suivant ne l'attende pas : dans un sous-shell, par `exec 9>&-` ; sous dash, `fond 9>&- &`
+# en gardait une copie, et les passages suivants sortaient sans rien faire, vu par la CI de la PR #280 le
+# 6/12/2026) ; un passage qui le trouve pris ne relance rien. La lecture est
 # bornée (RECO_BANDEAUX_BORNE, 600 s) : sur 124 (borne) ou 137 (tué), `timeout` n'a coupé que le client Docker,
 # et `docker stop` arrête le conteneur, qui porte un nom propre au passage (le service a déjà son
 # `container_name`). Son code de sortie est écrit dans lire-bandeaux.code ; le passage suivant le lit sous le
@@ -107,7 +109,7 @@ else
   if [ "${SONDE}" -eq 0 ]; then
     lance lire-bandeaux
     horodater "lecture des bandeaux : lancée en parallèle"
-    lire_bandeaux_en_fond 9>&- </dev/null >>"logs/bandeaux-$(date +%Y-%m).log" 2>&1 &
+    ( exec 9>&-; lire_bandeaux_en_fond ) </dev/null >>"logs/bandeaux-$(date +%Y-%m).log" 2>&1 &
   elif [ "${SONDE}" -ne 3 ]; then
     echec a-lire-bandeaux "sonde des bandeaux en échec (code ${SONDE})"
   fi
