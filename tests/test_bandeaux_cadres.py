@@ -103,6 +103,12 @@ def test_acces_reconnait_disponible_et_spectacle_avec_une_lettre_mal_lue(acces):
     assert _cadres(f"MON TITRE\n{acces}") == ("MON TITRE", acces)
 
 
+@pytest.mark.parametrize("titre", ["UN HOMME RESPECTABLE", "LES IRRESPECTABLES"])
+def test_un_mot_du_titre_proche_de_spectacle_n_est_pas_un_acces(titre):
+    """« RESPECTABLE » contient « SPECTABLE », à une lettre de « SPECTACLE » : la forme approchée commence un mot."""
+    assert bd.ACCES.search(titre) is None
+
+
 @pytest.mark.parametrize("acces", ["DISPUNIBXE SUR ARTE", "XISPUNIBLE SUR ARTE", "SPECIACXE À PARIS", "XPECIACLE À PARIS"])
 def test_acces_refuse_disponible_et_spectacle_avec_deux_lettres_mal_lues(acces):
     assert _cadres(f"MON TITRE\n{acces}") is None

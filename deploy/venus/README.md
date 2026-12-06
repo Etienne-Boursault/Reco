@@ -153,8 +153,10 @@ juste après la détection, et le passage continue sans l'attendre. L'ordre d'un
   1. **l'étape** `lire-bandeaux`, **indépendante de l'extraction** : lancée en fond dès la détection, et
      jamais attendue. Elle télécharge la
      vidéo, lit les bandeaux (environ une minute au rejeu du 1/12/2026 : 53 à 58 s par épisode) et écrit `tools/output/bandeaux/<source>/<guid>.json`,
-     hors de Git, comme les transcriptions. Seuls les épisodes transcrits depuis YouTube en ont, tant que la chaîne
-     les suit (transcrits, pas finalisés, pas encore extraits ou inscrits au rapprochement).
+     hors de Git, comme les transcriptions. Elle lit chaque épisode `yt-…` détecté avec sa vidéo, tant que la chaîne
+     le suit (pas finalisé, pas encore extrait ou inscrit au rapprochement). L'extraction n'inscrit au
+     rapprochement qu'un épisode transcrit depuis YouTube : les bandeaux sont minutés sur la vidéo, et une
+     transcription Acast, sans décalage connu avec elle, ne s'y rapproche jamais (revue de la PR #280, 6/12/2026).
      Elle lit chaque bandeau par ses deux cadres (le titre en rouge, l'accès en violet), recadrés dans
      la couleur de l'image, avec un repli `--psm 13` pour un mot seul ; elle écarte le code
      promotionnel (rejeu du 1/12/2026 : 73 titres exacts sur 77, puis 31 sur 37 sur deux épisodes

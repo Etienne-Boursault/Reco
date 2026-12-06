@@ -287,7 +287,7 @@ def _extract_one(source_id: str, path: Path, episode: dict[str, Any],
                  state: dict[str, Any], notify: Notify, **kwargs: Any) -> int:
     guid = episode["guid"]
     key = f"extraction:{guid}"
-    if bandeaux_v1.actif():  # « R1 A » (1/12/2026) : avant l'appel payant, sinon l'épisode extrait ne serait jamais rapproché
+    if bandeaux_v1.a_inscrire(episode):  # « R1 A » (1/12/2026) : avant l'appel payant, sinon jamais rapproché
         try:
             rapprochement_bandeaux.inscrire(source_id, guid)
         except OSError as exc:

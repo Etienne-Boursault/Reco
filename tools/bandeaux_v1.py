@@ -62,6 +62,13 @@ def _source_supposee(episode: dict[str, Any]) -> dict[str, Any]:
     return episode if episode.get("transcriptSource") else {**episode, "transcriptSource": "youtube"}
 
 
+def a_inscrire(episode: dict[str, Any], env: Mapping[str, str] = os.environ) -> bool:
+    """L'extraction inscrit-elle l'épisode au rapprochement ? Interrupteur mis, et transcription faite depuis YouTube :
+    les bandeaux, lus dès la détection, sont minutés sur la vidéo, et une transcription Acast ne s'y rapproche jamais
+    (aucun décalage entre les deux ; constat de la revue de la PR #280, 6/12/2026)."""
+    return actif(env) and episode.get("transcriptSource") == "youtube"
+
+
 def suivi(source_id: str, episode: dict[str, Any], state: dict[str, Any]) -> bool:
     """Un épisode que la chaîne lit encore : détecté, pas finalisé, et soit pas extrait, soit inscrit au rapprochement."""
     from rapprochement_bandeaux import inscrit
