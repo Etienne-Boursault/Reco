@@ -240,6 +240,13 @@ def test_une_reponse_qui_n_est_pas_du_json_est_une_panne(site, bord, appels):
     assert _lire(bord, "envoi.json")["raison"] == "réponse illisible"
 
 
+@pytest.mark.parametrize("corps", [b'{"ok": false, "actions": []}', b'{"ok": true, "actions": "x"}'])
+def test_une_reponse_json_sans_ok_ou_sans_liste_d_actions_est_une_panne(site, bord, appels, corps):
+    site.reponse = (200, corps, {})
+    assert _envoyer(site) == 1
+    assert _lire(bord, "envoi.json")["raison"] == "réponse illisible"
+
+
 def test_un_site_qui_ne_repond_pas_est_une_panne(bord, appels):
     mort = Faux()
     mort.fermer()

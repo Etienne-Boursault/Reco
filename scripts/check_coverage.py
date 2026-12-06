@@ -11,8 +11,10 @@ redondance avec `--cov-fail-under`.
     branches  91,0 %   ( 3640/4000)   <-- très en dessous
     combiné   96,7 %   -> --cov-fail-under=95 : OK
 
-L'exigence du projet est ≥95 % sur CHAQUE métrique. Il faut donc lire le
-rapport JSON et comparer les deux ratios séparément — ce que fait ce script.
+L'exigence du projet (« COV A », 2026-12-04) est de 90 % sur CHAQUE métrique,
+et de 100 % des branches, fichier par fichier, sur les modules critiques
+(`CRITIQUES`). Il faut donc lire le rapport JSON et comparer les ratios
+séparément — ce que fait ce script. Avant le 2026-12-04 : 95 % partout.
 
 Contexte : jusqu'au 2026-07-29, la CI lançait `pytest -q` **sans** `--cov`.
 Le `fail_under = 95` du projet n'avait donc jamais été évalué une seule fois,
@@ -22,11 +24,12 @@ garde-fou ; l'autre moitié est l'étape `--cov` dans `.github/workflows/ci.yml`
 
 Usage :
     pytest tests/ --cov=tools --cov-branch --cov-report=json
-    python scripts/check_coverage.py --min 95
+    python scripts/check_coverage.py
 """
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import json
 import sys
 from collections.abc import Sequence
@@ -37,6 +40,20 @@ from pathlib import Path
 METRIQUES = (
     ("percent_statements_covered", "statements", "num_statements", "covered_lines"),
     ("percent_branches_covered", "branches", "num_branches", "covered_branches"),
+)
+
+#: Les modules critiques (« COV A », 2026-12-04) : écriture chez un tiers, droits, envoi de messages. Chacun doit
+#: avoir 100 % de ses branches couvertes, fichier par fichier ; le reste n'a que le seuil global. La liste est
+#: recopiée dans le `CLAUDE.md` du dépôt : une entrée se change aux deux endroits.
+CRITIQUES = (
+    "tools/publication.py",          # pousse une branche et ouvre une PR sur GitHub
+    "tools/branche_de_contenu.py",   # publie une branche de contenu
+    "tools/bord_envoi.py",           # envoie le résumé au site
+    "tools/bord_actions.py",         # applique les clics de l'éditeur (PR, cases cochées)
+    "tools/commentaire_youtube.py",  # poste le commentaire sous la vidéo
+    "tools/youtube_autoriser.py",    # obtient le droit d'écrire sur YouTube
+    "tools/poll_rss.py",             # déclenche GitHub et prévient Matrix
+    "tools/notify/*.py",             # Matrix, Discord, Slack, courriel
 )
 
 
@@ -66,10 +83,34 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--min",
         type=float,
-        default=95.0,
-        help="Seuil appliqué à CHAQUE métrique (défaut : 95).",
+        default=90.0,
+        help="Seuil global appliqué à CHAQUE métrique (défaut : 90, « COV A »).",
+    )
+    p.add_argument(
+        "--critique",
+        action="append",
+        help="Motif d'un module critique, à 100 %% des branches (répétable ; défaut : CRITIQUES).",
     )
     return p
+
+
+def _critiques(rapport: dict, motifs: Sequence[str]) -> list[str]:
+    """Les manques des modules critiques, une ligne chacun ; un motif sans fichier mesuré est un manque (F22)."""
+    fichiers = rapport.get("files")
+    if not isinstance(fichiers, dict):
+        return ["le rapport ne détaille aucun fichier (section `files` absente) : modules critiques inconnus"]
+    par_chemin = {chemin.replace("\\", "/"): bloc for chemin, bloc in fichiers.items()}
+    manques: list[str] = []
+    for motif in motifs:
+        trouves = sorted(c for c in par_chemin if fnmatch.fnmatchcase(c, motif))
+        if not trouves:
+            manques.append(f"{motif} : absent du rapport, couverture inconnue")
+        for chemin in trouves:
+            resume = (par_chemin[chemin] or {}).get("summary") or {}
+            manque = (resume.get("num_branches") or 0) - (resume.get("covered_branches") or 0)
+            if manque > 0:
+                manques.append(f"{chemin} : {manque} branche(s) non couverte(s) sur {resume['num_branches']}")
+    return manques
 
 
 def _echec(message: str) -> int:
@@ -120,6 +161,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     for ligne in lignes:
         print(ligne)
 
+    manques = _critiques(rapport, args.critique or CRITIQUES)
+    print("[couverture] Modules critiques, 100 % des branches :")
+    for ligne in manques or ["OK, tous complets"]:
+        print(f"  {ligne}")
+
     if manquantes:
         return _echec(
             "métrique(s) absente(s) du rapport : " + ", ".join(manquantes)
@@ -127,6 +173,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
     if any(ligne.lstrip().startswith("SOUS") for ligne in lignes):
         return _echec(f"au moins une métrique est sous le seuil de {args.min:g} %.")
+    if manques:
+        return _echec("au moins un module critique n'a pas toutes ses branches couvertes.")
 
     print(f"[couverture] OK — les {len(METRIQUES)} métriques sont ≥ {args.min:g} %.")
     return 0

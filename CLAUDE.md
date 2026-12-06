@@ -19,6 +19,8 @@
 - Un processus détaché lancé depuis un affichage a un plafond (marqueur de lancement, horloge qui recule ou avance comprise) et un test qui prouve qu'un second affichage ne relance rien. Famille F26 de `docs/capitalisation-constats.md`
 - Une reco se retrouve par l'id lu dans son JSON (`bord_contenu.recos_par_id`), jamais par `<id>.json` : `3401.json` porte `ubm-3401`. Les données d'essai donnent à leurs fichiers un nom différent de l'id, sinon le test passe sur le défaut. Famille F30 de `docs/capitalisation-constats.md`
 
+- Couverture (« COV A », 2026-12-04) : 100 % des branches, fichier par fichier, sur les modules critiques ; 90 % au total ailleurs, sur chaque métrique. Modules critiques côté Python (`CRITIQUES` de `scripts/check_coverage.py`, que la CI applique) : `publication.py`, `branche_de_contenu.py`, `bord_envoi.py`, `bord_actions.py`, `commentaire_youtube.py`, `youtube_autoriser.py`, `poll_rss.py`, `notify/*.py` (écriture chez GitHub, YouTube ou le site, envoi de messages). Côté site (`vitest.config.ts`, déjà à 100 %) : `src/server/**/*.mjs`, `src/lib/bord/**/*.mjs`. Une entrée se change aux deux endroits ; les mutations ne portent que sur ces modules
+
 ## Build & Test
 
 - ALWAYS run tests after code changes
