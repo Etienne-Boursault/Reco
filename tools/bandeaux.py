@@ -71,11 +71,12 @@ def _flou(lettres: tuple[str, ...]) -> str:
 # Mesure du 4/12/2026 sur S6-E12 : « DISPUNIBLE SUK LA CHAINE YOUIUBE DE RIL » et « SPECIACLE DISPUNIBLE SUR
 # PARIS », deux bandeaux d'œuvre au titre bien lu, étaient écartés de même : « DISPONIBLE » et « SPECTACLE »
 # admettent aussi une lettre mal lue (le préfixe « DISPON » reste reconnu tel quel). Leur forme approchée commence un
-# mot : sinon « RESPECTABLE », dans un titre, contient « SPECTABLE » et passe pour un accès.
+# mot : sinon « RESPECTABLE », dans un titre, contient « SPECTABLE » et passe pour un accès. « SPECTACLE » exact reste
+# reconnu partout, même avec un glyphe parasite collé devant (« ISPECTACLE »).
 _THEATRE = ("T", "H", "[EÉ]", "[AÂ]", "T", "R", "E")
 _THEATRE_FLOU = _flou(_THEATRE)
 _DISPONIBLE_FLOU = r"\b(?:" + _flou(tuple("DISPONIBLE")) + ")"
-_SPECTACLE_FLOU = r"\b(?:" + _flou(tuple("SPECTACLE")) + ")"
+_SPECTACLE_FLOU = r"SPECTACLE|\b(?:" + _flou(tuple("SPECTACLE")) + ")"
 ACCES = re.compile(r"D[I1J]SPON|" + _DISPONIBLE_FLOU + r"|AU\W*\w?\W*[CG]IN[EÉ]MA|AU\W*\w?\W*(?:" + _THEATRE_FLOU
                    + r")|" + _SPECTACLE_FLOU + r"|LIBRAIRIE|BIENT[OÔ]T|[^\W\d_]{3,}\W*20\d\d\W*EN\W*TOURN[EÉ]E",
                    re.IGNORECASE)

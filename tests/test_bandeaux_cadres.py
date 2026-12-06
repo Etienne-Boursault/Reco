@@ -98,6 +98,7 @@ def test_acces_refuse_theatre_avec_deux_lettres_mal_lues(acces):
     "SPECIACLE À PARIS",
     "XISPONIBLE SUR ARTE", "DISPONIBXE SUR ARTE", "DISPONIBLX SUR ARTE",
     "XPECTACLE À PARIS", "SPECTAXLE À PARIS", "SPECTACLX À PARIS",
+    "ISPECTACLE À PARIS", "1SPECTACLE À PARIS",  # un glyphe parasite collé devant le mot bien lu
 ])
 def test_acces_reconnait_disponible_et_spectacle_avec_une_lettre_mal_lue(acces):
     assert _cadres(f"MON TITRE\n{acces}") == ("MON TITRE", acces)
