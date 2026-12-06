@@ -391,7 +391,8 @@ COMMANDE_FINALISE = ("pour la relancer, arrêter la page, puis lancer lire-bande
 
 def _episode_youtube(source: str) -> None:
     """Une fiche `yt-…` transcrite depuis YouTube, avec sa transcription."""
-    fiche = {"guid": YT, "title": "Un épisode YouTube", "transcriptSource": "youtube", "transcriptStatus": "auto"}
+    fiche = {"guid": YT, "title": "Un épisode YouTube", "transcriptSource": "youtube", "transcriptStatus": "auto",
+             "youtubeUrl": "https://www.youtube.com/watch?v=aaaaaaaaaaa"}
     (common.EPISODES_DIR / source / f"{YT}.json").write_text(json.dumps(fiche), encoding="utf-8")
     transcription = common.transcript_path_for(source, YT)
     transcription.parent.mkdir(parents=True, exist_ok=True)

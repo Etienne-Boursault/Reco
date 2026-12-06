@@ -141,14 +141,16 @@ un interrupteur.
 Le 1/12/2026 à 19 h 38, au vu du schéma de la chaîne, Étienne a demandé : « C'est encore du séquentiel,
 non ? ». Il a répondu « R1 A » : **l'extraction de l'audio n'attend plus jamais les bandeaux**, et le
 rapprochement des bandeaux avec l'audio, réécoute comprise, est une **étape à part**, lancée à chaque
-passage dès que l'audio et les bandeaux d'un épisode sont là, lecture à la main comprise. L'ordre d'un
-passage : détecter, transcrire, extraire, `lire-bandeaux`, `rapprocher`, chercher les liens, finaliser.
+passage dès que l'audio et les bandeaux d'un épisode sont là, lecture à la main comprise. Le 4/12/2026,
+Étienne a demandé que la lecture se fasse **vraiment en parallèle de la transcription** : elle part, détachée,
+juste après la détection, et le passage continue sans l'attendre. L'ordre d'un passage : détecter, lancer
+`lire-bandeaux` en fond, transcrire, extraire, `rapprocher`, chercher les liens, finaliser.
 
 - **L'interrupteur** : `RECO_BANDEAUX=1` dans le `.env`. Coupé par défaut (absent, vide ou toute
   autre valeur) : les étapes `lire-bandeaux` et `rapprocher` ne partent pas, l'extraction n'inscrit rien
   et n'attend rien, et sa consigne reste celle d'avant, à l'octet près. Seule la valeur `1` l'active.
 - **Ce qu'il active** :
-  1. **l'étape** `lire-bandeaux`, **indépendante de l'extraction** : lancée après elle dans le passage, et
+  1. **l'étape** `lire-bandeaux`, **indépendante de l'extraction** : lancée en fond dès la détection, et
      jamais attendue. Elle télécharge la
      vidéo, lit les bandeaux (environ une minute au rejeu du 1/12/2026 : 53 à 58 s par épisode) et écrit `tools/output/bandeaux/<source>/<guid>.json`,
      hors de Git, comme les transcriptions. Seuls les épisodes transcrits depuis YouTube en ont, tant que la chaîne
@@ -181,7 +183,12 @@ passage : détecter, transcrire, extraire, `lire-bandeaux`, `rapprocher`, cherch
   `docker compose up -d --force-recreate review`, sous le verrou du passage.
 - **Les bornes de la lecture** : l'étape est coupée à **10 min** (`timeout`, puis `docker stop` sur le conteneur,
   qui porte un nom propre au passage, `reco-bandeaux-<n° du passage>`, parce que le service a déjà
-  son `container_name`). Un échec est noté `echec lire-bandeaux` et le passage continue. La sonde
+  son `container_name`). **Une seule lecture à la fois** : la lecture détachée garde le verrou
+  `/tmp/reco-bandeaux.lock` jusqu'à sa fin, et un passage qui le trouve pris écrit « lecture des bandeaux
+  encore en cours » et ne relance rien ; elle lâche celui du passage, pour que le suivant ne l'attende pas.
+  Sa sortie va dans `logs/bandeaux-<mois>.log`, et son code de sortie dans `lire-bandeaux.code`, à côté des
+  fichiers du tableau de bord : le passage suivant le lit sous le verrou, note `echec lire-bandeaux` s'il
+  n'est pas 0, puis l'efface. Le passage, lui, continue toujours. La sonde
   `a-lire-bandeaux` répond 0 (un épisode à lire) ou 3 (rien à lire, ou interrupteur coupé) ; tout
   autre code est un échec noté `echec a-lire-bandeaux`, et la chaîne continue : 1 est ce que rend
   `docker compose run` quand le démon ne répond pas, 2 une panne de la sonde. Le passage ne lit qu'un

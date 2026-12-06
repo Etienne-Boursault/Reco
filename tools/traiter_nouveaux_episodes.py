@@ -585,7 +585,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.etape in bandeaux_v1.SONDES:
-        return bandeaux_v1.sonder(args.etape, args.source, load_state, _transcrits, _youtube_episodes)
+        return bandeaux_v1.sonder(args.etape, args.source, load_state, _youtube_episodes)
     if args.etape in SONDES:
         libelle, sonde = SONDES[args.etape]
         pending = sonde(args.source, load_state(args.source))
@@ -624,7 +624,7 @@ def _executer(args: argparse.Namespace, notify: Notify) -> int:
 
 def _executer_etape(args: argparse.Namespace, notify: Notify) -> int:
     if args.etape == "lire-bandeaux":  # lecture seule, hors de `_state` qui sauverait l'état lu au départ
-        return bandeaux_v1.lire(args.source, load_state(args.source), _transcrits(args.source), une=args.une, guid=args.guid)
+        return bandeaux_v1.lire(args.source, load_state(args.source), _youtube_episodes(args.source), une=args.une, guid=args.guid)
     with _state(args.source) as state:
         if args.etape == "transcrire":
             return transcrire(args.source, notify, state, model=args.modele_transcription)

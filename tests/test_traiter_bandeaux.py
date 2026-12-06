@@ -86,7 +86,8 @@ def test_la_cause_accorde_essai_au_nombre(contenu, essais, attendu):
     pytest.param("yt-a", {}, True, True, True, False, id="extrait-inscrit-finalise"),
     pytest.param("yt-a", {}, False, False, True, False, id="pas-extrait-mais-finalise"),
     pytest.param("S6-E01", {}, False, False, False, False, id="acast"),
-    pytest.param("yt-a", {"transcriptStatus": "pending"}, False, False, False, False, id="pas-transcrit"),
+    pytest.param("yt-a", {"transcriptStatus": "pending"}, False, False, False, True, id="pas-transcrit"),
+    pytest.param("yt-a", {"youtubeUrl": None}, False, False, False, False, id="sans-video"),
     pytest.param("yt-a", {"transcriptStatus": "validated"}, False, False, False, True, id="transcription-validee"),
 ])
 def test_suivi_dit_si_la_chaine_lit_encore_l_episode(contenu, guid, champs, extrait, inscrit, finalise, attendu):
@@ -98,11 +99,47 @@ def test_suivi_dit_si_la_chaine_lit_encore_l_episode(contenu, guid, champs, extr
     assert bv.suivi(SOURCE, _fiche(guid), etat) is attendu
 
 
-def test_suivi_sans_fichier_de_transcription_est_faux(contenu):
-    _episode(contenu, "yt-a")
-    common.transcript_path_for(SOURCE, "yt-a").unlink()
+def _detecte(contenu, guid: str = "yt-a") -> None:
+    """Un épisode tel que la détection l'écrit : sa vidéo, ni transcription, ni `transcriptSource`."""
+    _episode(contenu, guid, transcriptStatus="none")
+    fiche = _fiche(guid)
+    del fiche["transcriptSource"]
+    (common.EPISODES_DIR / SOURCE / f"{common.slugify(guid)}.json").write_text(json.dumps(fiche), encoding="utf-8")
+    common.transcript_path_for(SOURCE, guid).unlink()
 
-    assert bv.suivi(SOURCE, _fiche(), _etat()) is False
+
+def test_suivi_part_de_la_detection_sans_attendre_la_transcription(contenu):
+    """Demande d'Étienne du 4/12/2026 : lire les bandeaux en parallèle de la transcription, dès la détection."""
+    _detecte(contenu)
+
+    assert bv.suivi(SOURCE, _fiche(), _etat()) is True
+
+
+def test_la_sonde_et_la_lecture_lisent_un_episode_tout_juste_detecte(contenu, monkeypatch):
+    """La transcription posera `transcriptSource: youtube` (la vidéo d'abord) : la lecture le suppose, sans l'écrire."""
+    monkeypatch.setenv("RECO_BANDEAUX", "1")
+    _detecte(contenu)
+    avant = _fiche()
+    appels: list = []
+    _doublures(monkeypatch, appels)
+
+    assert tne.main(["a-lire-bandeaux", "--source", SOURCE]) == 0
+    assert tne.main(["lire-bandeaux", "--source", SOURCE, "--notify", "none", "--une"]) == 0
+
+    assert appels == [URL] and _fichier("yt-a")["etat"] == "lu"
+    assert _fiche() == avant  # la fiche de l'épisode n'est pas touchée
+    assert tne.main(["a-lire-bandeaux", "--source", SOURCE]) == 3
+
+
+def test_un_episode_transcrit_depuis_acast_n_est_pas_lu_mais_marque_sans(contenu, monkeypatch):
+    monkeypatch.setenv("RECO_BANDEAUX", "1")
+    _episode(contenu, "yt-a", transcriptSource="acast")
+    appels: list = []
+    _doublures(monkeypatch, appels)
+
+    assert tne.main(["lire-bandeaux", "--source", SOURCE, "--notify", "none", "--une"]) == 0
+
+    assert appels == [] and _fichier("yt-a")["etat"] == "sans"
 
 
 # ===== ligne 1 : interrupteur coupé =========================================
@@ -257,12 +294,18 @@ def test_attente_etat_illisible_dit_inconnu_seulement_quand_la_lecture_reste_a_f
     assert bv.attente(SOURCE, _fiche(), None, env=MIS) is None
 
 
-def test_attente_sans_fiche_ou_pas_transcrit_ne_dit_rien(contenu):
-    _episode(contenu, "yt-a", transcriptStatus="pending")
+def test_attente_sans_fiche_ou_sans_video_ne_dit_rien(contenu):
+    _episode(contenu, "yt-a", youtubeUrl=None)
 
     assert bv.attente(SOURCE, None, _etat(), env=MIS) is None
     assert bv.attente(SOURCE, _fiche(), _etat(), env=MIS) is None
     assert bv.attente(SOURCE, _fiche(), None, env=MIS) is None
+
+
+def test_attente_d_un_episode_tout_juste_detecte(contenu):
+    _detecte(contenu)
+
+    assert bv.attente(SOURCE, _fiche(), _etat(), env=MIS) == "fichier absent"
 
 
 # ===== lecture abandonnée ==================================================
@@ -354,7 +397,7 @@ def test_a_lire_avec_guid_passe_outre_l_interrupteur_et_le_suivi_pour_la_mesure(
 def test_sonde_en_panne_rend_2_et_le_journal_dit_laquelle(contenu, monkeypatch, caplog):
     """Une exception non rattrapée rendrait 1 : la panne ne doit être ni « rien à lire » (3) ni un code de Docker."""
     monkeypatch.setenv("RECO_BANDEAUX", "1")
-    monkeypatch.setattr(tne, "_transcrits", _echoue(OSError("disque")))
+    monkeypatch.setattr(tne, "_youtube_episodes", _echoue(OSError("disque")))
 
     with caplog.at_level("ERROR"):
         assert tne.main(["a-lire-bandeaux", "--source", SOURCE]) == 2
