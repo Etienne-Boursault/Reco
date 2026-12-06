@@ -188,6 +188,9 @@ juste après la détection, et le passage continue sans l'attendre. L'ordre d'un
   son `container_name`). **Une seule lecture à la fois** : la lecture détachée garde le verrou
   `/tmp/reco-bandeaux.lock` jusqu'à sa fin, et un passage qui le trouve pris écrit « lecture des bandeaux
   encore en cours » et ne relance rien ; elle lâche celui du passage, pour que le suivant ne l'attende pas.
+  Piège de `dash` (le `sh` de venus) : la lecture part d'un sous-shell qui ferme ce verrou par `exec 9>&-`.
+  Écrit `fonction 9>&- &`, le sous-shell en gardait une copie, et tant que la lecture tournait, chaque passage
+  sortait sans rien faire ni rien noter (vu par la CI de la PR #280, 6/12/2026).
   Sa sortie va dans `logs/bandeaux-<mois>.log`, et son code de sortie dans `lire-bandeaux.code`, à côté des
   fichiers du tableau de bord : le passage suivant le lit sous le verrou, note `echec lire-bandeaux` s'il
   n'est pas 0, puis l'efface. Le passage, lui, continue toujours. La sonde
