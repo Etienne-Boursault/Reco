@@ -83,6 +83,13 @@ def test_l_offre_amazon_de_hbo_max_garde_la_recherche_de_prime_video():
     assert "primevideo.com" in link["url"]
 
 
+def test_une_autre_plateforme_dont_le_nom_commence_par_max_garde_le_repli():
+    """Seuls « Max » et « HBO Max » et leurs offres perdent leur bouton (revue
+    de la PR #282) : une plateforme « Max Kino » garde le repli DuckDuckGo."""
+    link = _provider_link("Max Kino", "Friends")
+    assert "duckduckgo.com" in link["url"]
+
+
 # ===== Fallback ===========================================================
 def test_unknown_provider_falls_back_to_duckduckgo():
     link = _provider_link("Plateforme Inconnue 42", "Mortel")

@@ -429,3 +429,10 @@ def test_le_mot_tspd_dans_un_texte_ne_suffit_pas():
     r = classify("https://exemple-quelconque.fr/page",
                  FetchOutcome(200, "<html><body>TSPD</body></html>"))
     assert r.verdict == "dead"
+
+
+def test_un_defi_qui_appelle_ses_scripts_par_une_adresse_complete_nest_pas_mort():
+    """Le même défi écrit avec l'adresse complète du script (revue de la PR #282)."""
+    corps = '<html><head><script src="https://www.exemple.fr/TSPD/?type=18"></script></head></html>'
+    r = classify("https://www.exemple.fr/page", FetchOutcome(200, corps))
+    assert r.verdict == "unknown"

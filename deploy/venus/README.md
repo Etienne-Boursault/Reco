@@ -78,7 +78,9 @@ des films et séries par `enrich_tmdb` (clé `TMDB_API_KEY` dans `.env` ; si ell
 ou si TMDB répond mal, l'épisode est finalisé quand même et le message le signale ;
 une plateforme sans recherche publique ou disparue — Orange VOD et SFR Play depuis le
 2026-11-13, HBO Max depuis le 2026-12-07 (« MAX A » : sa page de titre se pose à la
-main dans les `links` de la reco) — ne reçoit aucun bouton, et deux offres qui mènent à la même recherche
+main dans les `links` de la reco ; les fiches d'œuvre déjà publiées la gardent dans
+leur `watchProviders`, avec la même adresse que la reco, sinon la page de l'œuvre
+montre deux boutons) — ne reçoit aucun bouton, et deux offres qui mènent à la même recherche
 n'en reçoivent qu'un, cf. `tools/tmdb_providers.py`),
 puis conversion en œuvres et mentions par `publier_episode.py`, et un message Matrix
 qui liste **ce qui reste à faire à la main**, reco par reco. Ce qui demande un jugement

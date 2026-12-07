@@ -81,7 +81,9 @@ SANS_RECHERCHE: tuple[str, ...] = (
 # de recherche, une page directe posée à la main dans `links` quand l'œuvre est
 # sur HBO Max. Testé APRÈS les motifs, et non dans `SANS_RECHERCHE` : « HBO Max
 # Amazon Channel » se regarde sur Prime Video, dont la recherche marche.
-_HBO_MAX_RE = re.compile(r"(hbo )?max\b")
+# Le nom entier est comparé (« Max », « HBO Max », « HBO Max Standard with
+# Ads »…) : une autre plateforme dont le nom commence par « Max » garde le repli.
+_HBO_MAX_RE = re.compile(r"(hbo )?max( (standard|basic|premium|ultimate)\b.*)?")
 
 # Patterns appliqués DANS L'ORDRE quand le nom du provider ne match aucune
 # entrée exacte. La 1ère règle qui matche gagne.
@@ -127,7 +129,7 @@ def _provider_link(provider_name: str, title: str) -> dict | None:
         if needle in name_lc:
             return {"label": provider_name, "url": r["url"].format(q=q), "ethics": r["ethics"]}
     # 3) HBO Max : ni recherche, ni repli (voir `_HBO_MAX_RE`).
-    if _HBO_MAX_RE.match(name_lc):
+    if _HBO_MAX_RE.fullmatch(name_lc):
         return None
     # 4) fallback : recherche neutre (DuckDuckGo, pas Google).
     return {

@@ -83,8 +83,11 @@ PAGE_VIDE_ATTENDUE = frozenset({
 #: n'a pas de titre, mais il ne dit rien de la ressource. Constaté le
 #: 2026-12-07 : Gallimard sert au serveur du contrôle le défi de F5 (scripts sous `/TSPD/`),
 #: et la vraie page au poste ; le contrôle du jour a compté 5 faux morts
-#: (« MAX A »). On reconnaît l'appel aux scripts du défi, pas le nom de l'hôte.
-_DEFI_ANTI_ROBOT_RE = re.compile(r"""["'(]/TSPD/\?type=""")
+#: (« MAX A »). On reconnaît l'appel aux scripts du défi, pas le nom de l'hôte,
+#: que l'adresse du script soit relative ou complète (`https://hôte/TSPD/…`).
+#: Revers accepté : derrière ce défi, une page vraiment morte reste
+#: « invérifiable » ; seul un navigateur peut trancher.
+_DEFI_ANTI_ROBOT_RE = re.compile(r"""["'(](?:https?://[^"'/\s]+)?/TSPD/\?type=""")
 
 _RECHERCHE_RE = re.compile(r"/(results|search|recherche)([/?#]|$)|[?&](search_query|term)=",
                            re.IGNORECASE)
