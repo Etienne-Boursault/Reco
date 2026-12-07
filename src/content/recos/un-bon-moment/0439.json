@@ -88,11 +88,6 @@
       "url": "https://www.netflix.com/search?q=Bad%20Boys%202"
     },
     {
-      "ethics": "neutral",
-      "label": "HBO Max",
-      "url": "https://play.max.com/search?q=Bad%20Boys%202"
-    },
-    {
       "ethics": "avoid",
       "label": "HBO Max Amazon Channel",
       "url": "https://www.primevideo.com/-/fr/search/?phrase=Bad%20Boys%202"

@@ -79,6 +79,13 @@ PAGE_VIDE_ATTENDUE = frozenset({
 #: rendue par le navigateur, pas absente. Sur la passe du 2026-11-02, les 38
 #: recherches YouTube « mortes » s'ouvraient toutes dans Edge, titre compris.
 #: Une recherche qui répond 404 reste morte (Molotov, TF1, Sooner, Disney+).
+#: Défi JavaScript d'un pare-feu anti-robot, servi À LA PLACE de la page : il
+#: n'a pas de titre, mais il ne dit rien de la ressource. Constaté le
+#: 2026-12-07 : Gallimard sert au serveur du contrôle le défi de F5 (scripts sous `/TSPD/`),
+#: et la vraie page au poste ; le contrôle du jour a compté 5 faux morts
+#: (« MAX A »). On reconnaît l'appel aux scripts du défi, pas le nom de l'hôte.
+_DEFI_ANTI_ROBOT_RE = re.compile(r"""["'(]/TSPD/\?type=""")
+
 _RECHERCHE_RE = re.compile(r"/(results|search|recherche)([/?#]|$)|[?&](search_query|term)=",
                            re.IGNORECASE)
 
@@ -233,6 +240,9 @@ def classify(url: str, outcome: FetchOutcome) -> ProbeResult:
         if host_in(url, PAGE_VIDE_ATTENDUE):
             return ProbeResult("unknown",
                                f"HTTP {outcome.status} (host qui sert une page vide)")
+        if _DEFI_ANTI_ROBOT_RE.search(outcome.body):
+            return ProbeResult("unknown",
+                               f"HTTP {outcome.status} (défi anti-robot à la place de la page)")
         if _RECHERCHE_RE.search(url):
             return ProbeResult("unknown",
                                f"HTTP {outcome.status} (page de recherche rendue par le navigateur)")

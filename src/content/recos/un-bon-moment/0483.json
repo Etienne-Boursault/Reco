@@ -45,11 +45,6 @@
   "watchProviders": [
     {
       "ethics": "neutral",
-      "label": "HBO Max",
-      "url": "https://play.max.com/search?q=Jumanji"
-    },
-    {
-      "ethics": "neutral",
       "label": "Apple TV Store",
       "url": "https://tv.apple.com/fr/search?term=Jumanji"
     },

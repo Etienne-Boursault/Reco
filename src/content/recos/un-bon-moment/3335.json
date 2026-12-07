@@ -52,6 +52,12 @@
       "kind": "streaming",
       "label": "TMDB — où regarder",
       "url": "https://www.themoviedb.org/tv/95350/watch?locale=FR"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "streaming",
+      "label": "HBO Max",
+      "url": "https://www.hbomax.com/fr/fr/show/8c11d041-6b71-4e54-8369-fdb310e063b8"
     }
   ],
   "quote": "Euh... Lanterns ! [...] Que m'a recommandé Guillaume de l'équipe ! [...] Lanternes c'est une série !",
@@ -65,11 +71,6 @@
     "serie"
   ],
   "watchProviders": [
-    {
-      "ethics": "neutral",
-      "label": "HBO Max",
-      "url": "https://play.max.com/search?q=Lanterns"
-    },
     {
       "ethics": "avoid",
       "label": "HBO Max Amazon Channel",

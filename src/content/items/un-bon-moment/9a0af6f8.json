@@ -25,7 +25,7 @@
     {
       "ethics": "neutral",
       "name": "HBO Max",
-      "url": "https://play.max.com/search?q=Rick%20et%20Morty"
+      "url": "https://www.hbomax.com/fr/fr/show/ab553cdc-e15d-4597-b65f-bec9201fd2dd"
     },
     {
       "ethics": "avoid",
@@ -56,11 +56,6 @@
       "ethics": "neutral",
       "name": "Netflix",
       "url": "https://www.netflix.com/search?q=Rick%20and%20Morty"
-    },
-    {
-      "ethics": "neutral",
-      "name": "HBO Max",
-      "url": "https://play.max.com/search?q=Rick%20and%20Morty"
     },
     {
       "ethics": "avoid",

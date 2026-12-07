@@ -58,7 +58,14 @@
     "openai"
   ],
   "id": "ubm-0412",
-  "links": [],
+  "links": [
+    {
+      "ethics": "neutral",
+      "kind": "streaming",
+      "label": "HBO Max",
+      "url": "https://www.hbomax.com/fr/fr/movie/fb8e0a90-14e6-4e91-8b85-48e2b052685d"
+    }
+  ],
   "quote": "Non, Blood Diamond.",
   "recommendedBy": "Kyan Khojandi",
   "sourceId": "un-bon-moment",
@@ -70,11 +77,6 @@
     "film"
   ],
   "watchProviders": [
-    {
-      "ethics": "neutral",
-      "label": "HBO Max",
-      "url": "https://play.max.com/search?q=Blood%20Diamond"
-    },
     {
       "ethics": "avoid",
       "label": "HBO Max Amazon Channel",

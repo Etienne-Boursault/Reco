@@ -57,7 +57,14 @@
     "openai"
   ],
   "id": "ubm-0507",
-  "links": [],
+  "links": [
+    {
+      "ethics": "neutral",
+      "kind": "streaming",
+      "label": "HBO Max",
+      "url": "https://www.hbomax.com/fr/fr/movie/3d58e90c-981c-4e3e-b05b-fc608e8c65d6"
+    }
+  ],
   "quote": "pardon tu voulais dire slumdog millionnaire",
   "recommendedBy": "Kyan Khojandi",
   "sourceId": "un-bon-moment",
@@ -78,11 +85,6 @@
       "ethics": "avoid",
       "label": "Paramount+ Amazon Channel",
       "url": "https://www.primevideo.com/-/fr/search/?phrase=Slumdog%20Millionaire"
-    },
-    {
-      "ethics": "neutral",
-      "label": "HBO Max",
-      "url": "https://play.max.com/search?q=Slumdog%20Millionaire"
     },
     {
       "ethics": "neutral",

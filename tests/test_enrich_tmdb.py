@@ -69,6 +69,20 @@ def test_plateforme_sans_recherche_ne_recoit_aucun_lien(name):
     assert _provider_link(name, "Mortel") is None
 
 
+@pytest.mark.parametrize("name", ["Max", "HBO Max", "HBO Max Standard with Ads"])
+def test_hbo_max_ne_recoit_ni_recherche_ni_repli(name):
+    """La recherche de HBO Max (ex-Max) répond 404 : 26 liens morts au contrôle
+    du 2026-12-07 (« MAX A »). Pas de lien, et pas le repli DuckDuckGo."""
+    assert _provider_link(name, "Friends") is None
+
+
+def test_l_offre_amazon_de_hbo_max_garde_la_recherche_de_prime_video():
+    """« HBO Max Amazon Channel » se regarde sur Prime Video, dont la recherche
+    marche : seule la recherche propre à HBO Max disparaît."""
+    link = _provider_link("HBO Max Amazon Channel", "Friends")
+    assert "primevideo.com" in link["url"]
+
+
 # ===== Fallback ===========================================================
 def test_unknown_provider_falls_back_to_duckduckgo():
     link = _provider_link("Plateforme Inconnue 42", "Mortel")

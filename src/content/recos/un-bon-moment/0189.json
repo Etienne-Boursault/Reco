@@ -41,7 +41,14 @@
     "openai"
   ],
   "id": "ubm-0189",
-  "links": [],
+  "links": [
+    {
+      "ethics": "neutral",
+      "kind": "streaming",
+      "label": "HBO Max",
+      "url": "https://www.hbomax.com/fr/fr/movie/05042fc5-444f-4313-a375-827c5bc69a06"
+    }
+  ],
   "quote": "l'autre fois, je n'allais pas bien, je regardais Benjamin Button.",
   "sourceId": "un-bon-moment",
   "status": "discarded",
@@ -71,11 +78,6 @@
       "ethics": "neutral",
       "label": "SFR Play",
       "url": "https://www.sfrplay.fr/recherche?q=Benjamin%20Button"
-    },
-    {
-      "ethics": "neutral",
-      "label": "HBO Max",
-      "url": "https://play.max.com/search?q=Benjamin%20Button"
     },
     {
       "ethics": "avoid",

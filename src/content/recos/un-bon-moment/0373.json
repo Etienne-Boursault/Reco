@@ -48,7 +48,14 @@
     "openai"
   ],
   "id": "ubm-0373",
-  "links": [],
+  "links": [
+    {
+      "ethics": "neutral",
+      "kind": "streaming",
+      "label": "HBO Max",
+      "url": "https://www.hbomax.com/fr/fr/movie/012cacbd-5893-4379-b7a6-d3737c61d4b5"
+    }
+  ],
   "quote": "C'est Matrix.",
   "sourceId": "un-bon-moment",
   "status": "discarded",
@@ -78,11 +85,6 @@
       "ethics": "neutral",
       "label": "SFR Play",
       "url": "https://www.sfrplay.fr/recherche?q=Matrix"
-    },
-    {
-      "ethics": "neutral",
-      "label": "HBO Max",
-      "url": "https://play.max.com/search?q=Matrix"
     },
     {
       "ethics": "avoid",

@@ -400,3 +400,32 @@ def test_les_hotes_a_page_vide_sont_ecrits_sans_www():
     inatteignable, et la garde muette."""
     for h in PAGE_VIDE_ATTENDUE:
         assert not h.startswith("www."), h
+
+
+# Gallimard sert au serveur du contrôle, et pas au poste, le défi JavaScript de son pare-feu
+# (F5, scripts sous `/TSPD/`) : une page sans titre. Le contrôle du 2026-12-07
+# l'a pris pour 5 liens morts (« MAX A »). La signature du défi, pas le nom de
+# l'hôte : un autre site derrière le même pare-feu est reconnu aussi.
+_DEFI_F5 = ('<!DOCTYPE html><html lang="fr"><head><script type="text/javascript">'
+            '(function(){window["loaderConfig"] = "/TSPD/?type=19";})();</script>'
+            '<script type="text/javascript" src="/TSPD/?type=18"></script></head></html>')
+
+
+def test_un_defi_anti_robot_sans_titre_nest_pas_mort():
+    r = classify("https://www.gallimard.fr/catalogue/broadway/9782072963674",
+                 FetchOutcome(200, _DEFI_F5))
+    assert r.verdict == "unknown"
+    assert "anti-robot" in r.detail
+
+
+def test_la_meme_page_gallimard_avec_son_titre_reste_vivante():
+    r = classify("https://www.gallimard.fr/catalogue/broadway/9782072963674",
+                 FetchOutcome(200, "<html><title>Broadway | Gallimard</title></html>"))
+    assert r.verdict == "alive"
+
+
+def test_le_mot_tspd_dans_un_texte_ne_suffit_pas():
+    """Seul l'appel aux scripts du défi compte, pas le mot dans une page morte."""
+    r = classify("https://exemple-quelconque.fr/page",
+                 FetchOutcome(200, "<html><body>TSPD</body></html>"))
+    assert r.verdict == "dead"

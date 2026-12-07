@@ -33,7 +33,14 @@
     "openai"
   ],
   "id": "ubm-0812",
-  "links": [],
+  "links": [
+    {
+      "ethics": "neutral",
+      "kind": "streaming",
+      "label": "HBO Max",
+      "url": "https://www.hbomax.com/fr/fr/movie/59f8d3bb-5c45-431d-80cd-331eafac0b81"
+    }
+  ],
   "quote": "J'ai peur un peu du 4.",
   "recommendedBy": "Kyan Khojandi",
   "sourceId": "un-bon-moment",
@@ -45,11 +52,6 @@
     "film"
   ],
   "watchProviders": [
-    {
-      "ethics": "neutral",
-      "label": "HBO Max",
-      "url": "https://play.max.com/search?q=Matrix%20Resurrections"
-    },
     {
       "ethics": "avoid",
       "label": "HBO Max Amazon Channel",

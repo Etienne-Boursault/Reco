@@ -48,11 +48,6 @@
   ],
   "watchProviders": [
     {
-      "ethics": "neutral",
-      "label": "HBO Max",
-      "url": "https://play.max.com/search?q=Titan"
-    },
-    {
       "ethics": "avoid",
       "label": "HBO Max Amazon Channel",
       "url": "https://www.primevideo.com/-/fr/search/?phrase=Titan"

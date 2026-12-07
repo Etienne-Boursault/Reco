@@ -29,7 +29,14 @@
     "openai"
   ],
   "id": "ubm-0437",
-  "links": [],
+  "links": [
+    {
+      "ethics": "neutral",
+      "kind": "streaming",
+      "label": "HBO Max",
+      "url": "https://www.hbomax.com/fr/fr/show/ab553cdc-e15d-4597-b65f-bec9201fd2dd"
+    }
+  ],
   "quote": "en gros les gens qui font Rik et Morty font un autre dessin animé qui est incroyable",
   "sourceId": "un-bon-moment",
   "status": "discarded",
@@ -49,11 +56,6 @@
       "ethics": "neutral",
       "label": "Netflix Standard with Ads",
       "url": "https://www.netflix.com/search?q=Rick%20et%20Morty"
-    },
-    {
-      "ethics": "neutral",
-      "label": "HBO Max",
-      "url": "https://play.max.com/search?q=Rick%20et%20Morty"
     },
     {
       "ethics": "avoid",
