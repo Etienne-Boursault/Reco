@@ -108,11 +108,6 @@
   ],
   "watchProviders": [
     {
-      "ethics": "neutral",
-      "label": "HBO Max",
-      "url": "https://play.max.com/search?q=Succession"
-    },
-    {
       "ethics": "avoid",
       "label": "HBO Max Amazon Channel",
       "url": "https://www.primevideo.com/detail?gti=amzn1.dv.gti.25914a60-7121-4977-9f38-c4a5b620208b"

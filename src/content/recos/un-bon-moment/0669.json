@@ -95,11 +95,6 @@
   ],
   "watchProviders": [
     {
-      "ethics": "neutral",
-      "label": "HBO Max",
-      "url": "https://play.max.com/search?q=Silicon%20Valley"
-    },
-    {
       "ethics": "avoid",
       "label": "HBO Max Amazon Channel",
       "url": "https://www.primevideo.com/-/fr/search/?phrase=Silicon%20Valley"

@@ -52,6 +52,12 @@
       "kind": "info",
       "label": "TMDB",
       "url": "https://www.themoviedb.org/movie/64690"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "streaming",
+      "label": "HBO Max",
+      "url": "https://www.hbomax.com/fr/fr/movie/b8dc15dc-dc38-4a12-bbe2-8fef383352e5"
     }
   ],
   "quote": "c'est le réalisateur de Drive, qui a un nom à prononcer, mais qui est trop fort.",
@@ -89,11 +95,6 @@
       "label": "Paramount+ Amazon Channel",
       "url": "https://www.primevideo.com/-/fr/search/?phrase=Drive",
       "ethics": "avoid"
-    },
-    {
-      "label": "HBO Max",
-      "url": "https://play.max.com/search?q=Drive",
-      "ethics": "neutral"
     },
     {
       "label": "Paramount Plus Premium",

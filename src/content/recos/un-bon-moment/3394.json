@@ -52,6 +52,12 @@
       "kind": "streaming",
       "label": "TMDB — où regarder",
       "url": "https://www.themoviedb.org/tv/228305-task/watch?locale=FR"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "streaming",
+      "label": "HBO Max",
+      "url": "https://www.hbomax.com/fr/fr/show/86bc816f-97a7-4cd6-8d53-08d5e6337063"
     }
   ],
   "quote": "Et là, il y a une dernière série qui s'appelle Task avec Mark Ruffalo.",
@@ -65,11 +71,6 @@
     "serie"
   ],
   "watchProviders": [
-    {
-      "ethics": "neutral",
-      "label": "HBO Max",
-      "url": "https://play.max.com/search?q=Task"
-    },
     {
       "ethics": "avoid",
       "label": "Amazon Video",

@@ -40,7 +40,14 @@
     "openai"
   ],
   "id": "ubm-0711",
-  "links": [],
+  "links": [
+    {
+      "ethics": "neutral",
+      "kind": "streaming",
+      "label": "HBO Max",
+      "url": "https://www.hbomax.com/fr/fr/movie/14552c93-d318-4563-a00b-343df7e35d0b"
+    }
+  ],
   "quote": "Vous aviez compris Inception, non ?",
   "sourceId": "un-bon-moment",
   "status": "discarded",
@@ -55,11 +62,6 @@
       "ethics": "avoid",
       "label": "Amazon Prime Video",
       "url": "https://www.primevideo.com/-/fr/search/?phrase=Inception"
-    },
-    {
-      "ethics": "neutral",
-      "label": "HBO Max",
-      "url": "https://play.max.com/search?q=Inception"
     },
     {
       "ethics": "avoid",

@@ -77,7 +77,10 @@ dont la passe Qobuz se coupe par `RECO_QOBUZ=0` (voir plus bas) —, fiches « o
 des films et séries par `enrich_tmdb` (clé `TMDB_API_KEY` dans `.env` ; si elle manque
 ou si TMDB répond mal, l'épisode est finalisé quand même et le message le signale ;
 une plateforme sans recherche publique ou disparue — Orange VOD et SFR Play depuis le
-2026-11-13 — ne reçoit aucun bouton, et deux offres qui mènent à la même recherche
+2026-11-13, HBO Max depuis le 2026-12-07 (« MAX A » : sa page de titre se pose à la
+main dans les `links` de la reco ; les fiches d'œuvre déjà publiées la gardent dans
+leur `watchProviders`, avec la même adresse que la reco, sinon la page de l'œuvre
+montre deux boutons) — ne reçoit aucun bouton, et deux offres qui mènent à la même recherche
 n'en reçoivent qu'un, cf. `tools/tmdb_providers.py`),
 puis conversion en œuvres et mentions par `publier_episode.py`, et un message Matrix
 qui liste **ce qui reste à faire à la main**, reco par reco. Ce qui demande un jugement
@@ -653,6 +656,11 @@ fois par site. Rapports dans `~/reco-liens/liens-AAAA-MM-JJ.{md,json}`, journal 
 liens sont morts depuis la vérification précédente (`~/reco-liens/etat.json`), et
 rien n'est jamais retiré du site. Les liens internes, eux, se vérifient dans la CI
 après chaque build (`tools/verifier_liens.py internes dist`).
+
+Une page sans titre n'est pas forcément morte : certains sites servent aux robots, à la
+place de la page, le défi JavaScript de leur pare-feu (Gallimard, défi F5 aux scripts
+sous `/TSPD/`, constaté le 2026-12-07 : 5 faux morts). `link_check.classify` reconnaît
+l'appel à ces scripts et range le lien parmi les invérifiables, sans regarder l'hôte.
 
 ## Savoir que la chaîne tourne encore : le moniteur « push » de Kuma
 

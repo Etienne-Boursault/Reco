@@ -96,11 +96,6 @@
   ],
   "watchProviders": [
     {
-      "ethics": "neutral",
-      "label": "HBO Max",
-      "url": "https://play.max.com/search?q=Game%20of%20Thrones"
-    },
-    {
       "ethics": "avoid",
       "label": "HBO Max Amazon Channel",
       "url": "https://www.primevideo.com/-/fr/search/?phrase=Game%20of%20Thrones"

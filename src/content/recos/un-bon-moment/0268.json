@@ -33,7 +33,14 @@
     "openai"
   ],
   "id": "ubm-0268",
-  "links": [],
+  "links": [
+    {
+      "ethics": "neutral",
+      "kind": "streaming",
+      "label": "HBO Max",
+      "url": "https://www.hbomax.com/fr/fr/show/52dae4c7-2ab1-4bb9-ab1c-8100fd54e2f9"
+    }
+  ],
   "quote": "Dans Friends, il y a la scène géniale où il y a Ross qui imagine le bruit d'un dinosaure.",
   "recommendedBy": "Kyan Khojandi",
   "sourceId": "un-bon-moment",
@@ -45,11 +52,6 @@
     "serie"
   ],
   "watchProviders": [
-    {
-      "ethics": "neutral",
-      "label": "HBO Max",
-      "url": "https://play.max.com/search?q=Friends"
-    },
     {
       "ethics": "avoid",
       "label": "HBO Max Amazon Channel",

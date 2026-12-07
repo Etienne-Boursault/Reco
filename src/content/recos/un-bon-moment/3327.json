@@ -64,6 +64,12 @@
       "kind": "streaming",
       "label": "TMDB — où regarder",
       "url": "https://www.themoviedb.org/tv/1668/watch?locale=FR"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "streaming",
+      "label": "HBO Max",
+      "url": "https://www.hbomax.com/fr/fr/show/52dae4c7-2ab1-4bb9-ab1c-8100fd54e2f9"
     }
   ],
   "quote": "Complètement fan de Friends",
@@ -91,11 +97,6 @@
       "ethics": "neutral",
       "label": "SFR Play",
       "url": "https://www.sfrplay.fr/recherche?q=Friends"
-    },
-    {
-      "ethics": "neutral",
-      "label": "HBO Max",
-      "url": "https://play.max.com/search?q=Friends"
     },
     {
       "ethics": "avoid",

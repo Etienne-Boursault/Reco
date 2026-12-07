@@ -28,7 +28,14 @@
     "openai"
   ],
   "id": "ubm-0477",
-  "links": [],
+  "links": [
+    {
+      "ethics": "neutral",
+      "kind": "streaming",
+      "label": "HBO Max",
+      "url": "https://www.hbomax.com/fr/fr/movie/4a9c7b65-5122-4c78-ba8e-36eabb043249"
+    }
+  ],
   "quote": "Mortal Kombat est dingue.",
   "sourceId": "un-bon-moment",
   "status": "discarded",
@@ -39,11 +46,6 @@
     "film"
   ],
   "watchProviders": [
-    {
-      "ethics": "neutral",
-      "label": "HBO Max",
-      "url": "https://play.max.com/search?q=Mortal%20Kombat"
-    },
     {
       "ethics": "avoid",
       "label": "HBO Max Amazon Channel",

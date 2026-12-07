@@ -9,6 +9,7 @@ d'appel d'API. Deux outils s'en servent — `enrich_tmdb` à l'enrichissement, e
 """
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
 from urllib.parse import quote
 
@@ -23,7 +24,6 @@ PROVIDER_RULES: dict[str, dict[str, str]] = {
     "Netflix":              {"url": "https://www.netflix.com/search?q={q}",                     "ethics": "neutral"},
     "Apple TV":             {"url": "https://tv.apple.com/fr/search?term={q}",                  "ethics": "neutral"},
     "Paramount Plus":       {"url": "https://www.paramountplus.com/fr/search/?q={q}",           "ethics": "neutral"},
-    "Max":                  {"url": "https://play.max.com/search?q={q}",                       "ethics": "neutral"},
     "Crunchyroll":          {"url": "https://www.crunchyroll.com/fr/search?q={q}",              "ethics": "neutral"},
     "YouTube":              {"url": "https://www.youtube.com/results?search_query={q}",         "ethics": "neutral"},
     "Filmo TV":             {"url": "https://www.filmotv.fr/?txtsearch={q}",                    "ethics": "neutral"},
@@ -75,6 +75,16 @@ SANS_RECHERCHE: tuple[str, ...] = (
     "orange vod", "sfr play",
 )
 
+# HBO Max (ex-Max) n'a plus de recherche publique : play.max.com renvoie vers
+# www.hbomax.com, dont la recherche répond 404. Le contrôle des liens du
+# 2026-12-07 en a trouvé 26 morts ; décision d'Étienne « MAX A » : plus de lien
+# de recherche, une page directe posée à la main dans `links` quand l'œuvre est
+# sur HBO Max. Testé APRÈS les motifs, et non dans `SANS_RECHERCHE` : « HBO Max
+# Amazon Channel » se regarde sur Prime Video, dont la recherche marche.
+# Le nom entier est comparé (« Max », « HBO Max », « HBO Max Standard with
+# Ads »…) : une autre plateforme dont le nom commence par « Max » garde le repli.
+_HBO_MAX_RE = re.compile(r"(hbo )?max( (standard|basic|premium|ultimate)\b.*)?")
+
 # Patterns appliqués DANS L'ORDRE quand le nom du provider ne match aucune
 # entrée exacte. La 1ère règle qui matche gagne.
 # (substring insensible à la casse → règle exacte du dict ci-dessus)
@@ -87,9 +97,8 @@ PROVIDER_PATTERNS: list[tuple[str, dict[str, str]]] = [
     ("apple tv",       {"url": "https://tv.apple.com/fr/search?term={q}",               "ethics": "neutral"}),
     # Variantes Netflix (« Netflix Standard with Ads », « Netflix basic »).
     ("netflix",        {"url": "https://www.netflix.com/search?q={q}",                  "ethics": "neutral"}),
-    # Variantes Paramount+ / HBO Max / Max.
+    # Variantes Paramount+.
     ("paramount",      {"url": "https://www.paramountplus.com/fr/search/?q={q}",        "ethics": "neutral"}),
-    ("hbo max",        {"url": "https://play.max.com/search?q={q}",                     "ethics": "neutral"}),
     # MUBI peut apparaître avec d'autres suffixes (« MUBI Amazon Channel »
     # est déjà capté par "amazon channel" plus haut → avoid).
     ("mubi",           {"url": "https://mubi.com/fr/films?q={q}",                       "ethics": "indie"}),
@@ -102,7 +111,7 @@ def _provider_link(provider_name: str, title: str) -> dict | None:
     """Construit un lien { label, url, ethics } pour un nom de provider TMDB.
 
     Cascade : 0) plateforme sans recherche publique → None, 1) règle exacte,
-    2) pattern substring (1er match), 3) fallback DuckDuckGo. On garde
+    2) pattern substring (1er match), 3) HBO Max → None, 4) fallback DuckDuckGo. On garde
     toujours le `provider_name` original comme `label` pour l'affichage
     (≠ de l'URL cible).
     """
@@ -119,7 +128,10 @@ def _provider_link(provider_name: str, title: str) -> dict | None:
     for needle, r in PROVIDER_PATTERNS:
         if needle in name_lc:
             return {"label": provider_name, "url": r["url"].format(q=q), "ethics": r["ethics"]}
-    # 3) fallback : recherche neutre (DuckDuckGo, pas Google).
+    # 3) HBO Max : ni recherche, ni repli (voir `_HBO_MAX_RE`).
+    if _HBO_MAX_RE.fullmatch(name_lc):
+        return None
+    # 4) fallback : recherche neutre (DuckDuckGo, pas Google).
     return {
         "label": provider_name,
         "url": f"https://duckduckgo.com/?q={quote(title + ' ' + provider_name)}",

@@ -42,6 +42,12 @@
       "kind": "streaming",
       "label": "TMDB — où regarder",
       "url": "https://www.themoviedb.org/tv/206828/watch?locale=FR"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "streaming",
+      "label": "HBO Max",
+      "url": "https://www.hbomax.com/fr/fr/show/26657073-264a-4f77-842e-378d11b2775e"
     }
   ],
   "quote": "Là pour le coup c'est d'une humanité, d'une bizarrerie, d'une spécificité, Down To Fuck Saint Louis, c'est magnifique !",
@@ -55,11 +61,6 @@
     "serie"
   ],
   "watchProviders": [
-    {
-      "ethics": "neutral",
-      "label": "HBO Max",
-      "url": "https://play.max.com/search?q=DTF%20St.%20Louis"
-    },
     {
       "ethics": "avoid",
       "label": "HBO Max Amazon Channel",

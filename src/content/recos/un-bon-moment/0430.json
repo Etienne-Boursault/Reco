@@ -57,7 +57,14 @@
     "openai"
   ],
   "id": "ubm-0430",
-  "links": [],
+  "links": [
+    {
+      "ethics": "neutral",
+      "kind": "streaming",
+      "label": "HBO Max",
+      "url": "https://www.hbomax.com/fr/fr/shows/game-of-thrones/4f6b4985-2dc9-4ab6-ac79-d60f0860b0ac"
+    }
+  ],
   "quote": "Game of Thrones et compagnie",
   "sourceId": "un-bon-moment",
   "status": "discarded",
@@ -68,11 +75,6 @@
     "serie"
   ],
   "watchProviders": [
-    {
-      "ethics": "neutral",
-      "label": "HBO Max",
-      "url": "https://play.max.com/search?q=Game%20of%20Thrones"
-    },
     {
       "ethics": "avoid",
       "label": "HBO Max Amazon Channel",

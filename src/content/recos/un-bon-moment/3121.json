@@ -71,6 +71,12 @@
       "kind": "streaming",
       "label": "TMDB — où regarder",
       "url": "https://www.themoviedb.org/movie/50646/watch?locale=FR"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "streaming",
+      "label": "HBO Max",
+      "url": "https://www.hbomax.com/fr/fr/movie/4580b5c4-1439-4fbd-9d82-dc370dbf7f11"
     }
   ],
   "quote": "J'ai mis Crazy Stupid Love, qui est pour le coup une comédie romantique qui a des petits défauts, mais qui est... Bah, je trouve, elle a des bons persos.",
@@ -102,11 +108,6 @@
     {
       "label": "SFR Play",
       "url": "https://www.sfrplay.fr/recherche?q=Crazy%2C%20Stupid%2C%20Love",
-      "ethics": "neutral"
-    },
-    {
-      "label": "HBO Max",
-      "url": "https://play.max.com/search?q=Crazy%2C%20Stupid%2C%20Love",
       "ethics": "neutral"
     },
     {
