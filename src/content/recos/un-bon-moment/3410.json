@@ -26,6 +26,12 @@
     {
       "ethics": "neutral",
       "kind": "streaming",
+      "label": "Spotify",
+      "url": "https://open.spotify.com/artist/6MG30S5vxbt58qSOv5n9Wf"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "streaming",
       "label": "Deezer",
       "url": "https://www.deezer.com/artist/151951"
     },
