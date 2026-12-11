@@ -24,6 +24,12 @@
     {
       "ethics": "neutral",
       "kind": "streaming",
+      "label": "Spotify",
+      "url": "https://open.spotify.com/album/5Sb84P0BZuvCnYV0xJcNT1"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "streaming",
       "label": "Deezer — QALF infinity",
       "url": "https://www.deezer.com/album/696954181"
     },
