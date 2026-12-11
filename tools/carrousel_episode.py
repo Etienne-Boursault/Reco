@@ -24,6 +24,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import tempfile
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -266,13 +267,55 @@ def textes(ep: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+ESSAIS_RENDU = 3
+DELAI_RENDU = 60
+
+
+def _capturer(cmd: list[str], delai: float) -> None:
+    """Lance Edge et attend qu'il rende la main ; s'il cale, arrête tout son arbre de processus.
+
+    Tuer le seul msedge.exe principal laisse ses processus fils (rendu, GPU, crashpad)
+    tenir le profil et la mémoire du poste (revue de la PR #288, 2026-12-11). Sorties
+    jetées : un tube que les fils gardent ouvert ferait attendre au-delà du délai.
+    """
+    proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        code = proc.wait(timeout=delai)
+    except subprocess.TimeoutExpired:
+        if sys.platform == "win32":
+            subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], capture_output=True, check=False)
+        proc.kill()
+        proc.wait()
+        raise
+    if code:
+        raise subprocess.CalledProcessError(code, cmd)
+
+
 def rendre(page: Path) -> Path:
+    """Capture la page en PNG avec Edge sans interface, en 3 essais de 60 s au plus.
+
+    Edge sans interface cale par moments sur une page (S6-E12 et S6-E13, 10 et 11/12) ;
+    un second essai passe. Chaque essai prend un profil neuf : un profil partagé, encore
+    tenu par l'Edge qui vient de caler, est suspect. Un Edge qui échoue (code non nul)
+    est repris de même.
+    """
     png = page.with_suffix(".png")
     edge = shutil.which("msedge") or str(EDGE)
-    subprocess.run([edge, "--headless", "--disable-gpu", "--hide-scrollbars", "--window-size=1080,1350",
-                    "--virtual-time-budget=8000", f"--screenshot={png}", page.resolve().as_uri()],
-                   check=True, capture_output=True, timeout=120)
-    return png
+    panne = ""
+    for essai in range(1, ESSAIS_RENDU + 1):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profil:
+            try:
+                _capturer([edge, "--headless", "--disable-gpu", "--hide-scrollbars",
+                           "--window-size=1080,1350", "--virtual-time-budget=8000",
+                           f"--user-data-dir={profil}", "--no-first-run",
+                           f"--screenshot={png}", page.resolve().as_uri()], DELAI_RENDU)
+                return png
+            except subprocess.TimeoutExpired:
+                panne = f"a calé plus de {DELAI_RENDU} s"
+            except subprocess.CalledProcessError as erreur:
+                panne = f"a échoué (code {erreur.returncode})"
+            log.warning("rendu de %s : Edge %s (essai %d sur %d)", page.name, panne, essai, ESSAIS_RENDU)
+    raise RuntimeError(f"rendu de {page.name} : Edge {panne} au dernier des {ESSAIS_RENDU} essais")
 
 
 def main(argv: list[str] | None = None) -> int:

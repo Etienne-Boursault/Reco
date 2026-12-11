@@ -218,6 +218,66 @@ def test_a_fresh_id_landing_on_an_unrelated_file_stops_everything(corpus, monkey
     assert not (corpus / "mentions" / SOURCE / "ubm-1.json").exists()
 
 
+# ===== fiches fusionnées (FloodCast, S6-E13, 2026-12-11) =====================
+def _fusionner_apres_publication(corpus, survivant_types=("serie",)) -> tuple[str, str]:
+    """Publie « FloodCast », puis le fusionne à la main dans une autre fiche,
+    comme le fait `fusion_items_doublons.py` : fiche supprimée, 301 noté."""
+    _reco(corpus, "ubm-1", "FloodCast", guid="yt-ancien")
+    (perdant,) = pe.preparer(SOURCE, "yt-ancien", apply=True).items_created
+    _existing_item(corpus, "7e2f2669", "Le FloodCast de Florent Bernard", types=survivant_types)
+    (corpus / "items" / SOURCE / f"{perdant}.json").unlink()
+    (corpus / "redirections-oeuvres.json").write_text(json.dumps(
+        {f"/{SOURCE}/oeuvre/{perdant}": f"/{SOURCE}/oeuvre/7e2f2669"}), encoding="utf-8")
+    return perdant, "7e2f2669"
+
+
+def test_a_work_merged_into_another_is_attached_to_the_survivor(corpus):
+    perdant, survivant = _fusionner_apres_publication(corpus)
+    _reco(corpus, "ubm-2", "FloodCast")
+
+    plan = pe.preparer(SOURCE, GUID, apply=True)
+
+    assert plan.items_reused == [survivant] and plan.items_created == []
+    assert not (corpus / "items" / SOURCE / f"{perdant}.json").exists()
+    assert _json(corpus / "mentions" / SOURCE / "ubm-2.json")["itemId"] == survivant
+
+
+def test_a_merged_work_with_a_suffixed_id_is_attached_to_the_survivor(corpus):
+    """Une fiche née d'une collision porte un suffixe (`-1`, comme Jupiter
+    `43caf779-1`) : fusionnée, elle doit aussi mener à la survivante."""
+    perdant, survivant = _fusionner_apres_publication(corpus)
+    (corpus / "redirections-oeuvres.json").write_text(json.dumps(
+        {f"/{SOURCE}/oeuvre/{perdant}-1": f"/{SOURCE}/oeuvre/{survivant}"}), encoding="utf-8")
+    _reco(corpus, "ubm-2", "FloodCast")
+
+    plan = pe.preparer(SOURCE, GUID, apply=True)
+
+    assert plan.items_reused == [survivant] and plan.items_created == []
+
+
+def test_a_fresh_id_never_takes_the_id_of_a_merged_work(corpus):
+    """Sans type commun avec le survivant, c'est une autre œuvre : elle reçoit
+    un identifiant neuf, mais jamais celui que le 301 masquerait."""
+    perdant, _ = _fusionner_apres_publication(corpus, survivant_types=("podcast",))
+    _reco(corpus, "ubm-2", "FloodCast")
+
+    plan = pe.preparer(SOURCE, GUID, apply=True)
+
+    (cree,) = plan.items_created
+    assert cree != perdant and plan.items_reused == []
+
+
+def test_a_redirection_to_a_missing_survivor_gives_a_fresh_id(corpus):
+    perdant, survivant = _fusionner_apres_publication(corpus)
+    (corpus / "items" / SOURCE / f"{survivant}.json").unlink()
+    _reco(corpus, "ubm-2", "FloodCast")
+
+    plan = pe.preparer(SOURCE, GUID, apply=True)
+
+    (cree,) = plan.items_created
+    assert cree not in (perdant, survivant)
+
+
 # ===== CLI ===================================================================
 def test_cli_exit_codes(corpus, monkeypatch):
     import contextlib

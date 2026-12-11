@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 
+import pytest
 from PIL import Image
 
 import carrousel_episode as ce
@@ -141,10 +142,78 @@ def test_main_ecrit_pages_legendes_et_textes_alternatifs(tmp_path, monkeypatch, 
 
 def test_rendre_demande_a_edge_une_capture_de_la_page(tmp_path, monkeypatch):
     appels = []
-    monkeypatch.setattr(ce.subprocess, "run", lambda cmd, **kw: appels.append(cmd))
+    monkeypatch.setattr(ce, "_capturer", lambda cmd, delai: appels.append(cmd))
     page = tmp_path / "02-reco.html"
     assert ce.rendre(page) == tmp_path / "02-reco.png"
     assert "--window-size=1080,1350" in appels[0] and f"--screenshot={tmp_path / '02-reco.png'}" in appels[0]
+
+
+def _edge_en_panne(pannes: list, appels: list):
+    """Edge sans interface qui subit les pannes données, une par essai, puis capture la page."""
+    def capturer(cmd, delai):
+        appels.append(cmd)
+        if len(appels) <= len(pannes):
+            raise pannes[len(appels) - 1](cmd)
+    return capturer
+
+
+def _cale(cmd):
+    return ce.subprocess.TimeoutExpired(cmd, 60)
+
+
+def _echoue(cmd):
+    return ce.subprocess.CalledProcessError(1, cmd)
+
+
+def test_rendre_reprend_une_page_quand_edge_cale_ou_echoue(tmp_path, monkeypatch):
+    appels = []
+    monkeypatch.setattr(ce, "_capturer", _edge_en_panne([_cale, _echoue], appels))
+    page = tmp_path / "02-reco.html"
+    assert ce.rendre(page) == tmp_path / "02-reco.png"
+    profils = [a for cmd in appels for a in cmd if a.startswith("--user-data-dir=")]
+    assert len(appels) == 3 and len(set(profils)) == 3
+
+
+def test_rendre_s_arrete_apres_trois_essais_bloques(tmp_path, monkeypatch):
+    monkeypatch.setattr(ce, "_capturer", _edge_en_panne([_cale] * 3, []))
+    with pytest.raises(RuntimeError, match=r"02-reco\.html"):
+        ce.rendre(tmp_path / "02-reco.html")
+
+
+class _FauxEdge:
+    """Processus Edge qui ne rend jamais la main tant qu'on ne l'a pas tué."""
+    pid = 4242
+
+    def __init__(self, cmd, **kw):
+        self.tue = False
+
+    def wait(self, timeout=None):
+        if not self.tue:
+            raise ce.subprocess.TimeoutExpired("msedge", timeout)
+        return 1
+
+    def kill(self):
+        self.tue = True
+
+
+def test_capturer_arrete_tout_l_arbre_d_edge_quand_il_cale(monkeypatch):
+    """Tuer le seul msedge.exe principal laisse ses processus fils tenir le profil et la mémoire."""
+    arrets = []
+    monkeypatch.setattr(ce.sys, "platform", "win32")
+    monkeypatch.setattr(ce.subprocess, "Popen", _FauxEdge)
+    monkeypatch.setattr(ce.subprocess, "run", lambda cmd, **kw: arrets.append(cmd))
+    with pytest.raises(ce.subprocess.TimeoutExpired):
+        ce._capturer(["msedge"], 0.01)
+    assert arrets == [["taskkill", "/T", "/F", "/PID", "4242"]]
+
+
+def test_capturer_signale_un_echec_d_edge(monkeypatch):
+    class _EdgeEnErreur(_FauxEdge):
+        def wait(self, timeout=None):
+            return 3
+    monkeypatch.setattr(ce.subprocess, "Popen", _EdgeEnErreur)
+    with pytest.raises(ce.subprocess.CalledProcessError):
+        ce._capturer(["msedge"], 1)
 
 
 def test_main_sans_alerte_quand_la_legende_threads_tient(tmp_path, monkeypatch, capsys):

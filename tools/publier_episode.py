@@ -17,6 +17,7 @@ existantes (titre et créateur normalisés, un type en commun), mais :
   - une œuvre déjà présente est RÉUTILISÉE, jamais réécrite ;
   - une mention déjà présente est laissée telle quelle ;
   - un identifiant neuf qui tombe sur une fiche existante arrête tout ;
+  - une reco d'une œuvre fusionnée (adresse en 301) rejoint la fiche survivante ;
   - une fiche d'œuvre illisible arrête tout : le dépôt l'ignorerait sans bruit,
     et une reco de la même œuvre en créerait un doublon ;
   - `guestWork`, que la conversion ignore, est recopié depuis la reco.
@@ -40,10 +41,12 @@ import json
 import sys
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
+from pathlib import Path
 from typing import Any
 
 import common
 import graphies
+import redirections_oeuvres
 from common import log, read_json, recos_dir_for
 from domain.services.identity import generate_item_id
 from repository._base import write_json_idempotent
@@ -68,7 +71,21 @@ class Plan:
         return bool(self.drafts or self.errors)
 
 
-def _resolveur(item_repo: ItemRepoJson) -> tuple[Callable[..., str], set[str]]:
+def _fiches_fusionnees(items_dir: Path, source_id: str) -> dict[str, str]:
+    """Identifiant de chaque fiche fusionnée → identifiant de sa survivante.
+
+    Lu dans la table des 301 que tiennent les outils de fusion
+    (`redirections_oeuvres`) ; seules les adresses de cette source comptent.
+    """
+    prefixe = f"/{source_id}/oeuvre/"
+    return {ancienne.removeprefix(prefixe): cible.removeprefix(prefixe)
+            for ancienne, cible in redirections_oeuvres.lire(
+                redirections_oeuvres.fichier_pour(items_dir)).items()
+            if ancienne.startswith(prefixe) and cible.startswith(prefixe)}
+
+
+def _resolveur(item_repo: ItemRepoJson,
+               fusionnees: dict[str, str]) -> tuple[Callable[..., str], set[str]]:
     """Rattache une reco à une œuvre existante, ou réserve un identifiant neuf.
 
     Même politique que l'index de la migration : même clé canonique ET au moins
@@ -76,12 +93,21 @@ def _resolveur(item_repo: ItemRepoJson) -> tuple[Callable[..., str], set[str]]:
     deux fiches de même clé, or le corpus en contient (« game of thrones » sans
     créateur, 10e6e524 et 4effb9f7) et la migration plante dessus. Les
     identifiants neufs évitent tous ceux déjà sur disque.
+
+    Une fiche fusionnée n'est plus sur disque, mais son adresse redirige en 301
+    vers la survivante. Le 2026-12-11 (S6-E13), la chaîne a recréé ainsi
+    `f1d88049`, fusionnée dans `7e2f2669` : l'identifiant, tiré de la clé
+    canonique, retombait sur la fiche supprimée, et le 301 masquait la
+    nouvelle. Désormais, une reco dont l'identifiant naturel est celui d'une
+    fiche fusionnée, suffixe de collision compris (`-1`…), rejoint la survivante
+    (si elle existe et partage un type),
+    et aucun identifiant neuf ne reprend celui d'une fiche fusionnée.
     """
     by_canonical: dict[str, list[tuple[str, tuple[Any, ...]]]] = {}
     existing = item_repo.existing_index()
     for item_id, (canonical, types) in existing.items():
         by_canonical.setdefault(canonical, []).append((item_id, types))
-    used = set(existing)
+    used = set(existing) | set(fusionnees)
     reused: set[str] = set()
     fresh: dict[str, str] = {}
 
@@ -90,6 +116,13 @@ def _resolveur(item_repo: ItemRepoJson) -> tuple[Callable[..., str], set[str]]:
             if set(types) & set(existing_types):
                 reused.add(item_id)
                 return item_id
+        base = generate_item_id(canonical, frozenset())
+        for ancienne, survivante in sorted(fusionnees.items()):
+            de_cette_cle = ancienne == base or (
+                ancienne.startswith(f"{base}-") and ancienne[len(base) + 1:].isdigit())
+            if de_cette_cle and survivante in existing and set(types) & set(existing[survivante][1]):
+                reused.add(survivante)
+                return survivante
         if canonical not in fresh:
             fresh[canonical] = generate_item_id(canonical, frozenset(used))
             used.add(fresh[canonical])
@@ -129,7 +162,7 @@ def preparer(source_id: str, guid: str, *, apply: bool = False) -> Plan:
     mentions_dir = common.CONTENT_DIR / "mentions"
     item_repo = ItemRepoJson(items_dir, source_id)
     mention_repo = MentionRepoJson(mentions_dir, source_id)
-    resolver, reused = _resolveur(item_repo)
+    resolver, reused = _resolveur(item_repo, _fiches_fusionnees(items_dir, source_id))
     unreadable = len(list((items_dir / source_id).glob("*.json"))) - len(item_repo.existing_index())
     if unreadable:
         plan.errors.append(f"{unreadable} fiche(s) d'œuvre illisible(s) : rapprochement incomplet, "
