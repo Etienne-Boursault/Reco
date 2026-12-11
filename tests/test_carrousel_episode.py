@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 
+import pytest
 from PIL import Image
 
 import carrousel_episode as ce
@@ -145,6 +146,30 @@ def test_rendre_demande_a_edge_une_capture_de_la_page(tmp_path, monkeypatch):
     page = tmp_path / "02-reco.html"
     assert ce.rendre(page) == tmp_path / "02-reco.png"
     assert "--window-size=1080,1350" in appels[0] and f"--screenshot={tmp_path / '02-reco.png'}" in appels[0]
+
+
+def _edge_bloque(fois: int, appels: list):
+    """Edge sans interface qui cale `fois` fois, puis capture la page."""
+    def run(cmd, **kw):
+        appels.append(cmd)
+        if len(appels) <= fois:
+            raise ce.subprocess.TimeoutExpired(cmd, kw.get("timeout"))
+    return run
+
+
+def test_rendre_reprend_une_page_quand_edge_cale(tmp_path, monkeypatch):
+    appels = []
+    monkeypatch.setattr(ce.subprocess, "run", _edge_bloque(2, appels))
+    page = tmp_path / "02-reco.html"
+    assert ce.rendre(page) == tmp_path / "02-reco.png"
+    profils = [a for cmd in appels for a in cmd if a.startswith("--user-data-dir=")]
+    assert len(appels) == 3 and len(set(profils)) == 3
+
+
+def test_rendre_s_arrete_apres_trois_essais_bloques(tmp_path, monkeypatch):
+    monkeypatch.setattr(ce.subprocess, "run", _edge_bloque(3, []))
+    with pytest.raises(RuntimeError, match=r"02-reco\.html"):
+        ce.rendre(tmp_path / "02-reco.html")
 
 
 def test_main_sans_alerte_quand_la_legende_threads_tient(tmp_path, monkeypatch, capsys):

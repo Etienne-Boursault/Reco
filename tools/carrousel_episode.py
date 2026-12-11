@@ -24,6 +24,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import tempfile
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -266,13 +267,30 @@ def textes(ep: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+ESSAIS_RENDU = 3
+
+
 def rendre(page: Path) -> Path:
+    """Capture la page en PNG avec Edge sans interface, en 3 essais de 40 s au plus.
+
+    Edge sans interface cale par moments sur une page (S6-E12 et S6-E13, 10 et 11/12) ;
+    un second essai passe. Chaque essai prend un profil neuf : un profil partagé, encore
+    tenu par l'Edge qui vient de caler, est suspect.
+    """
     png = page.with_suffix(".png")
     edge = shutil.which("msedge") or str(EDGE)
-    subprocess.run([edge, "--headless", "--disable-gpu", "--hide-scrollbars", "--window-size=1080,1350",
-                    "--virtual-time-budget=8000", f"--screenshot={png}", page.resolve().as_uri()],
-                   check=True, capture_output=True, timeout=120)
-    return png
+    for essai in range(1, ESSAIS_RENDU + 1):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profil:
+            try:
+                subprocess.run([edge, "--headless", "--disable-gpu", "--hide-scrollbars",
+                                "--window-size=1080,1350", "--virtual-time-budget=8000",
+                                f"--user-data-dir={profil}", "--no-first-run",
+                                f"--screenshot={png}", page.resolve().as_uri()],
+                               check=True, capture_output=True, timeout=40)
+                return png
+            except subprocess.TimeoutExpired:
+                log.warning("rendu de %s : Edge a calé (essai %d sur %d)", page.name, essai, ESSAIS_RENDU)
+    raise RuntimeError(f"rendu de {page.name} : Edge a calé {ESSAIS_RENDU} fois")
 
 
 def main(argv: list[str] | None = None) -> int:
