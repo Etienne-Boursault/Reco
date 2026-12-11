@@ -1,0 +1,31 @@
+{
+  "extractionHistory": [
+    {
+      "at": "2026-12-11T11:33:14+00:00",
+      "extra": {
+        "timestamp_at_extraction": "00:02:14"
+      },
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "bandeau"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3436",
+  "itemId": "7019cb44",
+  "kind": "citation",
+  "quote": "T'inquiète, le choc mental, c'est un truc que Nardwuar et BigFlo et Oli font, souvent, très souvent.",
+  "recommendedBy": "Kyan Khojandi",
+  "schemaVersion": 1,
+  "sourceRef": {
+    "episodeGuid": "yt-W0V0D3ZDJ8g",
+    "sourceId": "un-bon-moment",
+    "timestamp": "00:02:14",
+    "transcriptSource": "youtube"
+  },
+  "status": "validated"
+}

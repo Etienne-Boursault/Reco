@@ -1,0 +1,55 @@
+{
+  "agentReview": {
+    "note": "Doublon de ubm-3430 (« Fyre: The Greatest Party That Never Happened », même documentaire, liens justes) : correction d'Étienne en relecture, 11/12.",
+    "reviewedByHuman": true,
+    "verdict": "discard"
+  },
+  "enrichedAt": {
+    "links": "2026-12-11T11:33:22Z"
+  },
+  "episodeGuid": "yt-W0V0D3ZDJ8g",
+  "externalIds": {
+    "tmdb": "449344",
+    "tmdbType": "movie"
+  },
+  "extractionHistory": [
+    {
+      "at": "2026-12-11T11:29:14+00:00",
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "timestamp_at_extraction": "00:39:50",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "main-cpu"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3429",
+  "kind": "citation",
+  "links": [
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "IMDb",
+      "url": "https://www.imdb.com/title/tt0077589/"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "TMDB",
+      "url": "https://www.themoviedb.org/movie/449344"
+    }
+  ],
+  "quote": "Je ne sais pas si vous l'avez vu, Fyre Festival, mais en fait, lui, il est dans une... En gros, tu sens qu'il a trop lu des livres pensées positives.",
+  "recommendedBy": "Navo",
+  "sourceId": "un-bon-moment",
+  "status": "discarded",
+  "timestamp": "00:42:30",
+  "title": "Fyre",
+  "transcriptSource": "youtube",
+  "types": [
+    "film"
+  ]
+}

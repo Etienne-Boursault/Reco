@@ -1,0 +1,31 @@
+{
+  "extractionHistory": [
+    {
+      "at": "2026-12-11T11:29:14+00:00",
+      "extra": {
+        "timestamp_at_extraction": "01:18:35"
+      },
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "main-cpu"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3432",
+  "itemId": "743c8df3",
+  "kind": "reco",
+  "quote": "Mec, c'est un des meilleurs docs que j'ai jamais vu de match.",
+  "recommendedBy": "Inoxtag",
+  "schemaVersion": 1,
+  "sourceRef": {
+    "episodeGuid": "yt-W0V0D3ZDJ8g",
+    "sourceId": "un-bon-moment",
+    "timestamp": "01:20:01",
+    "transcriptSource": "youtube"
+  },
+  "status": "validated"
+}

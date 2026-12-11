@@ -1,0 +1,35 @@
+{
+  "agentReview": {
+    "reviewedByHuman": true
+  },
+  "creator": "Inoxtag",
+  "episodeGuid": "yt-W0V0D3ZDJ8g",
+  "extractionHistory": [
+    {
+      "at": "2026-12-11T11:33:15+00:00",
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "timestamp_at_extraction": "00:10:27",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "bandeau"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "guestWork": true,
+  "id": "ubm-3439",
+  "kind": "reco",
+  "links": [],
+  "quote": "Vous êtes sur Instinct encore tous les deux.",
+  "recommendedBy": "Kyan Khojandi",
+  "sourceId": "un-bon-moment",
+  "status": "validated",
+  "timestamp": "00:10:27",
+  "title": "Instinct",
+  "transcriptSource": "youtube",
+  "types": [
+    "bd"
+  ]
+}

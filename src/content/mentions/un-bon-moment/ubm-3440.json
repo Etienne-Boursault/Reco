@@ -1,0 +1,31 @@
+{
+  "extractionHistory": [
+    {
+      "at": "2026-12-11T11:33:15+00:00",
+      "extra": {
+        "timestamp_at_extraction": "00:20:03"
+      },
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "bandeau"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3440",
+  "itemId": "5292c70c",
+  "kind": "citation",
+  "quote": "Et tu vois l'album QALF de Damso ?",
+  "recommendedBy": "Inoxtag",
+  "schemaVersion": 1,
+  "sourceRef": {
+    "episodeGuid": "yt-W0V0D3ZDJ8g",
+    "sourceId": "un-bon-moment",
+    "timestamp": "00:20:03",
+    "transcriptSource": "youtube"
+  },
+  "status": "validated"
+}

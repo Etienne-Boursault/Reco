@@ -1,0 +1,31 @@
+{
+  "extractionHistory": [
+    {
+      "at": "2026-12-11T11:29:14+00:00",
+      "extra": {
+        "timestamp_at_extraction": "01:22:29"
+      },
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "main-cpu"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3434",
+  "itemId": "3ffd4ae8",
+  "kind": "reco",
+  "quote": "Je vous invite à aller le chercher dans une bonne librairie, car ça envoie du sax.",
+  "recommendedBy": "Kyan Khojandi & Navo",
+  "schemaVersion": 1,
+  "sourceRef": {
+    "episodeGuid": "yt-W0V0D3ZDJ8g",
+    "sourceId": "un-bon-moment",
+    "timestamp": "01:22:54",
+    "transcriptSource": "youtube"
+  },
+  "status": "validated"
+}

@@ -1,0 +1,17 @@
+{
+  "extractors": [
+    "manual"
+  ],
+  "id": "ubm-3442",
+  "itemId": "f8b0f6bc",
+  "kind": "reco",
+  "recommendedBy": "Navo",
+  "schemaVersion": 1,
+  "sourceRef": {
+    "episodeGuid": "yt-W0V0D3ZDJ8g",
+    "sourceId": "un-bon-moment",
+    "timestamp": "01:22:20",
+    "transcriptSource": "youtube"
+  },
+  "status": "validated"
+}

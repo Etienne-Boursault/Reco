@@ -1,0 +1,34 @@
+{
+  "agentReview": {
+    "reviewedByHuman": true
+  },
+  "episodeGuid": "yt-W0V0D3ZDJ8g",
+  "extractors": [
+    "manual"
+  ],
+  "id": "ubm-3442",
+  "kind": "reco",
+  "links": [
+    {
+      "ethics": "neutral",
+      "kind": "official",
+      "label": "Service Public — s'inscrire en ligne",
+      "url": "https://www.service-public.fr/particuliers/vosdroits/R16396"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "official",
+      "label": "Vérifier son inscription",
+      "url": "https://situation.elections.interieur.gouv.fr/"
+    }
+  ],
+  "recommendedBy": "Navo",
+  "sourceId": "un-bon-moment",
+  "status": "validated",
+  "timestamp": "01:22:20",
+  "title": "S'inscrire sur les listes électorales",
+  "transcriptSource": "youtube",
+  "types": [
+    "autre"
+  ]
+}

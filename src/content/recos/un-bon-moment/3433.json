@@ -1,0 +1,61 @@
+{
+  "agentReview": {
+    "reviewedByHuman": true
+  },
+  "creator": "Michael Arias",
+  "enrichedAt": {
+    "links": "2026-12-11T11:33:31Z"
+  },
+  "episodeGuid": "yt-W0V0D3ZDJ8g",
+  "externalIds": {
+    "tmdb": "13754",
+    "tmdbType": "movie"
+  },
+  "extractionHistory": [
+    {
+      "at": "2026-12-11T11:29:14+00:00",
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "timestamp_at_extraction": "01:21:14",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "main-cpu"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3433",
+  "kind": "reco",
+  "links": [
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "IMDb",
+      "url": "https://www.imdb.com/title/tt0831888/"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "TMDB",
+      "url": "https://www.themoviedb.org/movie/13754"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "AlloCiné",
+      "url": "https://www.allocine.fr/film/fichefilm_gen_cfilm=126381.html"
+    }
+  ],
+  "quote": "Amer béton, qui est tiré d'un manga. Et qu'ils ont fait un film d'animation et que je recommande.",
+  "recommendedBy": "Basile Monnot",
+  "sourceId": "un-bon-moment",
+  "status": "validated",
+  "timestamp": "01:22:14",
+  "title": "Amer béton",
+  "transcriptSource": "youtube",
+  "types": [
+    "film"
+  ],
+  "year": 2006
+}

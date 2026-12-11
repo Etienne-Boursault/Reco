@@ -1,0 +1,31 @@
+{
+  "extractionHistory": [
+    {
+      "at": "2026-12-11T11:33:15+00:00",
+      "extra": {
+        "timestamp_at_extraction": "00:53:43"
+      },
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "bandeau"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3441",
+  "itemId": "44695732",
+  "kind": "citation",
+  "quote": "C'est le film avec Drive.",
+  "recommendedBy": "Kyan Khojandi & Navo & Inoxtag",
+  "schemaVersion": 1,
+  "sourceRef": {
+    "episodeGuid": "yt-W0V0D3ZDJ8g",
+    "sourceId": "un-bon-moment",
+    "timestamp": "00:53:43",
+    "transcriptSource": "youtube"
+  },
+  "status": "validated"
+}

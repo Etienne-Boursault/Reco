@@ -1,0 +1,32 @@
+{
+  "extractionHistory": [
+    {
+      "at": "2026-12-11T11:29:14+00:00",
+      "extra": {
+        "timestamp_at_extraction": "00:05:33"
+      },
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "main-cpu"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "guestWork": true,
+  "id": "ubm-3425",
+  "itemId": "5b5df3d8",
+  "kind": "reco",
+  "quote": "Intro de zinzin, j'ai envie de dire, pour reprendre votre expression de jeune.",
+  "recommendedBy": "Inoxtag",
+  "schemaVersion": 1,
+  "sourceRef": {
+    "episodeGuid": "yt-W0V0D3ZDJ8g",
+    "sourceId": "un-bon-moment",
+    "timestamp": "00:05:33",
+    "transcriptSource": "youtube"
+  },
+  "status": "discarded"
+}

@@ -1,0 +1,22 @@
+{
+  "creator": "Chris Smith",
+  "externalIds": {
+    "tmdb": 567860,
+    "tmdbType": "movie",
+    "watchPage": "https://www.themoviedb.org/movie/567860-fyre-the-greatest-party-that-never-happened/watch?locale=FR"
+  },
+  "id": "eef1d9e5",
+  "schemaVersion": 1,
+  "title": "Fyre: The Greatest Party That Never Happened",
+  "types": [
+    "film"
+  ],
+  "watchProviders": [
+    {
+      "ethics": "neutral",
+      "name": "Netflix",
+      "url": "https://www.netflix.com/search?q=Fyre%3A%20The%20Greatest%20Party%20That%20Never%20Happened"
+    }
+  ],
+  "year": 2019
+}

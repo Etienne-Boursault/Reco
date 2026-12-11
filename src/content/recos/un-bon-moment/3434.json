@@ -1,0 +1,34 @@
+{
+  "agentReview": {
+    "reviewedByHuman": true
+  },
+  "creator": "Florent Bernard",
+  "episodeGuid": "yt-W0V0D3ZDJ8g",
+  "extractionHistory": [
+    {
+      "at": "2026-12-11T11:29:14+00:00",
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "timestamp_at_extraction": "01:22:29",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "main-cpu"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3434",
+  "kind": "reco",
+  "links": [],
+  "quote": "Je vous invite à aller le chercher dans une bonne librairie, car ça envoie du sax.",
+  "recommendedBy": "Kyan Khojandi & Navo",
+  "sourceId": "un-bon-moment",
+  "status": "validated",
+  "timestamp": "01:22:54",
+  "title": "Un peu de sérieux",
+  "transcriptSource": "youtube",
+  "types": [
+    "livre"
+  ]
+}

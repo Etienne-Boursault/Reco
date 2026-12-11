@@ -1,0 +1,81 @@
+{
+  "agentReview": {
+    "reviewedByHuman": true
+  },
+  "creator": "Chris Smith",
+  "enrichedAt": {
+    "links": "2026-12-11T11:33:29Z"
+  },
+  "episodeGuid": "yt-W0V0D3ZDJ8g",
+  "externalIds": {
+    "tmdb": "567860",
+    "tmdbType": "movie",
+    "watchPage": "https://www.themoviedb.org/movie/567860-fyre-the-greatest-party-that-never-happened/watch?locale=FR"
+  },
+  "extractionHistory": [
+    {
+      "at": "2026-12-11T11:29:14+00:00",
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "timestamp_at_extraction": "00:43:00",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "main-cpu"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3430",
+  "kind": "citation",
+  "links": [
+    {
+      "ethics": "neutral",
+      "kind": "streaming",
+      "label": "Netflix",
+      "url": "https://www.netflix.com/title/81035279"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "IMDb",
+      "url": "https://www.imdb.com/title/tt9412098/"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "TMDB",
+      "url": "https://www.themoviedb.org/movie/567860"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "AlloCiné",
+      "url": "https://www.allocine.fr/film/fichefilm_gen_cfilm=270436.html"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "streaming",
+      "label": "Où regarder",
+      "url": "https://www.themoviedb.org/movie/567860-fyre-the-greatest-party-that-never-happened/watch?locale=FR"
+    }
+  ],
+  "quote": "Je vous invite à le regarder. Y a plein de leçons à en tirer.",
+  "recommendedBy": "Navo",
+  "sourceId": "un-bon-moment",
+  "status": "validated",
+  "timestamp": "00:43:00",
+  "title": "Fyre: The Greatest Party That Never Happened",
+  "transcriptSource": "youtube",
+  "types": [
+    "film"
+  ],
+  "watchProviders": [
+    {
+      "ethics": "neutral",
+      "label": "Netflix",
+      "url": "https://www.netflix.com/search?q=Fyre%3A%20The%20Greatest%20Party%20That%20Never%20Happened"
+    }
+  ],
+  "year": 2019
+}
