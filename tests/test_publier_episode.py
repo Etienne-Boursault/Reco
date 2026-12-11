@@ -242,6 +242,19 @@ def test_a_work_merged_into_another_is_attached_to_the_survivor(corpus):
     assert _json(corpus / "mentions" / SOURCE / "ubm-2.json")["itemId"] == survivant
 
 
+def test_a_merged_work_with_a_suffixed_id_is_attached_to_the_survivor(corpus):
+    """Une fiche née d'une collision porte un suffixe (`-1`, comme Jupiter
+    `43caf779-1`) : fusionnée, elle doit aussi mener à la survivante."""
+    perdant, survivant = _fusionner_apres_publication(corpus)
+    (corpus / "redirections-oeuvres.json").write_text(json.dumps(
+        {f"/{SOURCE}/oeuvre/{perdant}-1": f"/{SOURCE}/oeuvre/{survivant}"}), encoding="utf-8")
+    _reco(corpus, "ubm-2", "FloodCast")
+
+    plan = pe.preparer(SOURCE, GUID, apply=True)
+
+    assert plan.items_reused == [survivant] and plan.items_created == []
+
+
 def test_a_fresh_id_never_takes_the_id_of_a_merged_work(corpus):
     """Sans type commun avec le survivant, c'est une autre œuvre : elle reçoit
     un identifiant neuf, mais jamais celui que le 301 masquerait."""

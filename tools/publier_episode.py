@@ -99,7 +99,8 @@ def _resolveur(item_repo: ItemRepoJson,
     `f1d88049`, fusionnée dans `7e2f2669` : l'identifiant, tiré de la clé
     canonique, retombait sur la fiche supprimée, et le 301 masquait la
     nouvelle. Désormais, une reco dont l'identifiant naturel est celui d'une
-    fiche fusionnée rejoint la survivante (si elle existe et partage un type),
+    fiche fusionnée, suffixe de collision compris (`-1`…), rejoint la survivante
+    (si elle existe et partage un type),
     et aucun identifiant neuf ne reprend celui d'une fiche fusionnée.
     """
     by_canonical: dict[str, list[tuple[str, tuple[Any, ...]]]] = {}
@@ -115,10 +116,13 @@ def _resolveur(item_repo: ItemRepoJson,
             if set(types) & set(existing_types):
                 reused.add(item_id)
                 return item_id
-        survivante = fusionnees.get(generate_item_id(canonical, frozenset()))
-        if survivante in existing and set(types) & set(existing[survivante][1]):
-            reused.add(survivante)
-            return survivante
+        base = generate_item_id(canonical, frozenset())
+        for ancienne, survivante in sorted(fusionnees.items()):
+            de_cette_cle = ancienne == base or (
+                ancienne.startswith(f"{base}-") and ancienne[len(base) + 1:].isdigit())
+            if de_cette_cle and survivante in existing and set(types) & set(existing[survivante][1]):
+                reused.add(survivante)
+                return survivante
         if canonical not in fresh:
             fresh[canonical] = generate_item_id(canonical, frozenset(used))
             used.add(fresh[canonical])
