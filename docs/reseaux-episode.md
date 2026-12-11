@@ -118,6 +118,10 @@ La commande télécharge les images dans `images/`, puis produit les PNG (1080×
 caractères au plus) et `alts.json`. Il faut regarder les PNG, puis les **montrer à l'éditeur avant de
 publier**.
 
+Edge sans interface cale parfois sur une page. Chaque page a donc trois essais de 40 s, chacun avec un
+profil Edge neuf ; le journal note chaque essai bloqué, et la commande s'arrête en nommant la page si les
+trois calent (correctif du 2026-12-11, après S6-E12 et S6-E13). Il n'y a plus de script de reprise à écrire.
+
 ## 3. Instagram, puis Threads (avec l'accord de l'éditeur)
 
 - **Instagram (web)** : passer par Créer, puis Publication. Viser le `input[type=file]` **du
