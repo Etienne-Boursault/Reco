@@ -21,7 +21,14 @@
   "guestWork": true,
   "id": "ubm-3438",
   "kind": "reco",
-  "links": [],
+  "links": [
+    {
+      "ethics": "neutral",
+      "kind": "streaming",
+      "label": "YouTube",
+      "url": "https://www.youtube.com/watch?v=UiZH6oMlWd4"
+    }
+  ],
   "quote": "Non, on avait fait un court-métrage qui s'appelait Cube.",
   "recommendedBy": "Inoxtag",
   "sourceId": "un-bon-moment",

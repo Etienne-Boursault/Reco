@@ -2,6 +2,7 @@
   "agentReview": {
     "reviewedByHuman": true
   },
+  "creator": "Florent Bernard, Adrien Ménielle",
   "episodeGuid": "yt-W0V0D3ZDJ8g",
   "extractionHistory": [
     {
@@ -50,7 +51,7 @@
   "sourceId": "un-bon-moment",
   "status": "validated",
   "timestamp": "01:23:06",
-  "title": "Floodcast",
+  "title": "FloodCast",
   "transcriptSource": "youtube",
   "types": [
     "podcast"

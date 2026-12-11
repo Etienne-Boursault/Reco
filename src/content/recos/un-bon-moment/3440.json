@@ -20,7 +20,20 @@
   ],
   "id": "ubm-3440",
   "kind": "citation",
-  "links": [],
+  "links": [
+    {
+      "ethics": "neutral",
+      "kind": "streaming",
+      "label": "Deezer — QALF infinity",
+      "url": "https://www.deezer.com/album/696954181"
+    },
+    {
+      "ethics": "indie",
+      "kind": "info",
+      "label": "Wikipédia",
+      "url": "https://fr.wikipedia.org/wiki/QALF"
+    }
+  ],
   "quote": "Et tu vois l'album QALF de Damso ?",
   "recommendedBy": "Inoxtag",
   "sourceId": "un-bon-moment",

@@ -20,7 +20,14 @@
   ],
   "id": "ubm-3434",
   "kind": "reco",
-  "links": [],
+  "links": [
+    {
+      "ethics": "indie",
+      "kind": "buy",
+      "label": "Leslibraires.fr",
+      "url": "https://www.leslibraires.fr/livre/26596437-un-peu-de-serieux-entretiens-avec-celles-et-ceux-qui-ecrivent-la-comedie-en-france-florent-bernard-hugo-et-cie"
+    }
+  ],
   "quote": "Je vous invite à aller le chercher dans une bonne librairie, car ça envoie du sax.",
   "recommendedBy": "Kyan Khojandi & Navo",
   "sourceId": "un-bon-moment",

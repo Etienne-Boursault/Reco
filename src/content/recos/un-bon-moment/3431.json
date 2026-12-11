@@ -20,7 +20,14 @@
   ],
   "id": "ubm-3431",
   "kind": "reco",
-  "links": [],
+  "links": [
+    {
+      "ethics": "indie",
+      "kind": "official",
+      "label": "Site officiel",
+      "url": "https://in.tern.et/"
+    }
+  ],
   "quote": "C'est Flub, donc, qui a monté une marque qui s'appelle Tern. Et alors ça, je trouve exceptionnel ce qu'il fait.",
   "recommendedBy": "Basile Monnot",
   "sourceId": "un-bon-moment",
