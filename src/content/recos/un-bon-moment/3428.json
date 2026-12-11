@@ -19,13 +19,20 @@
   ],
   "id": "ubm-3428",
   "kind": "citation",
-  "links": [],
-  "quote": "Nico Chabar, un gars qui bosse avec nous qui a fait toute l'intro de The Blood Island, tu sais, quand on explique les règles en animation. Super gars. Ouais, très fort.",
+  "links": [
+    {
+      "ethics": "neutral",
+      "kind": "social",
+      "label": "Instagram",
+      "url": "https://www.instagram.com/oeuf_dur/"
+    }
+  ],
+  "quote": "Nico Chabard, un gars qui bosse avec nous qui a fait toute l'intro de The Blood Island, tu sais, quand on explique les règles en animation. Super gars. Ouais, très fort.",
   "recommendedBy": "Inoxtag",
   "sourceId": "un-bon-moment",
   "status": "validated",
   "timestamp": "00:33:31",
-  "title": "Oeuf Dur (Nico Chabar)",
+  "title": "Oeuf Dur (Nicolas Chabard)",
   "transcriptSource": "youtube",
   "types": [
     "artiste"
