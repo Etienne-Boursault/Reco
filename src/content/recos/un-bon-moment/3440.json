@@ -1,0 +1,48 @@
+{
+  "agentReview": {
+    "reviewedByHuman": true
+  },
+  "creator": "Damso",
+  "episodeGuid": "yt-W0V0D3ZDJ8g",
+  "extractionHistory": [
+    {
+      "at": "2026-12-11T11:33:15+00:00",
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "timestamp_at_extraction": "00:20:03",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "bandeau"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3440",
+  "kind": "citation",
+  "links": [
+    {
+      "ethics": "neutral",
+      "kind": "streaming",
+      "label": "Deezer — QALF infinity",
+      "url": "https://www.deezer.com/album/696954181"
+    },
+    {
+      "ethics": "indie",
+      "kind": "info",
+      "label": "Wikipédia",
+      "url": "https://fr.wikipedia.org/wiki/QALF"
+    }
+  ],
+  "quote": "Et tu vois l'album QALF de Damso ?",
+  "recommendedBy": "Inoxtag",
+  "sourceId": "un-bon-moment",
+  "status": "validated",
+  "timestamp": "00:20:03",
+  "title": "QALF",
+  "transcriptSource": "youtube",
+  "types": [
+    "album"
+  ],
+  "year": 2020
+}

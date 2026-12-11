@@ -1,0 +1,31 @@
+{
+  "extractionHistory": [
+    {
+      "at": "2026-12-11T11:29:14+00:00",
+      "extra": {
+        "timestamp_at_extraction": "00:59:08"
+      },
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "main-cpu"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3431",
+  "itemId": "33915158",
+  "kind": "reco",
+  "quote": "C'est Flub, donc, qui a monté une marque qui s'appelle Tern. Et alors ça, je trouve exceptionnel ce qu'il fait.",
+  "recommendedBy": "Basile Monnot",
+  "schemaVersion": 1,
+  "sourceRef": {
+    "episodeGuid": "yt-W0V0D3ZDJ8g",
+    "sourceId": "un-bon-moment",
+    "timestamp": "00:59:08",
+    "transcriptSource": "youtube"
+  },
+  "status": "validated"
+}

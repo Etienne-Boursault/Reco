@@ -1,0 +1,37 @@
+{
+  "agentReview": {
+    "note": "Doublon de ubm-3437 (« 48H pour survivre à un crash d'avion », la même vidéo d'Inoxtag, lue sur l'écran) : correction d'Étienne en relecture, 11/12.",
+    "reviewedByHuman": true,
+    "verdict": "discard"
+  },
+  "creator": "Inoxtag",
+  "episodeGuid": "yt-W0V0D3ZDJ8g",
+  "extractionHistory": [
+    {
+      "at": "2026-12-11T11:29:14+00:00",
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "timestamp_at_extraction": "00:05:33",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "main-cpu"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "guestWork": true,
+  "id": "ubm-3425",
+  "kind": "reco",
+  "links": [],
+  "quote": "Intro de zinzin, j'ai envie de dire, pour reprendre votre expression de jeune.",
+  "recommendedBy": "Inoxtag",
+  "sourceId": "un-bon-moment",
+  "status": "discarded",
+  "timestamp": "00:05:33",
+  "title": "The Blood Island",
+  "transcriptSource": "youtube",
+  "types": [
+    "video"
+  ]
+}

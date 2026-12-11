@@ -1,0 +1,31 @@
+{
+  "extractionHistory": [
+    {
+      "at": "2026-12-11T11:29:14+00:00",
+      "extra": {
+        "timestamp_at_extraction": "00:33:31"
+      },
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "main-cpu"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3428",
+  "itemId": "158514ea",
+  "kind": "citation",
+  "quote": "Nico Chabar, un gars qui bosse avec nous qui a fait toute l'intro de The Blood Island, tu sais, quand on explique les règles en animation. Super gars. Ouais, très fort.",
+  "recommendedBy": "Inoxtag",
+  "schemaVersion": 1,
+  "sourceRef": {
+    "episodeGuid": "yt-W0V0D3ZDJ8g",
+    "sourceId": "un-bon-moment",
+    "timestamp": "00:33:31",
+    "transcriptSource": "youtube"
+  },
+  "status": "validated"
+}

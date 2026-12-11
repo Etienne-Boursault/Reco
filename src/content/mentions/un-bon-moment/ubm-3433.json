@@ -1,0 +1,31 @@
+{
+  "extractionHistory": [
+    {
+      "at": "2026-12-11T11:29:14+00:00",
+      "extra": {
+        "timestamp_at_extraction": "01:21:14"
+      },
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "main-cpu"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3433",
+  "itemId": "cf62bf07",
+  "kind": "reco",
+  "quote": "Amer béton, qui est tiré d'un manga. Et qu'ils ont fait un film d'animation et que je recommande.",
+  "recommendedBy": "Basile Monnot",
+  "schemaVersion": 1,
+  "sourceRef": {
+    "episodeGuid": "yt-W0V0D3ZDJ8g",
+    "sourceId": "un-bon-moment",
+    "timestamp": "01:22:14",
+    "transcriptSource": "youtube"
+  },
+  "status": "validated"
+}

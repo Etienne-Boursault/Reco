@@ -1,0 +1,46 @@
+{
+  "agentReview": {
+    "reviewedByHuman": true
+  },
+  "episodeGuid": "yt-W0V0D3ZDJ8g",
+  "extractionHistory": [
+    {
+      "at": "2026-12-11T11:33:14+00:00",
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "timestamp_at_extraction": "00:02:14",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "bandeau"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3436",
+  "kind": "citation",
+  "links": [
+    {
+      "ethics": "neutral",
+      "kind": "official",
+      "label": "YouTube — chaîne",
+      "url": "https://www.youtube.com/@nardwuar"
+    },
+    {
+      "ethics": "indie",
+      "kind": "official",
+      "label": "Site officiel",
+      "url": "https://nardwuar.com/"
+    }
+  ],
+  "quote": "T'inquiète, le choc mental, c'est un truc que Nardwuar et BigFlo et Oli font, souvent, très souvent.",
+  "recommendedBy": "Kyan Khojandi",
+  "sourceId": "un-bon-moment",
+  "status": "validated",
+  "timestamp": "00:02:14",
+  "title": "Nardwuar",
+  "transcriptSource": "youtube",
+  "types": [
+    "artiste"
+  ]
+}

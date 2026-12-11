@@ -1,0 +1,68 @@
+{
+  "agentReview": {
+    "reviewedByHuman": true
+  },
+  "creator": "Peter Mortimer, Nick Rosen",
+  "enrichedAt": {
+    "links": "2026-12-11T11:33:23Z"
+  },
+  "episodeGuid": "yt-W0V0D3ZDJ8g",
+  "externalIds": {
+    "tmdb": "316527",
+    "tmdbType": "tv",
+    "watchPage": "https://www.themoviedb.org/tv/316527-the-dark-wizard/watch?locale=FR"
+  },
+  "extractionHistory": [
+    {
+      "at": "2026-12-11T11:29:14+00:00",
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "timestamp_at_extraction": "01:18:35",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "main-cpu"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3432",
+  "kind": "reco",
+  "links": [
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "IMDb",
+      "url": "https://www.imdb.com/title/tt39656291/"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "TMDB",
+      "url": "https://www.themoviedb.org/tv/316527"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "streaming",
+      "label": "Où regarder",
+      "url": "https://www.themoviedb.org/tv/316527-the-dark-wizard/watch?locale=FR"
+    }
+  ],
+  "quote": "Mec, c'est un des meilleurs docs que j'ai jamais vu de match.",
+  "recommendedBy": "Inoxtag",
+  "sourceId": "un-bon-moment",
+  "status": "validated",
+  "timestamp": "01:20:01",
+  "title": "The Dark Wizard",
+  "transcriptSource": "youtube",
+  "types": [
+    "serie"
+  ],
+  "watchProviders": [
+    {
+      "ethics": "avoid",
+      "label": "HBO Max Amazon Channel",
+      "url": "https://www.primevideo.com/-/fr/search/?phrase=The%20Dark%20Wizard"
+    }
+  ]
+}

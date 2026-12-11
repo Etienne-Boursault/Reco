@@ -1,0 +1,21 @@
+{
+  "creator": "Peter Mortimer, Nick Rosen",
+  "externalIds": {
+    "tmdb": 316527,
+    "tmdbType": "tv",
+    "watchPage": "https://www.themoviedb.org/tv/316527-the-dark-wizard/watch?locale=FR"
+  },
+  "id": "743c8df3",
+  "schemaVersion": 1,
+  "title": "The Dark Wizard",
+  "types": [
+    "serie"
+  ],
+  "watchProviders": [
+    {
+      "ethics": "avoid",
+      "name": "HBO Max Amazon Channel",
+      "url": "https://www.primevideo.com/-/fr/search/?phrase=The%20Dark%20Wizard"
+    }
+  ]
+}

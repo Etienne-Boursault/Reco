@@ -1,0 +1,72 @@
+{
+  "agentReview": {
+    "reviewedByHuman": true
+  },
+  "creator": "Nicolas Winding Refn",
+  "episodeGuid": "yt-W0V0D3ZDJ8g",
+  "externalIds": {
+    "tmdb": "64690",
+    "tmdbType": "movie",
+    "watchPage": "https://www.themoviedb.org/movie/64690/watch?locale=FR"
+  },
+  "extractionHistory": [
+    {
+      "at": "2026-12-11T11:33:15+00:00",
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "timestamp_at_extraction": "00:53:43",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "bandeau"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3441",
+  "kind": "citation",
+  "links": [
+    {
+      "ethics": "neutral",
+      "kind": "streaming",
+      "label": "JustWatch",
+      "url": "https://www.justwatch.com/fr/film/drive"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "IMDb",
+      "url": "https://www.imdb.com/title/tt0780504/"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "TMDB",
+      "url": "https://www.themoviedb.org/movie/64690"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "streaming",
+      "label": "HBO Max",
+      "url": "https://www.hbomax.com/fr/fr/movie/b8dc15dc-dc38-4a12-bbe2-8fef383352e5"
+    }
+  ],
+  "quote": "C'est le film avec Drive.",
+  "recommendedBy": "Kyan Khojandi & Navo & Inoxtag",
+  "sourceId": "un-bon-moment",
+  "status": "validated",
+  "timestamp": "00:53:43",
+  "title": "Drive",
+  "transcriptSource": "youtube",
+  "types": [
+    "film"
+  ],
+  "watchProviders": [
+    {
+      "ethics": "avoid",
+      "label": "Amazon Prime Video",
+      "url": "https://www.primevideo.com/-/fr/search/?phrase=Drive"
+    }
+  ],
+  "year": 2011
+}

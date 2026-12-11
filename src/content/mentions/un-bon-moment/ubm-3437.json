@@ -1,0 +1,32 @@
+{
+  "extractionHistory": [
+    {
+      "at": "2026-12-11T11:33:14+00:00",
+      "extra": {
+        "timestamp_at_extraction": "00:05:15"
+      },
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "bandeau"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "guestWork": true,
+  "id": "ubm-3437",
+  "itemId": "b543d5b5",
+  "kind": "reco",
+  "quote": "Tu réalises aussi, là récemment, on avait vu Blood Island il y a quelques temps,",
+  "recommendedBy": "Kyan Khojandi",
+  "schemaVersion": 1,
+  "sourceRef": {
+    "episodeGuid": "yt-W0V0D3ZDJ8g",
+    "sourceId": "un-bon-moment",
+    "timestamp": "00:05:15",
+    "transcriptSource": "youtube"
+  },
+  "status": "validated"
+}
