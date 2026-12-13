@@ -71,7 +71,7 @@ export const fr = {
 
   // Contact (décision « A » du 2026-12-13)
   'contact.title': 'Contact',
-  'contact.subtitle': 'Une erreur, une reco oubliée, une question sur le site : écrivez-nous.',
+  'contact.subtitle': 'Une reco oubliée, un lien cassé, une idée : écrivez-nous.',
 
   // Mentions légales
   'legal.title': 'Mentions légales',

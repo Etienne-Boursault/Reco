@@ -11,9 +11,11 @@
  * (`REDIRECTIONS_DU_SITE`, `src/server/redirections.mjs`), et le pied de page
  * y renvoie.
  *
- * La page dit d'abord que le site n'est pas celui de l'émission : sans cela,
- * les messages destinés à l'équipe du podcast arriveraient ici. L'éditeur
- * reste anonyme (arbitrage du 2026-10-22, comme les mentions légales).
+ * Une page courte, le même jour (« c'est chargé ») : l'adresse seule en
+ * avant, puis deux remarques. Le ⚠ des recos pour une erreur, et « non
+ * officiel » : sans cela, les messages destinés à l'équipe du podcast
+ * arriveraient ici. L'éditeur reste anonyme (arbitrage du 2026-10-22, comme
+ * les mentions légales).
  */
 import Layout from '../layouts/Layout.astro';
 import { t } from '../i18n';
@@ -29,45 +31,23 @@ const contact = siteConfig.contactEmail;
     <p class="lede">{t('contact.subtitle')}</p>
   </header>
 
-  <main id="main" tabindex="-1" class="wrap prose">
-    <section aria-labelledby="ecrire">
-      <h2 id="ecrire">Nous écrire</h2>
-      {contact && (
-        <p class="adresse">
-          <a href={`mailto:${contact}`}>{contact}</a>
-        </p>
-      )}
-      <p>
-        Une reco oubliée, un lien cassé, un nom mal écrit, une idée pour le
-        site : tout est bienvenu. Le site est tenu par une seule personne,
-        bénévolement ; la réponse peut prendre quelques jours.
+  <main id="main" tabindex="-1" class="wrap contact">
+    {contact && (
+      <p class="adresse">
+        <a href={`mailto:${contact}`}>{contact}</a>
       </p>
-    </section>
+    )}
 
-    <section aria-labelledby="erreur">
-      <h2 id="erreur">Une erreur sur une reco</h2>
-      <p>
-        Chaque recommandation porte, au bout de sa rangée de liens, un petit
-        <span aria-hidden="true">⚠</span> « Signaler un problème ». Il ouvre un
-        formulaire déjà rattaché à la bonne reco : c’est le plus rapide pour
-        une erreur de titre, de lien ou d’attribution.
-      </p>
-    </section>
-
-    <section aria-labelledby="officiel">
-      <h2 id="officiel">Ce site n’est pas celui de l’émission</h2>
-      <p>
-        {siteConfig.siteName} est un site de fan, <strong>non officiel</strong>.
-        Il n’a aucun lien avec les podcasts dont il recense les
-        recommandations, ni avec leurs auteurs ou leurs producteurs. Pour
-        joindre l’équipe d’un podcast, passez par ses propres réseaux : un
-        message envoyé ici ne lui sera pas transmis.
-      </p>
-      <p>
-        Qui édite le site et ce qui est mesuré :
-        <a href="/mentions-legales">mentions légales</a>.
-      </p>
-    </section>
+    <ul class="remarques">
+      <li>
+        Une erreur sur une reco ? Le <span aria-hidden="true">⚠</span>
+        « Signaler un problème », au bout de ses liens, va plus vite.
+      </li>
+      <li>
+        Site de fan <strong>non officiel</strong> : un message pour l’émission
+        ne lui sera pas transmis.
+      </li>
+    </ul>
   </main>
 </Layout>
 
@@ -93,34 +73,44 @@ const contact = siteConfig.contactEmail;
     font-size: 1.05rem;
     margin: 0;
   }
-  .prose {
-    max-width: 70ch;
-    padding-bottom: 4rem;
+  .contact {
+    display: grid;
+    gap: 2rem;
+    padding-block: 1rem 5rem;
   }
-  .prose section {
-    margin: 2.4rem 0;
+  /* Calé à gauche sur le titre, pas centré : la largeur se borne par
+     élément, le bloc garde celle de `.wrap`. */
+  .contact > * {
+    max-width: 60ch;
   }
-  .prose h2 {
-    font-size: clamp(1.4rem, 3vw, 1.9rem);
-    margin: 0 0 0.6rem;
-    border-bottom: 1px solid color-mix(in oklab, var(--text) 10%, transparent);
-    padding-bottom: 0.3rem;
-  }
-  .prose p {
-    line-height: 1.6;
-  }
+  /* Le seul point d'attention de la page. */
   .adresse {
-    font-size: 1.25rem;
+    margin: 0;
+    font-size: clamp(1.4rem, 4vw, 2rem);
     font-weight: 600;
+    letter-spacing: -0.01em;
     overflow-wrap: anywhere;
   }
-  .prose a {
+  .adresse a {
     color: var(--accent);
     text-decoration-thickness: 1px;
-    text-underline-offset: 3px;
+    text-underline-offset: 0.2em;
   }
-  .prose a:hover,
-  .prose a:focus-visible {
+  .adresse a:hover,
+  .adresse a:focus-visible {
     text-decoration-thickness: 2px;
+  }
+  .remarques {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--muted);
+    font-size: 0.95rem;
+    line-height: 1.5;
+  }
+  .remarques strong {
+    color: var(--text);
   }
 </style>
