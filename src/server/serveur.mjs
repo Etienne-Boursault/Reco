@@ -18,7 +18,7 @@ import { creerAction } from './bord-action.mjs';
 import { creerEnvoi } from './bord-envoi.mjs';
 import { envelopper } from './compression.mjs';
 import { METHODES_STATIQUES, fichierPour, servirFichier } from './fichiers.mjs';
-import { chargerRedirections, rediriger } from './redirections.mjs';
+import { rediriger, toutesLesRedirections } from './redirections.mjs';
 
 /** Le domaine public et les sources connues — voir `lib/audience/mesure.mjs`. */
 const HOTE_DU_SITE = hoteDe(process.env.SITE_URL);
@@ -155,7 +155,7 @@ export function repondre404(res, racine, { lire = readFileSync } = {}) {
  * moment de l'appel finit toujours par pointer sur le vrai dossier.
  */
 export function creerServeur(handler, racine, mesurer = mesurerVisite,
-  redirections = chargerRedirections(), signaler = SIGNALER_VUE, exclut = EXCLUSION.exclut, bord = BORD) {
+  redirections = toutesLesRedirections(), signaler = SIGNALER_VUE, exclut = EXCLUSION.exclut, bord = BORD) {
   return http.createServer(
     (req, res) => traiter(handler, racine, req, res, mesurer, redirections, signaler, exclut, bord));
 }

@@ -1,0 +1,126 @@
+---
+/**
+ * /contact — comment écrire au site.
+ *
+ * POURQUOI CETTE PAGE (décision « A » du 2026-12-13)
+ * --------------------------------------------------
+ * Sous le filtre « Humains confirmés », le tableau d'audience montrait
+ * `/contact`, `/contactez-nous` et `/nous-contacter` en 404 la même semaine :
+ * quelqu'un cherchait à écrire, et l'adresse n'était que dans les mentions
+ * légales et dans « À propos ». Les deux autres adresses mènent ici
+ * (`REDIRECTIONS_DU_SITE`, `src/server/redirections.mjs`), et le pied de page
+ * y renvoie.
+ *
+ * La page dit d'abord que le site n'est pas celui de l'émission : sans cela,
+ * les messages destinés à l'équipe du podcast arriveraient ici. L'éditeur
+ * reste anonyme (arbitrage du 2026-10-22, comme les mentions légales).
+ */
+import Layout from '../layouts/Layout.astro';
+import { t } from '../i18n';
+import { siteConfig } from '../config/site';
+
+const contact = siteConfig.contactEmail;
+---
+
+<Layout title={t('contact.title')} description={t('contact.subtitle')}>
+  <header class="hero wrap" role="banner">
+    <p class="kicker">{siteConfig.siteName}</p>
+    <h1>{t('contact.title')}</h1>
+    <p class="lede">{t('contact.subtitle')}</p>
+  </header>
+
+  <main id="main" tabindex="-1" class="wrap prose">
+    <section aria-labelledby="ecrire">
+      <h2 id="ecrire">Nous écrire</h2>
+      {contact && (
+        <p class="adresse">
+          <a href={`mailto:${contact}`}>{contact}</a>
+        </p>
+      )}
+      <p>
+        Une reco oubliée, un lien cassé, un nom mal écrit, une idée pour le
+        site : tout est bienvenu. Le site est tenu par une seule personne,
+        bénévolement ; la réponse peut prendre quelques jours.
+      </p>
+    </section>
+
+    <section aria-labelledby="erreur">
+      <h2 id="erreur">Une erreur sur une reco</h2>
+      <p>
+        Chaque recommandation porte, au bout de sa rangée de liens, un petit
+        <span aria-hidden="true">⚠</span> « Signaler un problème ». Il ouvre un
+        formulaire déjà rattaché à la bonne reco : c’est le plus rapide pour
+        une erreur de titre, de lien ou d’attribution.
+      </p>
+    </section>
+
+    <section aria-labelledby="officiel">
+      <h2 id="officiel">Ce site n’est pas celui de l’émission</h2>
+      <p>
+        {siteConfig.siteName} est un site de fan, <strong>non officiel</strong>.
+        Il n’a aucun lien avec les podcasts dont il recense les
+        recommandations, ni avec leurs auteurs ou leurs producteurs. Pour
+        joindre l’équipe d’un podcast, passez par ses propres réseaux : un
+        message envoyé ici ne lui sera pas transmis.
+      </p>
+      <p>
+        Qui édite le site et ce qui est mesuré :
+        <a href="/mentions-legales">mentions légales</a>.
+      </p>
+    </section>
+  </main>
+</Layout>
+
+<style>
+  .hero {
+    padding: clamp(2.5rem, 7vw, 5rem) 0 clamp(1rem, 3vw, 2rem);
+  }
+  .kicker {
+    color: var(--accent);
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-size: 0.8rem;
+    margin: 0 0 0.6rem;
+  }
+  .hero h1 {
+    font-size: clamp(2.4rem, 6vw, 4.5rem);
+    margin: 0 0 0.8rem;
+  }
+  .lede {
+    max-width: 56ch;
+    color: var(--muted);
+    font-size: 1.05rem;
+    margin: 0;
+  }
+  .prose {
+    max-width: 70ch;
+    padding-bottom: 4rem;
+  }
+  .prose section {
+    margin: 2.4rem 0;
+  }
+  .prose h2 {
+    font-size: clamp(1.4rem, 3vw, 1.9rem);
+    margin: 0 0 0.6rem;
+    border-bottom: 1px solid color-mix(in oklab, var(--text) 10%, transparent);
+    padding-bottom: 0.3rem;
+  }
+  .prose p {
+    line-height: 1.6;
+  }
+  .adresse {
+    font-size: 1.25rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .prose a {
+    color: var(--accent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+  .prose a:hover,
+  .prose a:focus-visible {
+    text-decoration-thickness: 2px;
+  }
+</style>

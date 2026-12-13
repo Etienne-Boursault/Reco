@@ -41,6 +41,8 @@ describe('SiteFooter — structure', () => {
     expect(html).toContain('href="/a-propos"');
     expect(html).toContain('href="/manifeste"');
     expect(html).toContain('href="/mentions-legales"');
+    // Décision « A » du 2026-12-13 : trois 404 de visiteurs confirmés cherchaient une page de contact.
+    expect(html).toContain('href="/contact"');
   });
 
   it('tagline i18n par défaut', async () => {

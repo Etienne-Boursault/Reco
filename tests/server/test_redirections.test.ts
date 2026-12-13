@@ -10,7 +10,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 // @ts-expect-error — module `.mjs` sans déclaration de types
-import { CACHE_REDIRECTION, chargerRedirections, cibleDe, rediriger } from '../../src/server/redirections.mjs';
+import {
+  CACHE_REDIRECTION, REDIRECTIONS_DU_SITE, chargerRedirections, cibleDe, rediriger, toutesLesRedirections,
+} from '../../src/server/redirections.mjs';
 // @ts-expect-error — module `.mjs` sans déclaration de types
 import { creerServeur } from '../../src/server/serveur.mjs';
 import { demander, demarrer } from './_client';
@@ -34,6 +36,26 @@ describe('chargerRedirections', () => {
 
   it('lit par défaut la table du dépôt', () => {
     expect(chargerRedirections().size).toBeGreaterThan(0);
+  });
+});
+
+describe('toutesLesRedirections', () => {
+  it('ajoute les adresses de contact devinées par les visiteurs aux fiches fusionnées', () => {
+    // Décision « A » du 2026-12-13 : `/contactez-nous` et `/nous-contacter`
+    // répondaient 404 à des visiteurs confirmés humains.
+    const table = toutesLesRedirections(() => TABLE);
+    expect(cibleDe(table, '/contactez-nous')).toBe('/contact');
+    expect(cibleDe(table, '/nous-contacter/')).toBe('/contact');
+    expect(cibleDe(table, '/un-bon-moment/oeuvre/perdant')).toBe('/un-bon-moment/oeuvre/survivant');
+  });
+
+  it('garde les adresses du site sans fiche fusionnée, et lit par défaut la table du dépôt', () => {
+    expect([...toutesLesRedirections(() => new Map())]).toEqual([...REDIRECTIONS_DU_SITE]);
+    expect(toutesLesRedirections().size).toBe(chargerRedirections().size + REDIRECTIONS_DU_SITE.size);
+  });
+
+  it('ne redirige jamais vers une autre redirection', () => {
+    for (const vers of REDIRECTIONS_DU_SITE.values()) expect(REDIRECTIONS_DU_SITE.has(vers)).toBe(false);
   });
 });
 

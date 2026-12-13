@@ -32,6 +32,25 @@ export function chargerRedirections(fichier = FICHIER, { lire = readFileSync } =
 }
 
 /**
+ * Les adresses que des visiteurs devinent, et la page qui leur répond.
+ *
+ * Décision « A » du 2026-12-13 : sous le filtre « Humains confirmés », le
+ * tableau d'audience montrait `/contact`, `/contactez-nous` et
+ * `/nous-contacter` en 404 la même semaine. `/contact` existe désormais ; les
+ * deux autres y mènent. Elles vivent ici et non dans la table des fiches, que
+ * les outils de fusion réécrivent et que son test borne aux adresses de fiche.
+ */
+export const REDIRECTIONS_DU_SITE = new Map([
+  ['/contactez-nous', '/contact'],
+  ['/nous-contacter', '/contact'],
+]);
+
+/** Les adresses du site, puis les fiches fusionnées : la table du serveur. */
+export function toutesLesRedirections(charger = chargerRedirections) {
+  return new Map([...REDIRECTIONS_DU_SITE, ...charger()]);
+}
+
+/**
  * La cible d'une URL demandée, requête comprise, ou `null`.
  *
  * La barre finale est ignorée (`trailingSlash: 'ignore'`) ; la chaîne de
