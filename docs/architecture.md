@@ -84,7 +84,10 @@ de l'hébergeur (pas de CDN). Toute sa logique vit dans `src/server/` et y est
 testée à 100 % des branches :
 
 - **Redirections** (`redirections.mjs`) — 301 des fiches d'œuvre fusionnées,
-  avant tout le reste ([ADR 0053](adr/0053-redirections-fiches-fusionnees.md)).
+  avant tout le reste ([ADR 0053](adr/0053-redirections-fiches-fusionnees.md)),
+  et des adresses que des visiteurs devinent (`REDIRECTIONS_DU_SITE` :
+  `/contactez-nous` et `/nous-contacter` vers `/contact`, décision « A » du
+  2026-12-13).
 - **Fichiers et compression** (`fichiers.mjs`, `compression.mjs`) — sert
   `dist/client`, y compris `public/vignettes/`.
 - **Mesure d'audience** (`src/lib/audience/`) — une ligne par page servie, sans

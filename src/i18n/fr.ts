@@ -35,6 +35,7 @@ export const fr = {
   'footer.about': 'À propos',
   'footer.manifesto': 'Manifeste éthique',
   'footer.legal': 'Mentions légales',
+  'footer.contact': 'Contact',
   'footer.listes': 'Listes et playlists',
   'footer.nav.label': 'Liens secondaires',
   'footer.follow': 'Nous suivre',
@@ -67,6 +68,10 @@ export const fr = {
   'about.section.credits': 'Crédits & ressources',
   'about.section.links': 'Liens utiles',
   'about.cta.contribute': 'Contribuer / forker le kit',
+
+  // Contact (décision « A » du 2026-12-13)
+  'contact.title': 'Contact',
+  'contact.subtitle': 'Une reco oubliée, un lien cassé, une idée : écrivez-nous.',
 
   // Mentions légales
   'legal.title': 'Mentions légales',

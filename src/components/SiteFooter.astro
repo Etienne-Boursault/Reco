@@ -52,6 +52,10 @@ const listes = chargerListes(primaryId) ? `/${primaryId}/listes` : null;
     <a href="/manifeste">{t('footer.manifesto')}</a>
     <span aria-hidden="true">·</span>
     <a href="/mentions-legales">{t('footer.legal')}</a>
+    {/* Trois 404 de visiteurs confirmés cherchaient une page de contact
+       (décision « A » du 2026-12-13). */}
+    <span aria-hidden="true">·</span>
+    <a href="/contact">{t('footer.contact')}</a>
   </nav>
   {/* Les comptes du projet sur une ligne à part (décision PL-3 du
      2026-11-02) : mêlés aux pages du site, six réseaux noyaient « À propos »

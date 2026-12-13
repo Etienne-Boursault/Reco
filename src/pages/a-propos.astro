@@ -234,8 +234,12 @@ const jsonLd = [
     margin: 0;
   }
   .prose {
-    max-width: 70ch;
     padding-bottom: 4rem;
+  }
+  /* Calé à gauche sous le titre (2026-12-13) : posée sur `.wrap`, la
+     largeur centrait le texte et le décalait vers la droite. */
+  .prose > * {
+    max-width: 70ch;
   }
   .prose section {
     margin: 2.4rem 0;

@@ -1,0 +1,121 @@
+---
+/**
+ * /contact — comment écrire au site.
+ *
+ * POURQUOI CETTE PAGE (décision « A » du 2026-12-13)
+ * --------------------------------------------------
+ * Sous le filtre « Humains confirmés », le tableau d'audience montrait
+ * `/contact`, `/contactez-nous` et `/nous-contacter` en 404 la même semaine :
+ * quelqu'un cherchait à écrire, et l'adresse n'était que dans les mentions
+ * légales et dans « À propos ». Les deux autres adresses mènent ici
+ * (`REDIRECTIONS_DU_SITE`, `src/server/redirections.mjs`), et le pied de page
+ * y renvoie.
+ *
+ * Une page courte, le même jour (« c'est chargé ») : l'adresse seule en
+ * avant, puis deux remarques. Le ⚠ des recos pour une erreur, et « non
+ * officiel » : sans cela, les messages destinés à l'équipe du podcast
+ * arriveraient ici. L'éditeur reste anonyme (arbitrage du 2026-10-22, comme
+ * les mentions légales).
+ */
+import Layout from '../layouts/Layout.astro';
+import { t } from '../i18n';
+import { siteConfig } from '../config/site';
+
+const contact = siteConfig.contactEmail;
+---
+
+<Layout title={t('contact.title')} description={t('contact.subtitle')}>
+  <header class="hero wrap" role="banner">
+    <p class="kicker">{siteConfig.siteName}</p>
+    <h1>{t('contact.title')}</h1>
+    <p class="lede">{t('contact.subtitle')}</p>
+  </header>
+
+  <main id="main" tabindex="-1" class="wrap contact">
+    {contact && (
+      <p class="adresse">
+        <a href={`mailto:${contact}`}>{contact}</a>
+      </p>
+    )}
+
+    <ul class="remarques">
+      <li>
+        Une erreur sur une reco ? Le <span aria-hidden="true">⚠</span>
+        « Signaler un problème », au bout de ses liens, va plus vite.
+      </li>
+      <li>
+        Site de fan <strong>non officiel</strong> : un message pour l’émission
+        ne lui sera pas transmis.
+      </li>
+    </ul>
+  </main>
+</Layout>
+
+<style>
+  .hero {
+    padding: clamp(2.5rem, 7vw, 5rem) 0 clamp(1rem, 3vw, 2rem);
+  }
+  .kicker {
+    color: var(--accent);
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-size: 0.8rem;
+    margin: 0 0 0.6rem;
+  }
+  .hero h1 {
+    font-size: clamp(2.4rem, 6vw, 4.5rem);
+    margin: 0 0 0.8rem;
+  }
+  .lede {
+    max-width: 56ch;
+    color: var(--muted);
+    font-size: 1.05rem;
+    margin: 0;
+  }
+  .contact {
+    display: grid;
+    gap: 2rem;
+    padding-block: 1rem 5rem;
+  }
+  /* Calé à gauche sur le titre, pas centré : la largeur se borne par
+     élément, le bloc garde celle de `.wrap`. */
+  .contact > * {
+    max-width: 60ch;
+  }
+  /* Le seul point d'attention de la page. */
+  .adresse {
+    margin: 0;
+    font-size: clamp(1.4rem, 4vw, 2rem);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+  }
+  .adresse a {
+    color: var(--accent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+  .adresse a:hover,
+  .adresse a:focus-visible {
+    text-decoration-thickness: 2px;
+  }
+  .remarques {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--muted);
+    font-size: 0.95rem;
+    line-height: 1.5;
+  }
+  .remarques strong {
+    color: var(--text);
+  }
+  @media print {
+    .hero { padding: 1rem 0; }
+    a,
+    .adresse a { color: inherit; text-decoration: underline; }
+  }
+</style>

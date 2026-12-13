@@ -374,6 +374,11 @@ l'hébergeur par les vôtres. Les durées de conservation, elles, viennent de
 tierce ajoutée (image, police, script) doit y être déclarée — par défaut,
 afficher une page ne contacte aucun autre service (ADR 0052).
 
+`src/pages/contact.astro` (lié dans le pied de page) lit l'adresse dans
+`siteConfig.contactEmail` et précise que le site n'est pas celui du podcast :
+gardez cette phrase, sinon les messages destinés à l'émission arrivent chez
+vous.
+
 ## 8 bis. Ce que ça demande vraiment
 
 Chiffres relevés sur l'instance de référence — **110 épisodes, 165 heures
