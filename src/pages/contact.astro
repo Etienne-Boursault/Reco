@@ -94,7 +94,7 @@ const contact = siteConfig.contactEmail;
   .adresse a {
     color: var(--accent);
     text-decoration-thickness: 1px;
-    text-underline-offset: 0.2em;
+    text-underline-offset: 3px;
   }
   .adresse a:hover,
   .adresse a:focus-visible {
@@ -112,5 +112,9 @@ const contact = siteConfig.contactEmail;
   }
   .remarques strong {
     color: var(--text);
+  }
+  @media print {
+    .hero { padding: 1rem 0; }
+    a { color: inherit; text-decoration: underline; }
   }
 </style>
