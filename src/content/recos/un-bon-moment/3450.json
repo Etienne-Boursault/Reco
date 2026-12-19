@@ -1,0 +1,65 @@
+{
+  "agentReview": {
+    "applied": true,
+    "confidence": 0.8,
+    "date": "2026-12-19",
+    "model": "claude-opus-5-5",
+    "reason": "À 01:14:53, Édouard dit avoir vu « Karma » de Guillaume Canet, « extraordinaire », et salue Denis Ménochet et Marion Cotillard ; c'est lui qui enchaîne sur son pote Yacine et le Club Med (« Edouard, tu peux venir », 01:16:29).",
+    "verdict": "validate"
+  },
+  "creator": "Guillaume Canet",
+  "enrichedAt": {
+    "links": "2026-12-18T11:37:58Z"
+  },
+  "episodeGuid": "yt-bE2CD3HtFf4",
+  "externalIds": {
+    "tmdb": "1418998",
+    "tmdbType": "movie"
+  },
+  "extractionHistory": [
+    {
+      "at": "2026-12-18T11:32:46+00:00",
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "timestamp_at_extraction": "01:14:53",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "main-cpu"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3450",
+  "kind": "reco",
+  "links": [
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "IMDb",
+      "url": "https://www.imdb.com/title/tt35450621/"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "TMDB",
+      "url": "https://www.themoviedb.org/movie/1418998"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "AlloCiné",
+      "url": "https://www.allocine.fr/film/fichefilm_gen_cfilm=1000018384.html"
+    }
+  ],
+  "quote": "Moi, je viens de voir Karma de Guillaume Canet.",
+  "recommendedBy": "Édouard Deloignon",
+  "sourceId": "un-bon-moment",
+  "status": "validated",
+  "timestamp": "01:14:53",
+  "title": "Karma",
+  "transcriptSource": "youtube",
+  "types": [
+    "film"
+  ]
+}

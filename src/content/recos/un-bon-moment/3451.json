@@ -1,0 +1,42 @@
+{
+  "agentReview": {
+    "applied": true,
+    "confidence": 0.8,
+    "date": "2026-12-19",
+    "flags": [
+      "title_suspect"
+    ],
+    "model": "claude-opus-5-5",
+    "note": "Graphie exacte : « Yassine Benkhadda » (billetreduc et jds.fr : spectacle « Horizon » au Joke, sept.-déc. 2026).",
+    "reason": "À 01:15:04, Édouard conseille le spectacle de son ami humoriste au Joke, « c'est lui qui m'a aidé à écrire mes premières blagues ».",
+    "verdict": "validate"
+  },
+  "episodeGuid": "yt-bE2CD3HtFf4",
+  "extractionHistory": [
+    {
+      "at": "2026-12-18T11:32:46+00:00",
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "timestamp_at_extraction": "01:15:04",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "main-cpu"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3451",
+  "kind": "reco",
+  "links": [],
+  "quote": "mon pote Yacine Benkada, qui joue au Joke.",
+  "recommendedBy": "Édouard Deloignon",
+  "sourceId": "un-bon-moment",
+  "status": "validated",
+  "timestamp": "01:15:04",
+  "title": "Yacine Benkada",
+  "transcriptSource": "youtube",
+  "types": [
+    "artiste"
+  ]
+}

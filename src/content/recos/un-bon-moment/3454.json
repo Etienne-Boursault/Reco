@@ -1,0 +1,116 @@
+{
+  "agentReview": {
+    "applied": true,
+    "confidence": 0.6,
+    "date": "2026-12-19",
+    "flags": [
+      "attribution_doubtful"
+    ],
+    "model": "claude-opus-5-5",
+    "note": "On n'entend pas qui parle ; si l'éloge vous paraît trop léger, une citation conviendrait aussi.",
+    "reason": "Entre 01:20:37 et 01:21:03, quelqu'un raconte « Demolition Man » (les trois coquillages, Stallone, Wesley Snipes) et en dit « c'est un super film ».",
+    "verdict": "validate"
+  },
+  "creator": "Marco Brambilla",
+  "episodeGuid": "yt-bE2CD3HtFf4",
+  "externalIds": {
+    "tmdb": "9739",
+    "tmdbType": "movie",
+    "watchPage": "https://www.themoviedb.org/movie/9739-demolition-man/watch?locale=FR"
+  },
+  "extractionHistory": [
+    {
+      "at": "2026-12-18T11:32:47+00:00",
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "timestamp_at_extraction": "01:21:03",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "main-cpu"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3454",
+  "kind": "reco",
+  "links": [
+    {
+      "ethics": "neutral",
+      "kind": "buy",
+      "label": "Apple TV",
+      "url": "https://tv.apple.com/fr/movie/demolition-man/umc.cmc.jsn6se4hotj9e3xc7hpvx0hf"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "AlloCiné — où regarder",
+      "url": "https://www.allocine.fr/film/fichefilm-32599/streaming/"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "IMDb",
+      "url": "https://www.imdb.com/title/tt0106697/"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "TMDB",
+      "url": "https://www.themoviedb.org/movie/9739"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "streaming",
+      "label": "TMDB — où regarder",
+      "url": "https://www.themoviedb.org/movie/9739/watch?locale=FR"
+    }
+  ],
+  "quote": "C'est un super film sur la critique.",
+  "sourceId": "un-bon-moment",
+  "status": "validated",
+  "timestamp": "01:21:03",
+  "title": "Demolition Man",
+  "transcriptSource": "youtube",
+  "types": [
+    "film"
+  ],
+  "watchProviders": [
+    {
+      "ethics": "neutral",
+      "label": "Sooner",
+      "url": "https://www.sooner.fr/catalogue?term%5B%5D=Demolition%20Man"
+    },
+    {
+      "ethics": "neutral",
+      "label": "Apple TV Store",
+      "url": "https://tv.apple.com/fr/search?term=Demolition%20Man"
+    },
+    {
+      "ethics": "neutral",
+      "label": "YouTube",
+      "url": "https://www.youtube.com/results?search_query=Demolition%20Man"
+    },
+    {
+      "ethics": "neutral",
+      "label": "Rakuten TV",
+      "url": "https://rakuten.tv/fr/search?q=Demolition%20Man"
+    },
+    {
+      "ethics": "avoid",
+      "label": "Canal VOD",
+      "url": "https://www.canalplus.com/cmd/searchOnsite?query=Demolition%20Man"
+    },
+    {
+      "ethics": "avoid",
+      "label": "Amazon Video",
+      "url": "https://www.primevideo.com/-/fr/search/?phrase=Demolition%20Man"
+    },
+    {
+      "ethics": "neutral",
+      "label": "Pathé Home",
+      "url": "https://www.pathehome.com/recherche?text=Demolition%20Man"
+    }
+  ],
+  "year": 1993
+}

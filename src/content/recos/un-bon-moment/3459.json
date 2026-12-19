@@ -1,0 +1,41 @@
+{
+  "agentReview": {
+    "applied": true,
+    "confidence": 0.8,
+    "date": "2026-12-19",
+    "model": "claude-opus-5-5",
+    "note": "Le titre n'est pas prononcé ; offi.fr et billetreduc confirment « Grandira plus tard » au Théâtre Fontaine. Le passage de promotion le plus clair est à 01:24:13.",
+    "reason": "À 00:03:14, Édouard parle de sa tournée et de son spectacle, puis à 01:24:13 il annonce le Théâtre Fontaine jusqu'en décembre, l'Olympia en octobre 2027 et le Zénith en 2028.",
+    "verdict": "guest-work"
+  },
+  "creator": "Édouard Deloignon",
+  "episodeGuid": "yt-bE2CD3HtFf4",
+  "extractionHistory": [
+    {
+      "at": "2026-12-18T11:37:37+00:00",
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "timestamp_at_extraction": "00:03:14",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "bandeau"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "guestWork": true,
+  "id": "ubm-3459",
+  "kind": "reco",
+  "links": [],
+  "quote": "La tournée, le spectacle, tout se passe bien.",
+  "recommendedBy": "Édouard Deloignon",
+  "sourceId": "un-bon-moment",
+  "status": "validated",
+  "timestamp": "00:03:14",
+  "title": "Grandira plus tard",
+  "transcriptSource": "youtube",
+  "types": [
+    "spectacle"
+  ]
+}

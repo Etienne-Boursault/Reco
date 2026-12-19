@@ -1,0 +1,40 @@
+{
+  "agentReview": {
+    "applied": true,
+    "confidence": 0.6,
+    "date": "2026-12-19",
+    "flags": [
+      "attribution_doubtful"
+    ],
+    "model": "claude-opus-5-5",
+    "note": "L'Institut Pasteur donne Kad Merad et Julia Vignali comme parrain et marraine du Pasteurdon 2026, ce qui ne colle pas avec « je suis le parrain » ; à vérifier avant toute publication.",
+    "reason": "À 01:26:32, appel à soutenir le Pasteurdon dont l'orateur se dit parrain : ce n'est pas une œuvre, et seules les listes électorales ont une exception éditoriale.",
+    "verdict": "discard"
+  },
+  "episodeGuid": "yt-bE2CD3HtFf4",
+  "extractionHistory": [
+    {
+      "at": "2026-12-18T11:32:47+00:00",
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "timestamp_at_extraction": "01:26:32",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "main-cpu"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3456",
+  "links": [],
+  "quote": "N'hésitez pas à aller voir.",
+  "sourceId": "un-bon-moment",
+  "status": "discarded",
+  "timestamp": "01:26:32",
+  "title": "Pasteurdon (Institut Pasteur)",
+  "transcriptSource": "youtube",
+  "types": [
+    "autre"
+  ]
+}

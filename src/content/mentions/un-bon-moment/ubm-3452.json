@@ -1,0 +1,31 @@
+{
+  "extractionHistory": [
+    {
+      "at": "2026-12-18T11:32:46+00:00",
+      "extra": {
+        "timestamp_at_extraction": "01:16:47"
+      },
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "main-cpu"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3452",
+  "itemId": "dcd4b920",
+  "kind": "reco",
+  "quote": "pour vérifier que vous êtes inscrit sur les listes.",
+  "recommendedBy": "Navo",
+  "schemaVersion": 1,
+  "sourceRef": {
+    "episodeGuid": "yt-bE2CD3HtFf4",
+    "sourceId": "un-bon-moment",
+    "timestamp": "01:16:47",
+    "transcriptSource": "youtube"
+  },
+  "status": "validated"
+}

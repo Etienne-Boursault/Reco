@@ -1,0 +1,30 @@
+{
+  "extractionHistory": [
+    {
+      "at": "2026-12-18T11:32:46+00:00",
+      "extra": {
+        "timestamp_at_extraction": "00:29:32"
+      },
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "main-cpu"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3443",
+  "itemId": "b2733921",
+  "kind": "reco",
+  "quote": "Camping ? Bah oui, c'est un très bon film. Franck Dubosc, c'est brillant.",
+  "schemaVersion": 1,
+  "sourceRef": {
+    "episodeGuid": "yt-bE2CD3HtFf4",
+    "sourceId": "un-bon-moment",
+    "timestamp": "00:29:32",
+    "transcriptSource": "youtube"
+  },
+  "status": "discarded"
+}

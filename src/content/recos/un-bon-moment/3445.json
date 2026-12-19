@@ -1,0 +1,43 @@
+{
+  "agentReview": {
+    "applied": true,
+    "confidence": 0.8,
+    "date": "2026-12-19",
+    "flags": [
+      "creator_suspect",
+      "attribution_doubtful"
+    ],
+    "model": "claude-opus-5-5",
+    "note": "Créateur exact : « Pierre Hillairet » (offi.fr, billetreduc : « Pierre Hillairet dans Jour de pluie », Théâtre du Marais) ; on n'entend pas qui parle, probablement un animateur.",
+    "reason": "À 00:44:44, on conseille le stand-up « Jour de pluie » au Théâtre du Marais : « Allez le voir, parce que c'est un spectacle super ».",
+    "verdict": "validate"
+  },
+  "creator": "Pierre Hilleret",
+  "episodeGuid": "yt-bE2CD3HtFf4",
+  "extractionHistory": [
+    {
+      "at": "2026-12-18T11:32:46+00:00",
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "timestamp_at_extraction": "00:44:44",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "main-cpu"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3445",
+  "kind": "reco",
+  "links": [],
+  "quote": "Allez le voir, parce que c'est un spectacle super, vraiment.",
+  "sourceId": "un-bon-moment",
+  "status": "validated",
+  "timestamp": "00:44:44",
+  "title": "Jour de pluie",
+  "transcriptSource": "youtube",
+  "types": [
+    "spectacle"
+  ]
+}

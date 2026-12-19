@@ -1,0 +1,57 @@
+{
+  "agentReview": {
+    "applied": true,
+    "confidence": 0.55,
+    "date": "2026-12-19",
+    "flags": [
+      "title_suspect",
+      "attribution_doubtful"
+    ],
+    "model": "claude-opus-5-5",
+    "note": "À remettre en validate si l'éloge est sincère (« je regarde toutes ses vidéos, elle chante extrêmement bien ») ; graphie exacte : « Magalie Vaé » (Apple Music).",
+    "reason": "À 01:25:20, Magalie Vaé est saluée dans la séquence de fin (« on embrasse… »), avec des éloges dont on ne sait pas s'ils sont sérieux ou ironiques.",
+    "verdict": "discard"
+  },
+  "enrichedAt": {
+    "links": "2026-12-18T11:37:42Z"
+  },
+  "episodeGuid": "yt-bE2CD3HtFf4",
+  "extractionHistory": [
+    {
+      "at": "2026-12-18T11:32:47+00:00",
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "timestamp_at_extraction": "01:21:20",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "main-cpu"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3455",
+  "links": [
+    {
+      "ethics": "neutral",
+      "kind": "streaming",
+      "label": "Deezer",
+      "url": "https://www.deezer.com/artist/110612"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "streaming",
+      "label": "Apple Music",
+      "url": "https://music.apple.com/fr/artist/magalie-va%C3%A9/128714333?uo=4"
+    }
+  ],
+  "quote": "J'adore, elle fait les campings et tout.",
+  "sourceId": "un-bon-moment",
+  "status": "discarded",
+  "timestamp": "01:25:20",
+  "title": "Magali Vaé",
+  "transcriptSource": "youtube",
+  "types": [
+    "artiste"
+  ]
+}

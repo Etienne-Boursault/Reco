@@ -1,0 +1,72 @@
+{
+  "agentReview": {
+    "applied": true,
+    "confidence": 0.65,
+    "date": "2026-12-19",
+    "model": "claude-opus-5-5",
+    "note": "À remettre en citation si vous jugez que « le groupe que j'ai le plus écouté de ma vie » suffit comme avis.",
+    "reason": "À 01:09:34, les Libertines servent de cadre à l'anecdote d'Édouard sur la première partie de leur concert, sans conseil d'écoute.",
+    "verdict": "discard"
+  },
+  "enrichedAt": {
+    "links": "2026-12-18T11:38:17Z"
+  },
+  "episodeGuid": "yt-bE2CD3HtFf4",
+  "extractionHistory": [
+    {
+      "at": "2026-12-18T11:32:46+00:00",
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "timestamp_at_extraction": "01:09:34",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "main-cpu"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3447",
+  "links": [
+    {
+      "ethics": "indie",
+      "kind": "official",
+      "label": "Site officiel",
+      "url": "https://www.thelibertines.com/"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "social",
+      "label": "Instagram",
+      "url": "https://www.instagram.com/thelibertines/"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "IMDb",
+      "url": "https://www.imdb.com/name/nm2982635/"
+    },
+    {
+      "ethics": "indie",
+      "kind": "info",
+      "label": "Wikipédia",
+      "url": "https://fr.wikipedia.org/wiki/The_Libertines"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "streaming",
+      "label": "YT Music",
+      "url": "https://music.youtube.com/channel/UCogNpfX1l0OtcXb8Khc_Gjw"
+    }
+  ],
+  "quote": "donc le groupe que j'ai le plus écouté de ma vie à Paris un jour.",
+  "recommendedBy": "Édouard Deloignon",
+  "sourceId": "un-bon-moment",
+  "status": "discarded",
+  "timestamp": "01:09:34",
+  "title": "The Libertines",
+  "transcriptSource": "youtube",
+  "types": [
+    "artiste"
+  ]
+}

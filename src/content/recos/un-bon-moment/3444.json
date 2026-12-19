@@ -1,0 +1,40 @@
+{
+  "agentReview": {
+    "applied": true,
+    "confidence": 0.75,
+    "date": "2026-12-19",
+    "flags": [
+      "title_suspect"
+    ],
+    "model": "claude-opus-5-5",
+    "note": "Graphie exacte : « Pierre Hillairet » (offi.fr, billetreduc, fnacspectacles).",
+    "reason": "À 00:39:58, on présente le chroniqueur qui vient faire un passage sans être invité ; son spectacle est déjà couvert par ubm-3445.",
+    "verdict": "discard"
+  },
+  "episodeGuid": "yt-bE2CD3HtFf4",
+  "extractionHistory": [
+    {
+      "at": "2026-12-18T11:32:46+00:00",
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "timestamp_at_extraction": "00:39:58",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "main-cpu"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3444",
+  "links": [],
+  "quote": "Ici, on a un humoriste qu'on adore qui s'appelle Pierre Hilleret.",
+  "sourceId": "un-bon-moment",
+  "status": "discarded",
+  "timestamp": "00:39:58",
+  "title": "Pierre Hilleret",
+  "transcriptSource": "youtube",
+  "types": [
+    "artiste"
+  ]
+}

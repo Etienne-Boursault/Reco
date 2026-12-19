@@ -1,0 +1,74 @@
+{
+  "agentReview": {
+    "applied": true,
+    "confidence": 0.55,
+    "date": "2026-12-19",
+    "model": "claude-opus-5-5",
+    "note": "Émission Prime Video d'Ahmed Sylla (sortie le 12/10/2026) dans laquelle Édouard est l'un des six humoristes ; s'il ne compte pas comme auteur, préférez une citation.",
+    "reason": "À 00:03:11, « Les Fous du bus » est cité comme l'actualité d'Édouard, qui en raconte les tournages en détail à 00:35:39.",
+    "verdict": "guest-work"
+  },
+  "enrichedAt": {
+    "links": "2026-12-18T11:37:48Z"
+  },
+  "episodeGuid": "yt-bE2CD3HtFf4",
+  "externalIds": {
+    "tmdb": "338193",
+    "tmdbType": "tv",
+    "watchPage": "https://www.themoviedb.org/tv/338193-les-fous-du-bus/watch?locale=FR"
+  },
+  "extractionHistory": [
+    {
+      "at": "2026-12-18T11:37:37+00:00",
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "timestamp_at_extraction": "00:03:11",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "bandeau"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "guestWork": true,
+  "id": "ubm-3458",
+  "kind": "reco",
+  "links": [
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "IMDb",
+      "url": "https://www.imdb.com/title/tt48994258/"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "TMDB",
+      "url": "https://www.themoviedb.org/tv/338193"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "streaming",
+      "label": "Où regarder",
+      "url": "https://www.themoviedb.org/tv/338193-les-fous-du-bus/watch?locale=FR"
+    }
+  ],
+  "quote": "Quotidien. Édouard, les fous du bus.",
+  "recommendedBy": "Édouard Deloignon",
+  "sourceId": "un-bon-moment",
+  "status": "validated",
+  "timestamp": "00:03:11",
+  "title": "Les Fous du bus",
+  "transcriptSource": "youtube",
+  "types": [
+    "serie"
+  ],
+  "watchProviders": [
+    {
+      "ethics": "avoid",
+      "label": "Amazon Prime Video",
+      "url": "https://www.primevideo.com/-/fr/search/?phrase=Les%20Fous%20du%20bus"
+    }
+  ]
+}
