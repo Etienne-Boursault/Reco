@@ -1,0 +1,31 @@
+{
+  "extractionHistory": [
+    {
+      "at": "2026-12-18T11:32:46+00:00",
+      "extra": {
+        "timestamp_at_extraction": "01:09:29"
+      },
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "main-cpu"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3446",
+  "itemId": "a6a03779",
+  "kind": "reco",
+  "quote": "que je vous conseille, qui est vraiment super.",
+  "recommendedBy": "Édouard Deloignon",
+  "schemaVersion": 1,
+  "sourceRef": {
+    "episodeGuid": "yt-bE2CD3HtFf4",
+    "sourceId": "un-bon-moment",
+    "timestamp": "01:09:29",
+    "transcriptSource": "youtube"
+  },
+  "status": "validated"
+}

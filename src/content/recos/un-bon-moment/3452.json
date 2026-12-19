@@ -1,0 +1,39 @@
+{
+  "agentReview": {
+    "applied": true,
+    "confidence": 0.9,
+    "date": "2026-12-19",
+    "model": "claude-opus-5-5",
+    "note": "Usage de l'éditeur (listes électorales en validate) ; vous pouvez harmoniser le titre avec « S'inscrire sur les listes électorales ».",
+    "reason": "À 01:16:47, interpellé (« Une recommandation culturelle, mon cher Navo ? »), Navo appelle à vérifier son inscription sur les listes électorales ou à s'inscrire, pour voter.",
+    "verdict": "validate"
+  },
+  "episodeGuid": "yt-bE2CD3HtFf4",
+  "extractionHistory": [
+    {
+      "at": "2026-12-18T11:32:46+00:00",
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "timestamp_at_extraction": "01:16:47",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "main-cpu"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3452",
+  "kind": "reco",
+  "links": [],
+  "quote": "pour vérifier que vous êtes inscrit sur les listes.",
+  "recommendedBy": "Navo",
+  "sourceId": "un-bon-moment",
+  "status": "validated",
+  "timestamp": "01:16:47",
+  "title": "Vérifier son inscription sur les listes électorales",
+  "transcriptSource": "youtube",
+  "types": [
+    "autre"
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "creator": "Fabien Onteniente",
+  "externalIds": {
+    "tmdb": 9530,
+    "tmdbType": "movie",
+    "watchPage": "https://www.themoviedb.org/movie/9530-rv/watch?locale=FR"
+  },
+  "id": "b2733921",
+  "schemaVersion": 1,
+  "title": "Camping",
+  "types": [
+    "film"
+  ],
+  "watchProviders": [
+    {
+      "ethics": "avoid",
+      "name": "Amazon Video",
+      "url": "https://www.primevideo.com/-/fr/search/?phrase=Camping"
+    },
+    {
+      "ethics": "neutral",
+      "name": "Apple TV Store",
+      "url": "https://tv.apple.com/fr/search?term=Camping"
+    },
+    {
+      "ethics": "avoid",
+      "name": "Canal VOD",
+      "url": "https://www.canalplus.com/cmd/searchOnsite?query=Camping"
+    }
+  ],
+  "year": 2006
+}

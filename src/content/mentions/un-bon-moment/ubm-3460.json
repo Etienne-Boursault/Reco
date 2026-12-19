@@ -1,0 +1,30 @@
+{
+  "extractionHistory": [
+    {
+      "at": "2026-12-18T11:37:37+00:00",
+      "extra": {
+        "timestamp_at_extraction": "00:08:25"
+      },
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "bandeau"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3460",
+  "itemId": "cdd07217",
+  "kind": "reco",
+  "quote": "Alors que c'est le délire de nardoir.",
+  "schemaVersion": 1,
+  "sourceRef": {
+    "episodeGuid": "yt-bE2CD3HtFf4",
+    "sourceId": "un-bon-moment",
+    "timestamp": "00:08:25",
+    "transcriptSource": "youtube"
+  },
+  "status": "discarded"
+}

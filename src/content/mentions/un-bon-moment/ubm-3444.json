@@ -1,0 +1,30 @@
+{
+  "extractionHistory": [
+    {
+      "at": "2026-12-18T11:32:46+00:00",
+      "extra": {
+        "timestamp_at_extraction": "00:39:58"
+      },
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "main-cpu"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3444",
+  "itemId": "32607f6f",
+  "kind": "reco",
+  "quote": "Ici, on a un humoriste qu'on adore qui s'appelle Pierre Hilleret.",
+  "schemaVersion": 1,
+  "sourceRef": {
+    "episodeGuid": "yt-bE2CD3HtFf4",
+    "sourceId": "un-bon-moment",
+    "timestamp": "00:39:58",
+    "transcriptSource": "youtube"
+  },
+  "status": "discarded"
+}

@@ -1,0 +1,20 @@
+{
+  "externalIds": {
+    "tmdb": 338193,
+    "tmdbType": "tv",
+    "watchPage": "https://www.themoviedb.org/tv/338193-les-fous-du-bus/watch?locale=FR"
+  },
+  "id": "493976b4",
+  "schemaVersion": 1,
+  "title": "Les Fous du bus",
+  "types": [
+    "serie"
+  ],
+  "watchProviders": [
+    {
+      "ethics": "avoid",
+      "name": "Amazon Prime Video",
+      "url": "https://www.primevideo.com/-/fr/search/?phrase=Les%20Fous%20du%20bus"
+    }
+  ]
+}

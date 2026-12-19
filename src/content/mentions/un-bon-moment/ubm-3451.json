@@ -1,0 +1,31 @@
+{
+  "extractionHistory": [
+    {
+      "at": "2026-12-18T11:32:46+00:00",
+      "extra": {
+        "timestamp_at_extraction": "01:15:04"
+      },
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "main-cpu"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3451",
+  "itemId": "b68a8029",
+  "kind": "reco",
+  "quote": "mon pote Yacine Benkada, qui joue au Joke.",
+  "recommendedBy": "Édouard Deloignon",
+  "schemaVersion": 1,
+  "sourceRef": {
+    "episodeGuid": "yt-bE2CD3HtFf4",
+    "sourceId": "un-bon-moment",
+    "timestamp": "01:15:04",
+    "transcriptSource": "youtube"
+  },
+  "status": "validated"
+}

@@ -1,0 +1,61 @@
+{
+  "agentReview": {
+    "applied": true,
+    "confidence": 0.8,
+    "date": "2026-12-19",
+    "model": "claude-opus-5-5",
+    "note": "Le titre n'est pas prononcé (« un docu sur Canal » par Katia, la femme de Pete Doherty) ; Unifrance confirme Katia deVidas comme réalisatrice et Canal+ comme premier diffuseur français.",
+    "reason": "À 01:09:29, Édouard (qui raconte sa rencontre avec Pete Doherty en Normandie et à qui l'on dit ensuite « T'es un fou du bus ») conseille le docu de Katia sur Canal : « que je vous conseille, qui est vraiment super ».",
+    "verdict": "validate"
+  },
+  "creator": "Katia deVidas",
+  "enrichedAt": {
+    "links": "2026-12-18T11:37:47Z"
+  },
+  "episodeGuid": "yt-bE2CD3HtFf4",
+  "externalIds": {
+    "tmdb": "958163",
+    "tmdbType": "movie"
+  },
+  "extractionHistory": [
+    {
+      "at": "2026-12-18T11:32:46+00:00",
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "timestamp_at_extraction": "01:09:29",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "main-cpu"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3446",
+  "kind": "reco",
+  "links": [
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "IMDb",
+      "url": "https://www.imdb.com/title/tt16311390/"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "TMDB",
+      "url": "https://www.themoviedb.org/movie/958163"
+    }
+  ],
+  "quote": "que je vous conseille, qui est vraiment super.",
+  "recommendedBy": "Édouard Deloignon",
+  "sourceId": "un-bon-moment",
+  "status": "validated",
+  "timestamp": "01:09:29",
+  "title": "Peter Doherty: Stranger in My Own Skin",
+  "transcriptSource": "youtube",
+  "types": [
+    "film"
+  ],
+  "year": 2023
+}

@@ -1,0 +1,41 @@
+{
+  "agentReview": {
+    "applied": true,
+    "confidence": 0.8,
+    "date": "2026-12-19",
+    "model": "claude-opus-5-5",
+    "note": "Le titre n'est pas prononcé ; fnacspectacles et sortiraparis confirment « On s'accroche » à la Comédie de Paris. Le passage de promotion le plus clair est à 01:23:57.",
+    "reason": "À 00:03:05, on évoque l'actualité d'Ana (Quotidien, son spectacle), puis à 01:23:57 elle présente ses dates à la Comédie de Paris jusqu'à mi-décembre et sa tournée à partir de janvier 2027.",
+    "verdict": "guest-work"
+  },
+  "creator": "Ana Godefroy",
+  "episodeGuid": "yt-bE2CD3HtFf4",
+  "extractionHistory": [
+    {
+      "at": "2026-12-18T11:37:37+00:00",
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "timestamp_at_extraction": "00:03:05",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "bandeau"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "guestWork": true,
+  "id": "ubm-3457",
+  "kind": "reco",
+  "links": [],
+  "quote": "En termes d'actualité, le spectacle ?",
+  "recommendedBy": "Ana Godefroy",
+  "sourceId": "un-bon-moment",
+  "status": "validated",
+  "timestamp": "00:03:05",
+  "title": "On s'accroche",
+  "transcriptSource": "youtube",
+  "types": [
+    "spectacle"
+  ]
+}

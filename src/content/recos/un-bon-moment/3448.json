@@ -1,0 +1,71 @@
+{
+  "agentReview": {
+    "applied": true,
+    "confidence": 0.85,
+    "date": "2026-12-19",
+    "flags": [
+      "attribution_doubtful"
+    ],
+    "model": "claude-opus-5-5",
+    "note": "Probablement Ana Godefroy (Édouard enchaîne ensuite avec « Moi, je viens de voir Karma »), mais aucune voix n'est nommée ; à confirmer à l'écoute.",
+    "reason": "À 01:14:40, un invité recommande « Si tu penses bien » de Géraldine Nakache : « extraordinaire… très bouleversant… nécessaire de le voir ».",
+    "verdict": "validate"
+  },
+  "creator": "Géraldine Nakache",
+  "episodeGuid": "yt-bE2CD3HtFf4",
+  "externalIds": {
+    "tmdb": "1466670",
+    "tmdbType": "movie"
+  },
+  "extractionHistory": [
+    {
+      "at": "2026-12-18T11:32:46+00:00",
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "timestamp_at_extraction": "01:14:40",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "main-cpu"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3448",
+  "kind": "reco",
+  "links": [
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "AlloCiné",
+      "url": "https://www.allocine.fr/film/fichefilm_gen_cfilm=1000043221.html"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "streaming",
+      "label": "JustWatch",
+      "url": "https://www.justwatch.com/fr/film/si-tu-penses-bien"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "IMDb",
+      "url": "https://www.imdb.com/title/tt37921158/"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "TMDB",
+      "url": "https://www.themoviedb.org/movie/1466670"
+    }
+  ],
+  "quote": "J'ai vu le film de Géraldine Nakache, si tu penses bien, bah, extraordinaire.",
+  "sourceId": "un-bon-moment",
+  "status": "validated",
+  "timestamp": "01:14:40",
+  "title": "Si tu penses bien",
+  "transcriptSource": "youtube",
+  "types": [
+    "film"
+  ]
+}

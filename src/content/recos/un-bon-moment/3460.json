@@ -1,0 +1,63 @@
+{
+  "agentReview": {
+    "applied": true,
+    "confidence": 0.85,
+    "date": "2026-12-19",
+    "flags": [
+      "title_suspect"
+    ],
+    "model": "claude-opus-5-5",
+    "note": "Rien ne confirme que « nardoir » désigne Nardwuar (la transcription déforme les noms).",
+    "reason": "À 00:08:25, « le délire de nardoir » est une comparaison en passant pendant l'explication d'un jeu, sans avis.",
+    "verdict": "discard"
+  },
+  "creator": "Nardwuar the Human Serviette",
+  "enrichedAt": {
+    "links": "2026-12-18T11:37:43Z"
+  },
+  "episodeGuid": "yt-bE2CD3HtFf4",
+  "extractionHistory": [
+    {
+      "at": "2026-12-18T11:37:37+00:00",
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "timestamp_at_extraction": "00:08:25",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "bandeau"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3460",
+  "links": [
+    {
+      "ethics": "neutral",
+      "kind": "official",
+      "label": "YouTube — chaîne",
+      "url": "https://www.youtube.com/@nardwuar"
+    },
+    {
+      "ethics": "indie",
+      "kind": "official",
+      "label": "Site officiel",
+      "url": "https://nardwuar.com/"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "streaming",
+      "label": "Deezer",
+      "url": "https://www.deezer.com/artist/5205973"
+    }
+  ],
+  "quote": "Alors que c'est le délire de nardoir.",
+  "sourceId": "un-bon-moment",
+  "status": "discarded",
+  "timestamp": "00:08:25",
+  "title": "Nardwuar",
+  "transcriptSource": "youtube",
+  "types": [
+    "artiste"
+  ]
+}

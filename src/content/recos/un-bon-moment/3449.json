@@ -1,0 +1,66 @@
+{
+  "agentReview": {
+    "applied": true,
+    "confidence": 0.85,
+    "date": "2026-12-19",
+    "flags": [
+      "existence_doubtful"
+    ],
+    "model": "claude-opus-5-5",
+    "note": "Aucune œuvre « Marocco » dans le passage ; les liens IMDb/TMDB renvoient à un autre film sans rapport.",
+    "reason": "À 01:14:50, « C'est Marocco » est une réplique isolée (sans doute une transcription déformée) au milieu de la reco de « Si tu penses bien » : aucun film de ce nom n'est discuté.",
+    "verdict": "discard"
+  },
+  "enrichedAt": {
+    "links": "2026-12-18T11:37:57Z"
+  },
+  "episodeGuid": "yt-bE2CD3HtFf4",
+  "externalIds": {
+    "tmdb": "865400",
+    "tmdbType": "movie"
+  },
+  "extractionHistory": [
+    {
+      "at": "2026-12-18T11:32:46+00:00",
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "timestamp_at_extraction": "01:14:50",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "main-cpu"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3449",
+  "links": [
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "IMDb",
+      "url": "https://www.imdb.com/title/tt15399614/"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "TMDB",
+      "url": "https://www.themoviedb.org/movie/865400"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "AlloCiné",
+      "url": "https://www.allocine.fr/film/fichefilm_gen_cfilm=305203.html"
+    }
+  ],
+  "quote": "C'est Marocco.",
+  "sourceId": "un-bon-moment",
+  "status": "discarded",
+  "timestamp": "01:14:50",
+  "title": "Marocco",
+  "transcriptSource": "youtube",
+  "types": [
+    "film"
+  ]
+}

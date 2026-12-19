@@ -1,0 +1,66 @@
+{
+  "agentReview": {
+    "applied": true,
+    "confidence": 0.6,
+    "date": "2026-12-19",
+    "model": "claude-opus-5-5",
+    "note": "Le titre n'est pas prononcé ; Noovo et AlloCiné confirment Édouard Deloignon et Thierry Lhermitte dans « Maudits Français » (sortie en France le 24/02/2027). Rôle d'acteur seulement : passez en discard si l'annonce vous paraît trop brève.",
+    "reason": "À 00:34:45, Édouard annonce son film qui sort en février avec Thierry Lhermitte.",
+    "verdict": "guest-work"
+  },
+  "enrichedAt": {
+    "links": "2026-12-18T11:38:02Z"
+  },
+  "episodeGuid": "yt-bE2CD3HtFf4",
+  "externalIds": {
+    "tmdb": "1483224",
+    "tmdbType": "movie"
+  },
+  "extractionHistory": [
+    {
+      "at": "2026-12-18T11:37:37+00:00",
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "timestamp_at_extraction": "00:34:45",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "bandeau"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "guestWork": true,
+  "id": "ubm-3461",
+  "kind": "reco",
+  "links": [
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "IMDb",
+      "url": "https://www.imdb.com/title/tt43617005/"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "TMDB",
+      "url": "https://www.themoviedb.org/movie/1483224"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "AlloCiné",
+      "url": "https://www.allocine.fr/film/fichefilm_gen_cfilm=1000031017.html"
+    }
+  ],
+  "quote": "Et là, par contre, j'ai un film qui sort en février.",
+  "recommendedBy": "Édouard Deloignon",
+  "sourceId": "un-bon-moment",
+  "status": "validated",
+  "timestamp": "00:34:45",
+  "title": "Maudits Français",
+  "transcriptSource": "youtube",
+  "types": [
+    "film"
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "extractionHistory": [
+    {
+      "at": "2026-12-18T11:32:47+00:00",
+      "extra": {
+        "timestamp_at_extraction": "01:21:03"
+      },
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "main-cpu"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3454",
+  "itemId": "74bf0361",
+  "kind": "reco",
+  "quote": "C'est un super film sur la critique.",
+  "schemaVersion": 1,
+  "sourceRef": {
+    "episodeGuid": "yt-bE2CD3HtFf4",
+    "sourceId": "un-bon-moment",
+    "timestamp": "01:21:03",
+    "transcriptSource": "youtube"
+  },
+  "status": "validated"
+}

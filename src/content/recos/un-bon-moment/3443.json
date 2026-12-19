@@ -1,0 +1,77 @@
+{
+  "agentReview": {
+    "applied": true,
+    "confidence": 0.75,
+    "date": "2026-12-19",
+    "model": "claude-opus-5-5",
+    "note": "Mention en passant ; au passage, le lien Apple TV renvoie vers « Camping-car », pas vers « Camping ».",
+    "reason": "À 00:29:32, « Camping ? Bah oui, c'est un très bon film » est une vanne glissée dans une discussion sur le voyage à vélo (où dormir), pas une vraie discussion du film.",
+    "verdict": "discard"
+  },
+  "creator": "Fabien Onteniente",
+  "enrichedAt": {
+    "links": "2026-12-18T11:37:54Z"
+  },
+  "episodeGuid": "yt-bE2CD3HtFf4",
+  "externalIds": {
+    "tmdb": "9530",
+    "tmdbType": "movie",
+    "watchPage": "https://www.themoviedb.org/movie/9530-rv/watch?locale=FR"
+  },
+  "extractionHistory": [
+    {
+      "at": "2026-12-18T11:32:46+00:00",
+      "llmModel": "claude-opus-5-5",
+      "llmProvider": "anthropic",
+      "timestamp_at_extraction": "00:29:32",
+      "transcriptModel": "large-v3-turbo",
+      "transcriptSource": "youtube",
+      "worker": "main-cpu"
+    }
+  ],
+  "extractors": [
+    "anthropic"
+  ],
+  "id": "ubm-3443",
+  "links": [
+    {
+      "ethics": "neutral",
+      "kind": "buy",
+      "label": "Apple TV",
+      "url": "https://tv.apple.com/fr/movie/camping-car/umc.cmc.2vk6uwhi6rsb7i7gorfuc2z85"
+    },
+    {
+      "ethics": "neutral",
+      "kind": "info",
+      "label": "AlloCiné",
+      "url": "https://www.allocine.fr/film/fichefilm_gen_cfilm=57215.html"
+    }
+  ],
+  "quote": "Camping ? Bah oui, c'est un très bon film. Franck Dubosc, c'est brillant.",
+  "sourceId": "un-bon-moment",
+  "status": "discarded",
+  "timestamp": "00:29:32",
+  "title": "Camping",
+  "transcriptSource": "youtube",
+  "types": [
+    "film"
+  ],
+  "watchProviders": [
+    {
+      "ethics": "avoid",
+      "label": "Amazon Video",
+      "url": "https://www.primevideo.com/-/fr/search/?phrase=Camping"
+    },
+    {
+      "ethics": "neutral",
+      "label": "Apple TV Store",
+      "url": "https://tv.apple.com/fr/search?term=Camping"
+    },
+    {
+      "ethics": "avoid",
+      "label": "Canal VOD",
+      "url": "https://www.canalplus.com/cmd/searchOnsite?query=Camping"
+    }
+  ],
+  "year": 2006
+}
