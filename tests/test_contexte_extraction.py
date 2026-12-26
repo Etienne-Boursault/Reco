@@ -67,14 +67,62 @@ def test_les_createurs_se_decoupent_et_les_plus_frequents_passent_d_abord(corpus
     episode, reco, _ = corpus
     episode("e1", "2026-10-01")
     courant = episode("e2", "2026-11-01")
-    reco("a", id="x-1", episodeGuid="e1", title="A", creator="Rare, Fréquent et Autre",
-         types=["film"])
-    reco("b", id="x-2", episodeGuid="e1", title="B", creator="Fréquent", types=["livre"])
+    reco("a", id="x-1", episodeGuid="e1", title="A",
+         creator="Anne Rare, Paul Fréquent et Léa Autre", types=["film"])
+    reco("b", id="x-2", episodeGuid="e1", title="B", creator="Paul Fréquent", types=["livre"])
 
     bloc = cx.noms_valides(SOURCE, courant)
 
-    assert bloc.split("Noms : ")[1].startswith("Fréquent ; ")
-    assert _noms(bloc) == {"Fréquent", "Rare", "Autre"}
+    assert bloc.split("Noms : ")[1].startswith("Paul Fréquent ; ")
+    assert _noms(bloc) == {"Paul Fréquent", "Anne Rare", "Léa Autre"}
+
+
+def test_un_groupe_au_nom_compose_reste_entier(corpus):
+    # Revue de la PR #295 : « Earth, Wind & Fire » donnait « Wind » et « Fire ». On ne découpe que
+    # des noms complets (prénom et nom) ; un groupe ou un duo de pseudonymes reste d'un seul tenant.
+    episode, reco, _ = corpus
+    episode("e1", "2026-10-01")
+    courant = episode("e2", "2026-11-01")
+    reco("a", id="x-1", episodeGuid="e1", title="A", creator="Earth, Wind & Fire", types=["album"])
+    reco("b", id="x-2", episodeGuid="e1", title="B", creator="Bigflo & Oli", types=["album"])
+    reco("c", id="x-3", episodeGuid="e1", title="C", creator="Simon et Garfunkel", types=["album"])
+
+    assert _noms(cx.noms_valides(SOURCE, courant)) == {
+        "Earth, Wind & Fire", "Bigflo & Oli", "Simon et Garfunkel"}
+
+
+def test_une_reco_mal_formee_est_sautee_et_comptee_sans_arreter_l_extraction(corpus, caplog):
+    # Revue de la PR #295 : un `creator` en liste levait TypeError et arrêtait toute l'extraction.
+    episode, reco, tmp_path = corpus
+    episode("e1", "2026-10-01")
+    courant = episode("e2", "2026-11-01")
+    reco("a", id="x-1", episodeGuid="e1", title="T", creator="Lisible", types=["film"])
+    reco("b", id="x-2", episodeGuid="e1", title="T", creator=["A", "B"], types=["film"])
+    reco("c", id="x-3", episodeGuid="e1", title=["T"], types="artiste")
+    (tmp_path / "recos" / SOURCE / "liste.json").write_text("[1, 2]", encoding="utf-8")
+
+    with caplog.at_level(logging.WARNING, logger="contexte_extraction"):
+        bloc = cx.noms_valides(SOURCE, courant)
+
+    assert _noms(bloc) == {"Lisible"}
+    assert "3 fichier(s) de reco illisible(s)" in caplog.text
+
+
+def test_un_corpus_charge_une_fois_sert_a_plusieurs_episodes(corpus, monkeypatch):
+    # Revue de la PR #295 : le lot relisait tout le corpus pour chaque épisode.
+    episode, reco, _ = corpus
+    episode("e1", "2026-10-01")
+    e2 = episode("e2", "2026-11-01")
+    e3 = episode("e3", "2026-12-01")
+    reco("a", id="x-1", episodeGuid="e1", title="T", creator="Nom Ancien", types=["film"])
+    reco("b", id="x-2", episodeGuid="e2", title="T", creator="Nom Récent", types=["film"])
+    charge = cx.charger_corpus(SOURCE)
+    lectures = []
+    monkeypatch.setattr(cx, "read_json", lambda chemin: lectures.append(chemin))
+
+    assert _noms(cx.noms_valides(SOURCE, e2, charge)) == {"Nom Ancien"}
+    assert _noms(cx.noms_valides(SOURCE, e3, charge)) == {"Nom Ancien", "Nom Récent"}
+    assert lectures == []
 
 
 def test_seuls_les_derniers_episodes_et_un_plafond_de_noms_comptent(corpus, monkeypatch):

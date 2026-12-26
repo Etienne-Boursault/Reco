@@ -18,7 +18,8 @@ from __future__ import annotations
 
 import logging
 import re
-from collections import Counter
+from collections import Counter, defaultdict
+from dataclasses import dataclass
 from typing import Any
 
 import graphies
@@ -55,10 +56,20 @@ def _date(episode: dict[str, Any]) -> str:
 
 
 def _noms(reco: dict[str, Any]) -> list[str]:
-    """Les créateurs d'une reco, découpés, et son titre quand la reco est une personne."""
-    noms = [n.strip() for n in _SEPARATEURS.split(reco.get("creator") or "") if n.strip()]
-    if "artiste" in (reco.get("types") or []) and (reco.get("title") or "").strip():
-        noms.append(reco["title"].strip())
+    """Les créateurs d'une reco, et son titre quand la reco est une personne.
+
+    Un créateur ne se découpe que si chaque morceau est un nom complet (« Agnès Varda & Jacques
+    Demy ») : un groupe (« Earth, Wind & Fire ») ou un duo de pseudonymes (« Bigflo & Oli ») reste
+    entier (revue de la PR #295). Un champ d'un autre type lève TypeError : la reco est sautée.
+    """
+    createur, titre = reco.get("creator") or "", reco.get("title") or ""
+    types = reco.get("types") or []
+    if not (isinstance(createur, str) and isinstance(titre, str) and isinstance(types, list)):
+        raise TypeError("creator, title ou types d'un type inattendu")
+    morceaux = [n.strip() for n in _SEPARATEURS.split(createur) if n.strip()]
+    noms = morceaux if all(" " in m for m in morceaux) else [createur.strip()]
+    if "artiste" in types and titre.strip():
+        noms.append(titre.strip())
     return noms
 
 
@@ -76,36 +87,51 @@ def _dates_des_episodes(source_id: str) -> dict[str, str]:
     return dates
 
 
-def _lexique(source_id: str, anciens: set[str]) -> list[str]:
-    compte: Counter[str] = Counter()
+@dataclass(frozen=True)
+class Corpus:
+    """Les dates des épisodes et les noms validés de chacun, lus une fois pour tout un lot."""
+    dates: dict[str, str]
+    noms_par_episode: dict[str, Counter[str]]
+
+
+def charger_corpus(source_id: str) -> Corpus:
+    """Lit les épisodes et les recos validées de la source. Une reco illisible ou mal formée
+    est sautée et comptée dans le journal, jamais lue comme « aucun nom »."""
+    par_episode: dict[str, Counter[str]] = defaultdict(Counter)
     illisibles = 0
     for chemin in sorted(recos_dir_for(source_id).glob("*.json")):
         try:
             reco = read_json(chemin)
-        except (OSError, ValueError):
+            if reco.get("status") != "validated":
+                continue
+            guid, noms = reco.get("episodeGuid"), _noms(reco)
+            if not isinstance(guid, str):
+                raise TypeError("episodeGuid n'est pas un texte")
+        except (OSError, ValueError, AttributeError, TypeError):
             illisibles += 1
             continue
-        if reco.get("episodeGuid") in anciens and reco.get("status") == "validated":
-            compte.update(_noms(reco))
+        par_episode[guid].update(n for n in noms if n)
     if illisibles:
         log.warning("Liste des noms validés (%s) : %d fichier(s) de reco illisible(s), sautés.",
                     source_id, illisibles)
-    return [nom for nom, _ in compte.most_common(PLAFOND_NOMS)]
+    return Corpus(_dates_des_episodes(source_id), dict(par_episode))
 
 
-def noms_valides(source_id: str, episode: dict[str, Any]) -> str:
+def noms_valides(source_id: str, episode: dict[str, Any], corpus: Corpus | None = None) -> str:
     """Le bloc « Noms : … » de la consigne, et la ligne des graphies déjà corrigées.
 
     Un épisode sans date, ou sans épisode plus ancien, reçoit `SANS_LISTE` : la consigne dit
     qu'il n'y a pas de liste, jamais qu'aucun nom n'a été validé.
     """
-    dates = _dates_des_episodes(source_id)
+    corpus = corpus or charger_corpus(source_id)
+    dates = corpus.dates
     date = _date(episode) or dates.get(episode.get("guid", ""), "")
     if not date:
         return SANS_LISTE
-    anciens = {guid for _, guid in sorted(
-        (d, g) for g, d in dates.items() if d and d < date)[-NOMBRE_EPISODES:]}
-    noms = _lexique(source_id, anciens) if anciens else []
+    anciens = [guid for _, guid in sorted(
+        (d, g) for g, d in dates.items() if d and d < date)[-NOMBRE_EPISODES:]]
+    compte = sum((corpus.noms_par_episode.get(g, Counter()) for g in anciens), Counter())
+    noms = [nom for nom, _ in compte.most_common(PLAFOND_NOMS)]
     lignes = ["Noms : " + " ; ".join(noms) + "." if noms else SANS_LISTE]
     corrigees = [e for e in graphies.charger()
                  if any(dates.get(g, "") and dates[g] < date for g in e.get("episodes") or [])]

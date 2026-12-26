@@ -167,6 +167,15 @@ def test_dedupe_preserves_first_when_both_have_field():
     assert out[0]["creator"] == "Alice"
 
 
+def test_dedupe_une_reco_l_emporte_sur_une_citation_de_la_meme_oeuvre():
+    # Revue de la PR #295 : le premier `kind` rencontré gagnait ; un morceau qui cite l'œuvre en
+    # passant ne doit pas effacer la recommandation faite dans un autre.
+    out = _dedupe([{"title": "X", "kind": "citation"}, {"title": "X", "kind": "reco"}])
+    assert out[0]["kind"] == "reco"
+    out = _dedupe([{"title": "Y", "kind": "reco"}, {"title": "Y", "kind": "citation"}])
+    assert out[0]["kind"] == "reco"
+
+
 # ===== _chunk_transcript ===================================================
 def test_chunk_transcript_single_chunk():
     text = "abc\ndef\n"
@@ -424,6 +433,25 @@ def test_merge_reco_preserves_quote_when_kind_citation(tmp_source):
     data = json.loads((tmp_source.recos_dir / "0001.json").read_text(encoding="utf-8"))
     assert data["quote"] == "ils en parlent juste en passant"
     assert data["kind"] == "citation"
+
+
+def test_merge_reco_une_citation_en_brouillon_ne_verrouille_pas_la_quote(tmp_source):
+    # Revue de la PR #295 : depuis la consigne v3, le modèle écrit lui-même `kind=citation`.
+    # Seule la validation de l'éditeur verrouille la quote, pas ce champ.
+    existing = {
+        "id": "ubm-0002", "sourceId": tmp_source.source_id,
+        "episodeGuid": tmp_source.guid, "title": "Titanic", "types": ["film"],
+        "quote": "quote d'un premier passage", "links": [], "status": "draft",
+        "kind": "citation", "extractors": ["anthropic"],
+    }
+    (tmp_source.recos_dir / "fichier-titanic.json").write_text(
+        json.dumps(existing, ensure_ascii=False), encoding="utf-8")
+
+    _persist_recos(tmp_source.source_id, tmp_source.guid,
+                   [{"title": "Titanic", "type": "film", "quote": "quote plus juste",
+                     "timestamp": "00:12:00"}], "anthropic")
+    data = json.loads((tmp_source.recos_dir / "fichier-titanic.json").read_text(encoding="utf-8"))
+    assert data["quote"] == "quote plus juste"
 
 
 def test_persist_recos_merges_types_across_extractors(tmp_source):
@@ -741,6 +769,26 @@ def test_extract_all_batch_skips_unreadable_episode_meta(tmp_source, monkeypatch
     n = extract_all_batch(tmp_source.source_id, [tmp_source.episode_path],
                           client=client, poll_seconds=0)
     assert n == 1
+
+
+def test_le_lot_lit_le_corpus_des_noms_une_seule_fois(tmp_source, monkeypatch):
+    # Revue de la PR #295 : le lot relisait tout le corpus pour chaque épisode.
+    second = tmp_source.episode_path.with_name("autre.json")
+    ep = json.loads(tmp_source.episode_path.read_text(encoding="utf-8"))
+    second.write_text(json.dumps({**ep, "guid": "g-2"}), encoding="utf-8")
+    common.transcript_path_for(tmp_source.source_id, "g-2").write_text("bla", encoding="utf-8")
+    chargements = []
+    monkeypatch.setattr(extract_recos, "charger_corpus",
+                        lambda source: chargements.append(source) or "CORPUS")
+    vus = []
+    monkeypatch.setattr(extract_recos, "noms_valides",
+                        lambda source, episode, corpus=None: vus.append(corpus) or "Noms : A.")
+
+    requetes, _, guids = extract_recos._build_batch_requests(
+        tmp_source.source_id, [tmp_source.episode_path, second], "P", "h", "m")
+
+    assert len(guids) == 2 and chargements == [tmp_source.source_id]
+    assert vus == ["CORPUS", "CORPUS"]
 
 
 def test_extract_all_batch_no_transcript(tmp_source):

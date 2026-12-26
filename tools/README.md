@@ -276,9 +276,10 @@ raison, quand Tesseract manque. Avec `RECO_EXIGE_TESSERACT` posée, il échoue �
 - `contexte_extraction.py` : ce que la consigne reçoit de l'épisode. `intervenants` (animateurs et invités du
   titre) et `noms_valides` : les créateurs et artistes des recos validées des 20 épisodes précédents de la même
   source, par fréquence (300 au plus), et les graphies déjà corrigées par l'éditeur. Seuls les épisodes plus
-  anciens comptent, pour qu'un banc sur un épisode relu ne lui souffle pas ses propres réponses ; une reco
-  illisible est sautée et comptée dans le journal. La chaîne, le traitement en lot et `banc_modeles.py` passent
-  la même liste ; `eval_local_llm.py` et la réécoute des bandeaux n'en passent pas (« pas de liste ») ;
+  anciens comptent, pour qu'un banc sur un épisode relu ne lui souffle pas ses propres réponses. Un créateur
+  ne se découpe sur « & », « , » ou « et » que si chaque morceau est un nom complet : « Earth, Wind & Fire »
+  reste entier. Une reco illisible ou mal formée est sautée et comptée dans le journal. Le traitement en lot lit
+  le corpus une seule fois (`charger_corpus`). La chaîne, le lot et `banc_modeles.py` passent la même liste ; `eval_local_llm.py` et la réécoute des bandeaux n'en passent pas (« pas de liste ») ;
 - `cartes_bandeaux.py`, `review_bandeaux_v1.py`, `reecoute_bandeaux.py`, `nouvelle_reco.py` et `mesure_bandeaux.py` :
   la règle qui range les bandeaux face aux cartes de l'audio, la relecture qui s'en sert, la réécoute de l'audio
   autour d'un bandeau sans carte (l'étape `rapprocher` la pilote), l'allocation des cartes créées avec le suffixe du

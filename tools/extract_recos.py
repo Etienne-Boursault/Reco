@@ -59,8 +59,8 @@ from common import (
     write_json_if_changed,
 )
 from consigne_extraction import consigne
+from contexte_extraction import charger_corpus, noms_valides
 from contexte_extraction import intervenants as _intervenants  # ancien nom, gardé
-from contexte_extraction import noms_valides
 from extraction_history import (
     ASSUMED,
     ExtractionEntry,
@@ -246,6 +246,8 @@ def _dedupe(recos: list[dict[str, Any]]) -> list[dict[str, Any]]:
         for fld in ("creator", "year", "recommendedBy", "quote", "timestamp", "kind"):
             if fld in reco and not existing.get(fld):
                 existing[fld] = reco[fld]
+        if reco.get("kind") == "reco":  # une reco l'emporte sur une citation (revue PR #295)
+            existing["kind"] = "reco"
         # Fusion des types : union dédupliquée, ordre stable.
         seen_t: set[str] = set()
         merged_types: list[str] = []
@@ -516,14 +518,9 @@ def _merge_reco(existing: dict[str, Any], new: dict[str, Any],
     merged["timestamp"] = display["timestamp"]
     merged["transcriptSource"] = display["transcriptSource"]
 
-    # On préserve la quote humaine si :
-    #   - l'item a été validé (`status=validated`), OU
-    #   - l'item a été qualifié de citation (`kind=citation`) — la quote a
-    #     alors été choisie par l'humain comme représentative de la mention.
-    is_human_locked = (
-        existing.get("status") == "validated"
-        or existing.get("kind") == "citation"
-    )
+    # La quote validée par l'éditeur est gardée ; `kind=citation` ne la verrouille plus, le
+    # modèle l'écrit lui-même depuis la consigne v3 (revue de la PR #295, 26/12/2026).
+    is_human_locked = existing.get("status") == "validated"
     if not is_human_locked and new.get("quote"):
         merged["quote"] = new["quote"]
     for k in ("creator", "year"):
@@ -763,6 +760,7 @@ def _build_batch_requests(source_id: str, episode_paths: list[Path],
     cid_to_guid: dict[str, str] = {}
     guids: list[str] = []
     n = 0
+    corpus = charger_corpus(source_id)  # lu une fois pour tout le lot (revue de la PR #295)
     for path in episode_paths:
         episode = read_json(path)
         guid = episode["guid"]
@@ -772,7 +770,7 @@ def _build_batch_requests(source_id: str, episode_paths: list[Path],
             continue
         chunks = _chunk_transcript(transcript_path.read_text(encoding="utf-8"))
         guids.append(guid)
-        noms = noms_valides(source_id, episode)
+        noms = noms_valides(source_id, episode, corpus)
         for index, chunk in enumerate(chunks):
             cid = f"req-{n}"
             if meta is not None:
