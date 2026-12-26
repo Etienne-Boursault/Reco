@@ -173,7 +173,7 @@ def test_la_telemetrie_note_la_v1_et_aucune_ligne_de_bandeau_meme_interrupteur_m
     assert set(etapes) == {"yt-1", "yt-2"}
     for etape in etapes.values():
         assert (etape["prompt_version"], etape["prompt_sha256"]) == (
-            "recos-extraction-v1", extraction_mesures.empreinte_prompt())
+            "recos-extraction-v3", extraction_mesures.empreinte_prompt())
         assert "screen_banner_lines" not in _mesures(etape)
     assert _mesures(etapes["yt-1"])["transcript_chars"] == len(TRANSCRIPTION)  # le chemin synchrone mesure le texte
 

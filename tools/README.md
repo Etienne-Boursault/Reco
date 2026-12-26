@@ -268,8 +268,18 @@ raison, quand Tesseract manque. Avec `RECO_EXIGE_TESSERACT` posée, il échoue �
   qui est dû (`dus`), le jugement d'un épisode (`juger`) et l'inscription (`inscrire`, `inscrit`) ;
   `rapprochement_traitement.py` : ce que l'étape fait d'un épisode jugé « travail » (la marque écrite avant chaque
   appel, le client créé au premier appel, les liens des cartes créées) et le message (section suivante) ;
-- `consigne_extraction.py` : la consigne d'extraction (le gabarit de la v1, déplacé d'`extract_recos.py` à
-  l'identique) ; le modèle ne reçoit jamais les bandeaux, et `version()` rend toujours `recos-extraction-v1` ;
+- `consigne_extraction.py` : la consigne d'extraction, déplacée d'`extract_recos.py`. Depuis le 26/12/2026
+  (« PISTES A », « CITATIONS B »), `version()` rend `recos-extraction-v3` (la v2 a servi à la PR #249, retirée) :
+  la consigne demande aussi les citations au sens strict et les appels à agir lancés aux auditeurs, chaque
+  objet porte `kind` (« reco » ou « citation ») et elle reçoit la liste des noms déjà validés. Le modèle ne
+  reçoit jamais les bandeaux ;
+- `contexte_extraction.py` : ce que la consigne reçoit de l'épisode. `intervenants` (animateurs et invités du
+  titre) et `noms_valides` : les créateurs et artistes des recos validées des 20 épisodes précédents de la même
+  source, par fréquence (300 au plus), et les graphies déjà corrigées par l'éditeur. Seuls les épisodes plus
+  anciens comptent, pour qu'un banc sur un épisode relu ne lui souffle pas ses propres réponses. Un créateur
+  ne se découpe sur « & », « , » ou « et » que si chaque morceau est un nom complet : « Earth, Wind & Fire »
+  reste entier. Une reco illisible ou mal formée est sautée et comptée dans le journal. Le traitement en lot lit
+  le corpus une seule fois (`charger_corpus`). La chaîne, le lot et `banc_modeles.py` passent la même liste ; `eval_local_llm.py` et la réécoute des bandeaux n'en passent pas (« pas de liste ») ;
 - `cartes_bandeaux.py`, `review_bandeaux_v1.py`, `reecoute_bandeaux.py`, `nouvelle_reco.py` et `mesure_bandeaux.py` :
   la règle qui range les bandeaux face aux cartes de l'audio, la relecture qui s'en sert, la réécoute de l'audio
   autour d'un bandeau sans carte (l'étape `rapprocher` la pilote), l'allocation des cartes créées avec le suffixe du

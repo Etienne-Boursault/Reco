@@ -1,8 +1,9 @@
 """
-Tests de `tools/consigne_extraction.py` : la consigne de l'extraction vit dans son propre module,
-sans avoir changé d'un octet. Les empreintes ci-dessous ont été calculées sur le code d'avant le
-déplacement (quand la consigne vivait dans `extract_recos.py`) et écrites en dur : elles ne
-sortent jamais du code testé. Aucun test ne joue un modèle ni le réseau.
+Tests de `tools/consigne_extraction.py` : la consigne de l'extraction vit dans son propre module.
+Les empreintes ci-dessous sont écrites en dur : elles ne sortent jamais du code testé, et un
+changement de la consigne les fait échouer. Calculées sur la consigne v1 lors de son déplacement
+(1/12/2026), puis recalculées pour la v3 (26/12/2026, « PISTES A » et « CITATIONS B »), dont le
+contenu est vérifié à part. Aucun test ne joue un modèle ni le réseau.
 """
 
 from __future__ import annotations
@@ -20,13 +21,13 @@ import extraction_mesures
 from telemetry import llm
 
 # Gabarit système + gabarit utilisateur, tels que la télémétrie les empreint (`llm.prompt_sha256`).
-EMPREINTE_GABARITS = "dca04b7f6484b6445afbf9894fe543ae3fdc09773354479eba1a64dd85071bcc"
+EMPREINTE_GABARITS = "2454d8ebff64b6489f715d20061b9c116ed79d2e30988632f2a3281ad7e94daa"
 # Ce qui part vraiment : [système, utilisateur] rendus pour ("Démo", "A, B", "le chunk"), en JSON.
-EMPREINTE_ENVOYE_ANTHROPIC = "c2944f7d09ec2265fee4ff19ada1f08d954a3c040a2bffaae97ca57ed7fe4498"
+EMPREINTE_ENVOYE_ANTHROPIC = "2197044f5d27d7b5f16969ed8587c93a698074dbdb3a6f927b30cd1853faf1ac"
 # Les `messages` de l'adaptateur OpenAI (système puis utilisateur), pour les mêmes arguments.
-EMPREINTE_ENVOYE_OPENAI = "ef00730df13483efd9fb295e13eca47ce1eb17d136b4a1342795e11b22bf706f"
+EMPREINTE_ENVOYE_OPENAI = "d5d819628d925f10c5a41977bfc66ddd92b5e2fb1da18b8a5fb98d87fb95c771"
 # Le (système, utilisateur) du banc local, préfixe `/no_think` et suffixe du système compris.
-EMPREINTE_ENVOYE_BANC_LOCAL = "e41bbb4f7a8984c0b25750b72e2e340e3b6aa6774ee8449ad7e6d086f61300f9"
+EMPREINTE_ENVOYE_BANC_LOCAL = "2ed8517957f34b2e2eef324b1e0dde4539279e78bf1bd9943806cde96898d8f5"
 
 ARGS = ("Démo", "A, B", "le chunk")
 
@@ -55,17 +56,49 @@ def _envoye_banc_local(monkeypatch):
     return envoyes[0][2:4]  # (système, utilisateur)
 
 
-def test_les_gabarits_ont_la_meme_empreinte_qu_avant_le_deplacement():
+def test_les_gabarits_gardent_leur_empreinte():
     assert llm.prompt_sha256(ce.SYSTEM_PROMPT, ce.USER_TEMPLATE) == EMPREINTE_GABARITS
     assert extraction_mesures.empreinte_prompt() == EMPREINTE_GABARITS
 
 
-def test_la_version_reste_la_v1():
-    assert ce.version() == "recos-extraction-v1"
+def test_la_version_passe_a_la_v3():
+    assert ce.version() == "recos-extraction-v3"
     config = extraction_mesures.configuration("anthropic", "claude-opus-5", "sync")
-    assert config["prompt_version"] == "recos-extraction-v1"
+    assert config["prompt_version"] == "recos-extraction-v3"
     assert extraction_mesures.champs_etape("anthropic", "claude-opus-5", "sync")[
-        "prompt_version"] == "recos-extraction-v1"
+        "prompt_version"] == "recos-extraction-v3"
+
+
+def test_la_v3_demande_citations_strictes_appels_a_agir_et_kind():
+    """« PISTES A » et « CITATIONS B » (26/12/2026) : mesurées sur S6-E08 à S6-E13."""
+    user = ce.consigne(*ARGS, extract_recos.VALID_TYPES)[1]
+    assert "CITATIONS" in user and "simple référence" in user and "En cas de doute" in user
+    assert "APPELS À AGIR" in user and "listes électorales" in user
+    assert '"kind"' in user and "NOMS DÉJÀ VALIDÉS" in user
+    assert user.index("CITATIONS") < user.index("Pour CHAQUE reco")
+
+
+def test_les_noms_valides_arrivent_dans_la_consigne_et_sans_liste_elle_le_dit():
+    noms = "Noms : Pierre Hillairet ; {pas un champ}."
+    user = ce.consigne(*ARGS, extract_recos.VALID_TYPES, noms=noms)[1]
+    assert noms in user
+    assert "pas de liste" in ce.consigne(*ARGS, extract_recos.VALID_TYPES)[1]
+
+
+def test_les_noms_valides_passent_par_les_adaptateurs():
+    noms = "Noms : Témoin."
+    params = extract_recos._request_params("claude-opus-5", *ARGS, noms=noms)
+    assert noms in params["messages"][0]["content"]
+    client = MagicMock()
+    client.chat.completions.create.return_value = _reponse_openai()
+    extract_recos._OpenAIExtractor(client).extract("gpt-4o-mini", *ARGS, noms=noms)
+    assert noms in client.chat.completions.create.call_args.kwargs["messages"][1]["content"]
+    anthropic = MagicMock(spec=["messages"])
+    anthropic.messages.create.return_value = SimpleNamespace(
+        content=[SimpleNamespace(type="text", text='{"recos": []}')],
+        usage=SimpleNamespace(input_tokens=1, output_tokens=1))
+    extract_recos._call_llm(anthropic, "claude-opus-5", *ARGS, noms=noms)
+    assert noms in anthropic.messages.create.call_args.kwargs["messages"][0]["content"]
 
 
 def test_le_texte_envoye_a_anthropic_n_a_pas_change():

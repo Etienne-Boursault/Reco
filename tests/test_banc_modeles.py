@@ -100,6 +100,26 @@ def test_le_banc_compare_a_la_relecture_et_chiffre_le_cout(corpus):
     assert "| claude-opus-5 | 0.75 | 3 | 1 / 2 | 1 | 1 |" in bm.tableau([r])
 
 
+def test_le_banc_envoie_les_noms_valides_des_seuls_episodes_plus_anciens(corpus):
+    # Le banc mesure la consigne de la chaîne (« PISTES A », 26/12/2026), sans fuite des réponses.
+    _episode(corpus, "yt-1", "2026-03-01", [("Kyan Khojandi", "validated")])
+    _episode(corpus, "yt-2", "2026-04-01", [("Navo Futur", "validated")])
+    for chemin in (corpus / "recos" / SOURCE).glob("*.json"):
+        reco = json.loads(chemin.read_text(encoding="utf-8"))
+        chemin.write_text(json.dumps({**reco, "types": ["artiste"]}), encoding="utf-8")
+    client = Client([])
+    envoyes = []
+    creer = client.messages.create
+    client.messages = SimpleNamespace(
+        create=lambda **params: envoyes.append(params["messages"][0]["content"]) or creer(**params))
+    (plus_recent,) = [e for e in bm.episodes_relus(SOURCE, 3) if e["guid"] == "yt-2"]
+
+    bm.mesurer(client, SOURCE, ["claude-opus-5"], [plus_recent], horloge=lambda: 0.0)
+
+    assert "Noms : Kyan Khojandi." in envoyes[0]
+    assert "Navo Futur" not in envoyes[0]
+
+
 def test_un_modele_sans_tarif_affiche_un_cout_inconnu():
     r = bm.Resultat("modele-inconnu", episodes=1)
     assert "| modele-inconnu | inconnu |" in bm.tableau([r])

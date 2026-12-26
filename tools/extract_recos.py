@@ -59,6 +59,8 @@ from common import (
     write_json_if_changed,
 )
 from consigne_extraction import consigne
+from contexte_extraction import charger_corpus, noms_valides
+from contexte_extraction import intervenants as _intervenants  # ancien nom, gardé
 from extraction_history import (
     ASSUMED,
     ExtractionEntry,
@@ -222,7 +224,8 @@ def _normalize_reco(item: dict[str, Any]) -> dict[str, Any] | None:
         reco["year"] = year
     elif isinstance(year, str) and year.strip().isdigit():
         reco["year"] = int(year.strip())
-
+    if item.get("kind") in ("reco", "citation"):  # consigne v2, « PISTES A » du 26/12/2026
+        reco["kind"] = item["kind"]
     return reco
 
 
@@ -240,9 +243,11 @@ def _dedupe(recos: list[dict[str, Any]]) -> list[dict[str, Any]]:
             continue
         # Fusionne : complète les champs manquants.
         existing = out_by_key[k]
-        for fld in ("creator", "year", "recommendedBy", "quote", "timestamp"):
+        for fld in ("creator", "year", "recommendedBy", "quote", "timestamp", "kind"):
             if fld in reco and not existing.get(fld):
                 existing[fld] = reco[fld]
+        if reco.get("kind") == "reco":  # une reco l'emporte sur une citation (revue PR #295)
+            existing["kind"] = "reco"
         # Fusion des types : union dédupliquée, ordre stable.
         seen_t: set[str] = set()
         merged_types: list[str] = []
@@ -255,9 +260,10 @@ def _dedupe(recos: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return list(out_by_key.values())
 
 
-def _request_params(model: str, podcast_title: str, hosts: str, chunk: str) -> dict[str, Any]:
-    """Construit les paramètres d'un appel `messages` (réutilisé en sync et batch)."""
-    systeme, prompt = consigne(podcast_title, hosts, chunk, VALID_TYPES)
+def _request_params(model: str, podcast_title: str, hosts: str, chunk: str,
+                    noms: str = "") -> dict[str, Any]:
+    """Paramètres d'un appel `messages` (sync et lot) ; `noms` : `noms_valides`."""
+    systeme, prompt = consigne(podcast_title, hosts, chunk, VALID_TYPES, noms)
     params: dict[str, Any] = {
         "model": model,
         "max_tokens": MAX_TOKENS,
@@ -292,8 +298,8 @@ class _AnthropicExtractor:
         self.client = client
 
     def extract(self, model: str, podcast_title: str, hosts: str,
-                chunk: str) -> list[dict[str, Any]]:
-        params = _request_params(model, podcast_title, hosts, chunk)
+                chunk: str, noms: str = "") -> list[dict[str, Any]]:
+        params = _request_params(model, podcast_title, hosts, chunk, noms)
         # L'usage est relevé sur la réponse AVANT d'en extraire les recos.
         with _llm.appel("anthropic", model, request=_llm.requete(params),
                         client=self.client) as appel:
@@ -311,8 +317,8 @@ class _OpenAIExtractor:
         self.client = client
 
     def extract(self, model: str, podcast_title: str, hosts: str,
-                chunk: str) -> list[dict[str, Any]]:
-        systeme, prompt = consigne(podcast_title, hosts, chunk, VALID_TYPES)
+                chunk: str, noms: str = "") -> list[dict[str, Any]]:
+        systeme, prompt = consigne(podcast_title, hosts, chunk, VALID_TYPES, noms)
         params: dict[str, Any] = {
             "model": model,
             "messages": [
@@ -366,10 +372,10 @@ def _make_extractor(client: Any, provider: Provider | None = None) -> Any:
     return _AnthropicExtractor(client)
 
 
-def _call_llm(client: Any, model: str, podcast_title: str, hosts: str,
-              chunk: str, provider: Provider | None = None) -> list[dict[str, Any]]:
+def _call_llm(client: Any, model: str, podcast_title: str, hosts: str, chunk: str,
+              provider: Provider | None = None, noms: str = "") -> list[dict[str, Any]]:
     """Dispatche vers l'adaptateur Anthropic ou OpenAI."""
-    return _make_extractor(client, provider).extract(model, podcast_title, hosts, chunk)
+    return _make_extractor(client, provider).extract(model, podcast_title, hosts, chunk, noms)
 
 
 # Conservés en alias pour la rétro-compat des tests historiques.
@@ -512,14 +518,9 @@ def _merge_reco(existing: dict[str, Any], new: dict[str, Any],
     merged["timestamp"] = display["timestamp"]
     merged["transcriptSource"] = display["transcriptSource"]
 
-    # On préserve la quote humaine si :
-    #   - l'item a été validé (`status=validated`), OU
-    #   - l'item a été qualifié de citation (`kind=citation`) — la quote a
-    #     alors été choisie par l'humain comme représentative de la mention.
-    is_human_locked = (
-        existing.get("status") == "validated"
-        or existing.get("kind") == "citation"
-    )
+    # La quote validée par l'éditeur est gardée ; `kind=citation` ne la verrouille plus, le
+    # modèle l'écrit lui-même depuis la consigne v3 (revue de la PR #295, 26/12/2026).
+    is_human_locked = existing.get("status") == "validated"
     if not is_human_locked and new.get("quote"):
         merged["quote"] = new["quote"]
     for k in ("creator", "year"):
@@ -557,7 +558,7 @@ def _create_reco(source_id: str, guid: str, reco: dict[str, Any],
         "title": reco["title"],
         "types": list(reco["types"]),
     }
-    for key_name in ("creator", "year", "recommendedBy", "quote"):
+    for key_name in ("creator", "year", "recommendedBy", "quote", "kind"):
         if key_name in reco:
             full[key_name] = reco[key_name]
     full["links"] = []
@@ -660,22 +661,6 @@ def _persist_recos(source_id: str, guid: str,
     return new_count + upd_count
 
 
-def _intervenants(source: dict[str, Any], episode: dict[str, Any]) -> str:
-    """Animateurs et invités de l'épisode, pour la consigne du modèle.
-
-    Avec les seuls animateurs, le modèle attribuait les recos des invités à leur
-    prénom (« Carla », « Félix » sur S6-E04, 2026-10-09). Les invités viennent de
-    l'épisode, sinon de son titre, où ils figurent toujours.
-    """
-    from invites_titre import invites_du_titre
-    hotes = list(source.get("hosts", []))
-    invites = list(episode.get("guests") or []) or invites_du_titre(episode.get("title"), hotes)
-    texte = ", ".join(hotes) or "inconnus"
-    if invites:
-        texte += f" ; invités de l'épisode : {', '.join(invites)}"
-    return texte
-
-
 def extract_for_episode(source_id: str, episode_path: Path, client: Any | None,
                         dry_run: bool, model: str = MODEL,
                         provider: str = "anthropic",
@@ -724,6 +709,7 @@ def _extract_for_episode(source_id: str, episode: dict[str, Any], client: Any | 
     chunks = _chunk_transcript(text)
     podcast_title = source.get("title", source_id)
     hosts = _intervenants(source, episode)
+    noms = noms_valides(source_id, episode)
 
     log.info("Épisode %s : transcription de %d caractères -> %d chunk(s).",
              guid, len(text), len(chunks))
@@ -745,7 +731,7 @@ def _extract_for_episode(source_id: str, episode: dict[str, Any], client: Any | 
         log.info("  Chunk %d/%d…", i, len(chunks))
         with _llm.chunk(i - 1, len(chunks), len(chunk)):
             raw_recos.extend(_call_llm(client, model, podcast_title, hosts, chunk,
-                                       provider))  # type: ignore[arg-type]
+                                       provider, noms))  # type: ignore[arg-type]
     etape.measure("raw_candidates", len(raw_recos), "count")
 
     return _persist_recos(
@@ -774,14 +760,17 @@ def _build_batch_requests(source_id: str, episode_paths: list[Path],
     cid_to_guid: dict[str, str] = {}
     guids: list[str] = []
     n = 0
+    corpus = charger_corpus(source_id)  # lu une fois pour tout le lot (revue de la PR #295)
     for path in episode_paths:
-        guid = read_json(path)["guid"]
+        episode = read_json(path)
+        guid = episode["guid"]
         transcript_path = transcript_path_for(source_id, guid)
         if not transcript_path.exists():
             log.warning("Pas de transcription pour %s — ignoré.", guid)
             continue
         chunks = _chunk_transcript(transcript_path.read_text(encoding="utf-8"))
         guids.append(guid)
+        noms = noms_valides(source_id, episode, corpus)
         for index, chunk in enumerate(chunks):
             cid = f"req-{n}"
             if meta is not None:
@@ -789,7 +778,7 @@ def _build_batch_requests(source_id: str, episode_paths: list[Path],
                              "chunk_count": len(chunks), "chars_in_chunk": len(chunk)}
             requests.append({
                 "custom_id": cid,
-                "params": _request_params(model, podcast_title, hosts, chunk),
+                "params": _request_params(model, podcast_title, hosts, chunk, noms),
             })
             cid_to_guid[cid] = guid
             n += 1
