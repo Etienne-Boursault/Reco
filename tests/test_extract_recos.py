@@ -411,9 +411,9 @@ def test_persist_recos_preserves_validated_quote(tmp_source):
     assert data["timestamp"] == "00:12:00"
 
 
-def test_merge_reco_preserves_quote_when_kind_citation(tmp_source):
-    """Reco kind=citation (validée par humain) : la quote est protégée
-    de la même façon qu'une reco status=validated."""
+def test_merge_reco_preserves_quote_when_citation_validee(tmp_source):
+    """Citation validée par l'éditeur (action « citation » de la relecture) : la quote
+    et le `kind` sont gardés ; c'est la validation qui verrouille, pas le `kind`."""
     existing = {
         "id": "ubm-0001", "sourceId": tmp_source.source_id,
         "episodeGuid": tmp_source.guid,
