@@ -6,11 +6,20 @@ L'appel synchrone et le lot (`extract_recos._request_params`), l'adaptateur Open
 (`eval_local_llm`) et l'empreinte de télémétrie (`extraction_mesures.empreinte_prompt`) passent
 tous par ce module : une règle ajoutée ici atteint les quatre, et l'empreinte la voit.
 
-Déplacée de `extract_recos.py` (à son plafond de lignes) à l'identique, le 1/12/2026 (décision « BV1 B ») : mêmes octets, même empreinte, même version (`tests/test_consigne_extraction.py`).
+Déplacée de `extract_recos.py` (à son plafond de lignes) à l'identique, le 1/12/2026 (décision « BV1 B »).
+
+Version 3 (`recos-extraction-v3`), le 26/12/2026 (décisions « PISTES A » et « CITATIONS B ») :
+la consigne demande aussi les citations au sens strict, les appels à agir lancés aux auditeurs,
+et reçoit les noms que l'éditeur a déjà validés (`contexte_extraction.noms_valides`). Chaque
+objet porte la clé "kind" (« reco » ou « citation »), que la relecture affichait déjà. Mesuré sur
+S6-E08 à S6-E13 (116 recos validées, un passage par variante) : 87 retrouvées au lieu de 82,
+3,3 propositions en trop par épisode au lieu de 2,7 ; la définition large des citations en
+faisait 23,5 et a été écartée. La v2 a déjà servi le temps de la PR #249 (bandeaux, retirée le
+1/12/2026) : d'où le saut de numéro.
 
 Le modèle ne reçoit jamais les bandeaux de l'écran (1/12/2026, « au lieu d'être en séquentielle, elles sont en
 parallèle et se complètent ») : la mesure au banc de la consigne qui les joignait perdait 5 recos validées. La consigne
-reste celle d'avant, à l'octet près, quels que soient `RECO_BANDEAUX` et le fichier de bandeaux.
+ne dépend ni de `RECO_BANDEAUX` ni du fichier de bandeaux.
 """
 
 from __future__ import annotations
@@ -24,6 +33,9 @@ SYSTEM_PROMPT = (
     "d'information : si un champ est incertain ou absent, OMETS-le. Tu réponds "
     "exclusivement en JSON valide, sans texte autour."
 )
+
+# Le bloc des noms quand il n'y a pas de liste : la consigne ne dit jamais « aucun nom validé ».
+SANS_LISTE = "Noms : (pas de liste pour cet épisode)."
 
 # Instruction de tâche : appliquée à chaque chunk.
 USER_TEMPLATE = """\
@@ -58,12 +70,35 @@ FORMAT du podcast « Un Bon Moment » :
   - Sois donc particulièrement VIGILANT à ce passage-tradition, ET balaye
     attentivement le reste pour ces recos plus discrètes.
 
+CITATIONS — en plus des recos, relève les œuvres et les personnes qu'un
+intervenant ne conseille pas en toutes lettres, mais dont il parle avec un
+enthousiasme net (« c'est génial », « j'adore », « culte », « chef-d'œuvre »,
+« je l'ai vu dix fois ») ou dont il raconte qu'elle l'a marqué ou formé.
+Ne relève PAS : une simple référence ou comparaison, une œuvre ou une personne
+citée pour s'en moquer ou la critiquer, un acteur cité pour un rôle, une
+personnalité politique, historique ou sportive, un lieu, un souvenir neutre.
+En cas de doute, ne relève pas. Chaque objet porte la clé "kind" : "reco" pour
+une recommandation, "citation" pour une œuvre ou une personne citée.
+
+APPELS À AGIR — relève aussi tout appel lancé aux auditeurs pour une action
+précise (s'inscrire sur les listes électorales, faire un don à une
+association, signer une pétition, participer à une collecte) : "type": "autre",
+"kind": "reco", "title" = l'action en quelques mots (ex. « S'inscrire sur les
+listes électorales »). Un même appel répété dans l'épisode ne compte qu'une fois.
+
+NOMS DÉJÀ VALIDÉS — l'éditeur a déjà validé ces noms dans des épisodes
+précédents de ce podcast. Quand la transcription donne un nom proche à
+l'oreille, c'est presque toujours l'un d'eux : prends cette graphie, plutôt
+qu'un autre nom connu qui lui ressemble.
+{noms}
+
 Pour CHAQUE reco, renvoie un objet JSON avec ces clés (omets toute clé dont la
 valeur est incertaine ou absente — NE DEVINE PAS) :
   - "title"        (obligatoire) : titre OFFICIEL de l'œuvre (orthographe corrigée).
   - "creator"      : auteur·rice / réalisateur·rice / artiste (nom correct).
   - "type"         (obligatoire) : un parmi {types}.
   - "year"         : année (entier).
+  - "kind"         : "reco" ou "citation" (voir plus haut).
   - "recommendedBy": qui recommande (nom de l'intervenant).
   - "quote"        : courte citation tirée de la transcription, VERBATIM (telle
                      quelle, SANS correction — c'est le texte d'origine).
@@ -97,15 +132,20 @@ INDICATION_REECOUTE = (
 )
 
 
-def consigne(podcast_title: str, hosts: str, chunk: str, types: Iterable[str]) -> tuple[str, str]:
-    """(message système, message utilisateur) d'un chunk ; `types` : les types admis."""
+def consigne(podcast_title: str, hosts: str, chunk: str, types: Iterable[str],
+             noms: str = "") -> tuple[str, str]:
+    """(message système, message utilisateur) d'un chunk ; `types` : les types admis.
+
+    `noms` : le bloc de `contexte_extraction.noms_valides` ; vide (banc local, réécoute), la
+    consigne dit qu'il n'y a pas de liste.
+    """
     user = USER_TEMPLATE.format(
         podcast_title=podcast_title, hosts=hosts,
-        types=", ".join(sorted(types)), chunk=chunk,
+        types=", ".join(sorted(types)), chunk=chunk, noms=noms or SANS_LISTE,
     )
     return SYSTEM_PROMPT, user
 
 
 def version() -> str:
     """Version de la consigne, notée par la télémétrie."""
-    return "recos-extraction-v1"
+    return "recos-extraction-v3"

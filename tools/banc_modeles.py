@@ -51,6 +51,7 @@ from common import (
     recos_dir_for,
     transcript_path_for,
 )
+from contexte_extraction import noms_valides
 from extract_recos import (
     _chunk_transcript,
     _dedupe,
@@ -151,10 +152,11 @@ def extraire(client: Any, modele: str, source: dict[str, Any], episode: dict[str
     """Meme requete que la chaine, mais rien n'est ecrit : on garde l'usage."""
     titre = source.get("title", source.get("id", ""))
     hotes = _intervenants(source, episode)
+    noms = noms_valides(source.get("id", ""), episode)  # même consigne que la chaîne
     brutes: list[dict[str, Any]] = []
     morceaux = _chunk_transcript(texte)
     for index, morceau in enumerate(morceaux):
-        params = _request_params(modele, titre, hotes, morceau)
+        params = _request_params(modele, titre, hotes, morceau, noms)
         with llm.chunk(index, len(morceaux), len(morceau)), \
                 llm.appel("anthropic", modele, request=llm.requete(params),
                           client=client) as appel:

@@ -224,6 +224,13 @@ def test_normalize_reco_minimal():
     assert r == {"title": "Foo", "types": ["film"]}
 
 
+def test_normalize_reco_garde_le_kind_reco_ou_citation():
+    # Consigne v2 (« PISTES A », 26/12/2026) : le modèle range chaque objet en reco ou citation.
+    assert _normalize_reco({"title": "Foo", "type": "film", "kind": "citation"})["kind"] == "citation"
+    assert _normalize_reco({"title": "Foo", "type": "film", "kind": "reco"})["kind"] == "reco"
+    assert "kind" not in _normalize_reco({"title": "Foo", "type": "film", "kind": "autre"})
+
+
 def test_normalize_reco_no_title_returns_none():
     assert _normalize_reco({"title": "  ", "type": "film"}) is None
     assert _normalize_reco({}) is None
@@ -603,6 +610,25 @@ def test_extract_for_episode_anthropic_sync(tmp_source):
                             client=client, dry_run=False)
     assert n == 1
     assert client.messages.create.called
+
+
+def test_extract_for_episode_envoie_les_noms_valides_et_garde_le_kind(tmp_source, monkeypatch):
+    vus = []
+    monkeypatch.setattr(extract_recos, "noms_valides",
+                        lambda source_id, episode: vus.append((source_id, episode["guid"]))
+                        or "Noms : Témoin Validé.")
+    client = MagicMock(spec=["messages"])
+    client.messages.create.return_value = _fake_anthropic_message(
+        {"recos": [{"title": "Fight Club", "type": "film", "kind": "citation"}]}
+    )
+    assert extract_for_episode(tmp_source.source_id, tmp_source.episode_path,
+                               client=client, dry_run=False) == 1
+    assert vus == [(tmp_source.source_id, tmp_source.guid)]
+    envoye = client.messages.create.call_args.kwargs["messages"][0]["content"]
+    assert "Noms : Témoin Validé." in envoye
+    (ecrite,) = [json.loads(p.read_text(encoding="utf-8"))
+                 for p in tmp_source.recos_dir.glob("**/*.json")]
+    assert ecrite["kind"] == "citation"
 
 
 def test_extract_for_episode_openai_sync(tmp_source):

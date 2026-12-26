@@ -176,15 +176,20 @@ fournisseur**. Un coût d'exploitation se déduira plus tard d'un profil matéri
 Une tentative `extract` par épisode. Configuration et empreinte : fournisseur,
 modèle, transport (`sync` | `batch`), `max_tokens` effectif, effort, chunks
 (`24 000` caractères, recouvrement `500`), `prompt_version`
-(`recos-extraction-v1`), `prompt_sha256` — empreinte des **gabarits** système et
+(`recos-extraction-v3` depuis le 26/12/2026, `v1` avant), `prompt_sha256` — empreinte des **gabarits** système et
 consigne, jamais du prompt rempli —, `recipe_version`
 (`cultural-recommendations-v1`). La température n'est pas fixée : `null`.
 
 **Les bandeaux de l'écran** (1/12/2026) : la consigne a eu une version `recos-extraction-v2` (un paragraphe sur
 les lignes `[À L'ÉCRAN]` et la mesure `screen_banner_lines`), le temps de la PR #249. Elle est retirée : le modèle ne
-reçoit jamais les bandeaux, qui complètent l'audio au lieu de passer par lui. Seule existe la v1, à l'octet près, quels
+reçoit jamais les bandeaux, qui complètent l'audio au lieu de passer par lui. La consigne ne dépend jamais d'eux, quels
 que soient `RECO_BANDEAUX` et le fichier de bandeaux. Une tentative `recos-extraction-v2` ou une mesure
 `screen_banner_lines` dans la base date donc des seuls passages du banc du 1/12.
+
+**Citations, appels à agir et noms validés** (26/12/2026, « PISTES A » et « CITATIONS B ») : la consigne passe à
+`recos-extraction-v3` (le numéro v2 étant déjà pris). Mesurée au banc sur S6-E08 à S6-E13 (116 recos validées,
+un passage par variante) : 87 recos retrouvées au lieu de 82, 3,3 propositions en trop par épisode au lieu de 2,7.
+La liste des noms dépend de l'épisode, pas le gabarit : `prompt_sha256` reste l'empreinte du gabarit seul.
 
 Un appel fournisseur réel = une ligne de `llm_calls`, écrite par l'adaptateur
 (`_AnthropicExtractor`, `_OpenAIExtractor`) qui continue de rendre ses recos :

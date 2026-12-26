@@ -168,8 +168,8 @@ juste après la détection, et le passage continue sans l'attendre. L'ordre d'un
      N seconde(s) lue(s) dont l'accès est inconnu : … ». Les images de travail (356 Ko la seconde,
      en couleur) restent dans le dossier temporaire du conteneur, jamais sous `output/` ;
   2. **l'étape `rapprocher`, la réécoute de l'audio autour des bandeaux sans carte** : le modèle de l'extraction
-     complète ne reçoit jamais les bandeaux (elle reste celle d'avant, `prompt_version`
-     `recos-extraction-v1`, `docs/workflow-metrics.md`). L'audio et l'écran sont lus en parallèle (décision du
+     complète ne reçoit jamais les bandeaux (elle ne dépend pas des bandeaux, `prompt_version`
+     `recos-extraction-v3`, `docs/workflow-metrics.md`). L'audio et l'écran sont lus en parallèle (décision du
      1/12/2026), et un bandeau sans carte est réécouté dans l'audio, jamais transformé en carte d'après son
      texte. À chaque passage, pour chaque épisode extrait et inscrit dont les bandeaux sont lus, la chaîne relit
      l'audio autour de chaque bandeau libre qu'elle n'a **jamais vu** (quelques appels de 10 à 30 s sous le verrou,
