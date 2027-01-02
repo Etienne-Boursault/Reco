@@ -1,0 +1,37 @@
+{
+  "commit": "80734f162768d4e80192be4e5979ff902c3192f5",
+  "description": "Sortie de la finalisation sans RECO_LIENS_REGLES (tests/scenario_finalisation.py), écrite par « python tests/fixtures/liens/engendrer_finalisation_main.py » au commit 80734f162768d4e80192be4e5979ff902c3192f5, dont tools/ est identique à 705e7730 ; plan 2c-3, § 7.0. Le message gagne « 0 lien(s) de podcast ou YouTube. » (passe groupée, PR liens à la source, T2, 14/12/2026), ajouté à la main : le générateur refuse d'écrire dès que tools/ diffère de 705e7730. Puis « podcast ou YouTube » devient « podcast, YouTube ou livre » (la passe groupée cherche aussi les livres, PR 4 des liens, 14/12/2026), à la main pour la même raison. Puis « podcast, YouTube ou livre » devient « podcast, YouTube, livre ou billetterie » (la passe cherche aussi la billetterie des spectacles, PR 5 des liens, T3b, 16/12/2026), à la main aussi.",
+  "sortie": {
+    "code": 0,
+    "codeCli": 0,
+    "etat": {
+      "extracted": [],
+      "finalized": [
+        "yt-1"
+      ],
+      "lastErrors": {},
+      "published": []
+    },
+    "fichiers": {
+      "content/episodes/demo/yt-1.json": "{\n  \"sourceId\": \"demo\",\n  \"guid\": \"yt-1\",\n  \"title\": \"Épisode un\"\n}\n",
+      "content/items/demo/a441e399.json": "{\n  \"creator\": \"Artiste\",\n  \"id\": \"a441e399\",\n  \"schemaVersion\": 1,\n  \"title\": \"Album Neuf\",\n  \"types\": [\n    \"musique\"\n  ]\n}\n",
+      "content/items/demo/aaaa0001.json": "{\n  \"creator\": \"Villeneuve\",\n  \"id\": \"aaaa0001\",\n  \"schemaVersion\": 1,\n  \"title\": \"Dune\",\n  \"types\": [\n    \"film\"\n  ]\n}\n",
+      "content/items/demo/d8618b83.json": "{\n  \"creator\": \"Personne\",\n  \"id\": \"d8618b83\",\n  \"schemaVersion\": 1,\n  \"title\": \"Pas une œuvre\",\n  \"types\": [\n    \"livre\"\n  ]\n}\n",
+      "content/mentions/demo/ubm-0.json": "{\n  \"id\": \"ubm-0\",\n  \"itemId\": \"aaaa0001\",\n  \"kind\": \"reco\",\n  \"schemaVersion\": 1,\n  \"sourceRef\": {\n    \"episodeGuid\": \"yt-0\",\n    \"sourceId\": \"demo\"\n  },\n  \"status\": \"validated\"\n}\n",
+      "content/mentions/demo/ubm-1.json": "{\n  \"id\": \"ubm-1\",\n  \"itemId\": \"a441e399\",\n  \"kind\": \"reco\",\n  \"schemaVersion\": 1,\n  \"sourceRef\": {\n    \"episodeGuid\": \"yt-1\",\n    \"sourceId\": \"demo\"\n  },\n  \"status\": \"validated\"\n}\n",
+      "content/mentions/demo/ubm-2.json": "{\n  \"id\": \"ubm-2\",\n  \"itemId\": \"a441e399\",\n  \"kind\": \"reco\",\n  \"schemaVersion\": 1,\n  \"sourceRef\": {\n    \"episodeGuid\": \"yt-1\",\n    \"sourceId\": \"demo\"\n  },\n  \"status\": \"validated\"\n}\n",
+      "content/mentions/demo/ubm-3.json": "{\n  \"id\": \"ubm-3\",\n  \"itemId\": \"aaaa0001\",\n  \"kind\": \"reco\",\n  \"schemaVersion\": 1,\n  \"sourceRef\": {\n    \"episodeGuid\": \"yt-1\",\n    \"sourceId\": \"demo\"\n  },\n  \"status\": \"validated\"\n}\n",
+      "content/mentions/demo/ubm-4.json": "{\n  \"id\": \"ubm-4\",\n  \"itemId\": \"d8618b83\",\n  \"kind\": \"reco\",\n  \"schemaVersion\": 1,\n  \"sourceRef\": {\n    \"episodeGuid\": \"yt-1\",\n    \"sourceId\": \"demo\"\n  },\n  \"status\": \"discarded\"\n}\n",
+      "content/recos/demo/ubm-0.json": "{\n  \"id\": \"ubm-0\",\n  \"episodeGuid\": \"yt-0\",\n  \"sourceId\": \"demo\",\n  \"title\": \"Dune\",\n  \"creator\": \"Villeneuve\",\n  \"types\": [\n    \"film\"\n  ],\n  \"status\": \"validated\",\n  \"links\": []\n}\n",
+      "content/recos/demo/ubm-1.json": "{\n  \"creator\": \"Artiste\",\n  \"episodeGuid\": \"yt-1\",\n  \"id\": \"ubm-1\",\n  \"links\": [\n    {\n      \"ethics\": \"neutral\",\n      \"kind\": \"streaming\",\n      \"label\": \"Deezer\",\n      \"url\": \"https://www.deezer.com/search/album%20neuf\"\n    },\n    {\n      \"ethics\": \"neutral\",\n      \"kind\": \"streaming\",\n      \"label\": \"Deezer\",\n      \"url\": \"https://www.deezer.com/album/9\"\n    }\n  ],\n  \"linksRejected\": [\n    \"https://www.deezer.com/fr/album/9\"\n  ],\n  \"sourceId\": \"demo\",\n  \"status\": \"validated\",\n  \"title\": \"Album Neuf\",\n  \"types\": [\n    \"musique\"\n  ]\n}\n",
+      "content/recos/demo/ubm-2.json": "{\n  \"id\": \"ubm-2\",\n  \"episodeGuid\": \"yt-1\",\n  \"sourceId\": \"demo\",\n  \"title\": \"Album Neuf\",\n  \"creator\": \"Artiste\",\n  \"types\": [\n    \"musique\"\n  ],\n  \"status\": \"validated\",\n  \"links\": [\n    {\n      \"ethics\": \"neutral\",\n      \"kind\": \"streaming\",\n      \"label\": \"Qobuz\",\n      \"url\": \"https://www.qobuz.com/fr-fr/album/neuf/9\"\n    },\n    {\n      \"ethics\": \"neutral\",\n      \"kind\": \"streaming\",\n      \"label\": \"Spotify\",\n      \"url\": \"https://open.spotify.com/album/neuf\"\n    },\n    {\n      \"ethics\": \"neutral\",\n      \"kind\": \"streaming\",\n      \"label\": \"Qobuz\",\n      \"url\": \"https://www.qobuz.com/fr-fr/search?q=album%20neuf\"\n    },\n    {\n      \"ethics\": \"neutral\",\n      \"kind\": \"streaming\",\n      \"label\": \"YouTube Music\",\n      \"url\": \"https://music.youtube.com/browse/MPREb_neuf\"\n    }\n  ]\n}\n",
+      "content/recos/demo/ubm-3.json": "{\n  \"id\": \"ubm-3\",\n  \"episodeGuid\": \"yt-1\",\n  \"sourceId\": \"demo\",\n  \"title\": \"Dune\",\n  \"creator\": \"Villeneuve\",\n  \"types\": [\n    \"film\"\n  ],\n  \"status\": \"validated\",\n  \"links\": [\n    {\n      \"ethics\": \"avoid\",\n      \"kind\": \"streaming\",\n      \"label\": \"Prime Video\",\n      \"url\": \"https://www.primevideo.com/dune\"\n    },\n    {\n      \"ethics\": \"neutral\",\n      \"kind\": \"info\",\n      \"label\": \"TMDB\",\n      \"url\": \"https://www.themoviedb.org/movie/438631-dune\"\n    }\n  ],\n  \"externalIds\": {\n    \"tmdb\": \"438631\"\n  },\n  \"enrichedAt\": {\n    \"tmdb\": \"2026-11-14\"\n  }\n}\n",
+      "content/recos/demo/ubm-4.json": "{\n  \"id\": \"ubm-4\",\n  \"episodeGuid\": \"yt-1\",\n  \"sourceId\": \"demo\",\n  \"title\": \"Pas une œuvre\",\n  \"creator\": \"Personne\",\n  \"types\": [\n    \"livre\"\n  ],\n  \"status\": \"discarded\",\n  \"links\": []\n}\n",
+      "output/pipeline/demo.json": "{\n  \"extracted\": [],\n  \"finalized\": [\n    \"yt-1\"\n  ],\n  \"lastErrors\": {},\n  \"published\": []\n}\n"
+    },
+    "json": "{\"guid\": \"yt-1\", \"drafts\": [], \"items_created\": [], \"items_reused\": [], \"mentions_created\": [], \"mentions_existing\": [\"ubm-1\", \"ubm-2\", \"ubm-3\", \"ubm-4\"], \"errors\": [], \"signalements\": [], \"refused\": false}\n",
+    "messages": [
+      "🔗 Épisode un : 2 lien(s) posé(s), 2 œuvre(s) créée(s), 1 réutilisée(s), 4 mention(s). 1 lien(s) repris du corpus. 1 fiche(s) TMDB. 1 lien(s) Wikidata. 0 lien(s) d'achat. 0 lien(s) de plateforme. 0 lien(s) de jeu. 1 lien(s) YouTube Music. 0 lien(s) de podcast, YouTube, livre ou billetterie.\n⚠️ Fiches de référence indisponible : RuntimeError: TMDB_API_KEY absent\nRien à compléter à la main."
+    ]
+  }
+}

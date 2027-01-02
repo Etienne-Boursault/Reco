@@ -1,0 +1,6 @@
+[
+  {"nom": "une poignée, aucun rejet", "carte": {"links": [{"url": "https://www.youtube.com/@A"}]}, "poignee": "A"},
+  {"nom": "deux poignées, aucun rejet", "carte": {"links": [{"url": "https://www.youtube.com/@A"}, {"url": "https://www.youtube.com/@B"}]}, "poignee": null},
+  {"nom": "deux poignées dont une rejetée : la seule non rejetée reste (T1-4)", "carte": {"links": [{"url": "https://www.youtube.com/@A"}, {"url": "https://www.youtube.com/@B"}], "linksRejected": ["https://www.youtube.com/@A"]}, "poignee": "B"},
+  {"nom": "la seule poignée rejetée : aucune", "carte": {"links": [{"url": "https://www.youtube.com/@A"}], "linksRejected": ["https://www.youtube.com/@A"]}, "poignee": null}
+]

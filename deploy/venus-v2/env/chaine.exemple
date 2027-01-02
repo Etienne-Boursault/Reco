@@ -1,0 +1,53 @@
+# Modèle de env/chaine.env : la chaîne (étapes du tour) et la relecture. Des noms seuls.
+# Les clés des services extérieurs ; absentes, l'étape concernée le dit.
+ANTHROPIC_API_KEY=
+TMDB_API_KEY=
+SPOTIFY_CLIENT_ID=
+SPOTIFY_CLIENT_SECRET=
+RECO_SPOTIFY=
+# La clé de l'API YouTube Data v3 (« CLEYT A », 14/12/2026) : les liens des vidéos et des chaînes. Absente ou refusée, ou le quota
+# du jour épuisé, la passe « Podcasts et YouTube » dit « YouTube indisponible » et ne pose aucun lien YouTube ; les podcasts passent.
+RECO_YOUTUBE_CLE=
+# La clé de l'API Google Books (PR 4 des liens, livres) : les ISBN des livres, envoyée dans l'en-tête `X-Goog-Api-Key`, jamais dans l'adresse.
+# Facultative : absente, refusée ou le quota épuisé, Google est coupé pour le passage (journal « Google Books : clé absente ; BnF seule ») et la
+# BnF seule propose les ISBN ; la fiche Leslibraires.fr les juge ensuite. Google coupé compte comme une panne : si aucune fiche ne passe,
+# la carte attend le passage suivant au lieu d'être refusée.
+RECO_GOOGLE_BOOKS_CLE=
+# Qobuz dans la passe des liens musicaux (PR 6 des liens, plan v4, 16/12/2026) : l'adresse Qobuz d'un album ou d'un artiste se lit chez
+# MusicBrainz, jamais sur qobuz.com (refusé en 403). Deux interrupteurs, lus une fois par passage ; `0`, `off`, `false`, `no` ou `non` coupe, absente ou autre valeur, allumée.
+# `RECO_QOBUZ=0` coupe toute la partie Qobuz (le rapport dit « COUPÉ », rien n'attend). `RECO_MUSICBRAINZ=0` coupe la seule lecture chez
+# MusicBrainz : les cartes d'album et d'artiste sans Qobuz comptent comme « Qobuz non lu » et attendent le passage suivant.
+RECO_QOBUZ=
+RECO_MUSICBRAINZ=
+# Les pages Qobuz lues par le navigateur Obscura (PR 6b, 26/12/2026 ; binaire installé par l'image, `RECO_OBSCURA` y est posée) : même règle que ci-dessus,
+# `0`, `off`, `false`, `no` ou `non` coupe, absente ou autre valeur, allumée. Coupée, la voie des pages ne s'ouvre pas : la recherche et la page
+# française d'une adresse étrangère ne se lisent pas, et le message de finalisation dit « page française non lue : pages Qobuz coupées ».
+RECO_QOBUZ_PAGES=
+# Le salon de la V2 (ATELIER-D15), et l'adresse de la relecture mise dans ses liens.
+RECO_MATRIX_HOMESERVER=
+RECO_MATRIX_TOKEN=
+RECO_MATRIX_ROOM=
+RECO_REVIEW_URL=
+# Les interrupteurs de la V2 que 04 § 6 laisse à Étienne, « une à une » : `1` en service, absente ou autre, coupée
+# (`RECO_RATTACHEMENT` exige `RECO_REGISTRE_IDS`, que le compose pose). `RECO_REGISTRE_IDS` n'est pas ici : le compose la pose.
+RECO_LIENS_REGLES=
+RECO_OEUVRE_RELECTURE=
+RECO_RATTACHEMENT=
+RECO_REQUALIF_SYNC=
+# La relance quotidienne des sorties annoncées (étape `sorties`, « R4 B », 27/11/2026) : seule la valeur exacte `1` l'active ; vide, absente,
+# `true` ou `01`, la sonde `a-sorties` répond « rien » et rien n'est lu. Elle exige aussi `RECO_LIENS_REGLES`, `RECO_OEUVRE_RELECTURE` et
+# `RECO_RATTACHEMENT` à `1` : l'un coupé, elle rend 0 sans rien écrire sur les cartes ni les fiches ; elle note l'alerte dans son état (`sorties-annoncees.json`) pour ne la dire qu'une fois. Le lien de son message est `RECO_REVIEW_URL`.
+RECO_SORTIES_ANNONCEES=
+# La lecture des bandeaux de l'écran et leur rapprochement (JUMELLE-B) : `1` en service ; vide, absente ou toute autre valeur, tout est coupé
+# (la lecture, l'inscription des épisodes, le rapprochement, le panneau de la relecture). Lue dans l'environnement seul, pas dans tools/.env.
+RECO_BANDEAUX=
+# Les modèles de l'extraction (PR-EXTRACTION, T0) : les mêmes que ceux de la V1. Vides, l'étape garde son modèle par défaut.
+RECO_MODELE_EXTRACTION=
+RECO_MODELE_SECOURS=
+# Les clics du /bord (BV-4b-1, T3) : seule la valeur exacte `1` les allume ; vide, absente ou toute autre valeur, la chaîne n'applique aucun clic.
+RECO_BORD_CLICS=
+# La suggestion du recommandeur par la voix (PR-VOIX, 14/12/2026) : seule la valeur exacte `1` l'active ; vide, absente ou toute autre valeur, la sonde `a-voix`
+# répond « rien » et l'étape `voix` ne se lance pas. Lue par `etape` (la sonde), `voix` et `review`. La passer à `1` demande un redéploiement : `deployer-v2.sh` ne construit
+# l'image `reco-v2-voix` que si elle vaut `1` ici ; sans image, le tour le dit (note « voix : image absente, redéployer »).
+RECO_VOIX=
+# Le rappel du dimanche (`RECO_RAPPEL_DIMANCHE`) ne se pose pas ici : seul le service `bord` le lit, dans `env/bord.env` (revue de BV-4b-2, tour 2, constat 9).

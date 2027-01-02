@@ -1,0 +1,50 @@
+{
+  "kind": "books#volumes",
+  "totalItems": 4,
+  "items": [
+    {
+      "kind": "books#volume",
+      "id": "volumeA0001",
+      "volumeInfo": {
+        "title": "Oscar et la dame rose",
+        "authors": ["Éric-Emmanuel Schmitt"],
+        "publisher": "Albin Michel",
+        "industryIdentifiers": [
+          {"type": "ISBN_13", "identifier": "9782226135025"},
+          {"type": "ISBN_10", "identifier": "2226135022"}
+        ]
+      }
+    },
+    {
+      "kind": "books#volume",
+      "id": "volumeA0002",
+      "volumeInfo": {
+        "title": "Oscar et la dame rose",
+        "authors": ["Éric-Emmanuel Schmitt"],
+        "publisher": "Le Livre de Poche",
+        "industryIdentifiers": [
+          {"type": "ISBN_13", "identifier": "9782253009993"}
+        ]
+      }
+    },
+    {
+      "kind": "books#volume",
+      "id": "volumeA0003",
+      "volumeInfo": {
+        "title": "Oscar et la dame rose",
+        "authors": ["Pierre Martin"],
+        "industryIdentifiers": [
+          {"type": "ISBN_13", "identifier": "9782538003333"}
+        ]
+      }
+    },
+    {
+      "kind": "books#volume",
+      "id": "volumeA0004",
+      "volumeInfo": {
+        "title": "Oscar et la dame rose",
+        "authors": ["Éric-Emmanuel Schmitt"]
+      }
+    }
+  ]
+}

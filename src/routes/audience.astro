@@ -1,0 +1,463 @@
+---
+/**
+ * /audience — le tableau de bord de fréquentation.
+ *
+ * POURQUOI CETTE PAGE EXISTE
+ * --------------------------
+ * Infomaniak ne fournit aucune statistique pour un site Node.js : il sert ses
+ * requêtes lui-même, le serveur web mutualisé n'en voit rien passer. La page
+ * `/statistics` du Manager existe mais reste vide, sans même un message.
+ *
+ * Le site est pourtant son propre serveur : `src/lib/audience/` compte les
+ * visites au passage, sans tracker tiers ni cookie, et cette page les lit.
+ *
+ * RENDUE À LA DEMANDE
+ * -------------------
+ * Pré-rendue, elle serait figée à la date du dernier déploiement — un tableau
+ * de bord qui n'avance qu'au rythme des mises en production ne sert à rien.
+ * `astro.config.mjs` la déclare dans `ONDEMAND`.
+ *
+ * L'ACCÈS
+ * -------
+ * Une clé, pas seulement un `noindex`. Le dépôt a déjà livré une page interne
+ * — `/[source]/reports` — protégée par la seule discrétion : elle rendait des
+ * adresses e-mail de visiteurs, lisibles par quiconque connaissait l'URL.
+ * Découvrabilité n'est pas accès. Cf. `src/lib/audience/acces.mjs` pour ce que
+ * cette clé vaut, et ce qu'elle ne vaut pas.
+ *
+ * LE TRI DES VISITEURS (AU-1 A, AU-2 B, 2026-11-27)
+ * -------------------------------------------------
+ * Une fois les premiers signaux « page vue » reçus, les visiteurs se rangent en
+ * confirmés, incertains et robots (`classement.ts`), en visiteurs-jours ;
+ * avant, une seule courbe « humains (ancien tri) ». `PanneauTri.astro` écrit
+ * les avis, les tuiles et le chemin en parts ; `GrapheJours.astro` les courbes.
+ * Les indicateurs du haut portent sur confirmés + incertains (R-6). Les crédits
+ * des deux tables embarquées (pays, hébergeurs) sont dans le pied de page.
+ */
+import { acces } from '../lib/audience/acces.mjs';
+import { editionTable } from '../lib/audience/geoip.mjs';
+import { editionTable as editionHebergeurs } from '../lib/audience/hebergeurs.mjs';
+import { lireAudience, nbJoursDemande } from '../lib/audience/vue';
+import GrapheJours from '../components/audience/GrapheJours.astro';
+import PanneauTri from '../components/audience/PanneauTri.astro';
+import type { Compte } from '../lib/audience/agregat';
+
+const decision = acces(Astro.url.searchParams.get('cle'));
+
+// Sans clé valide, la page se comporte comme si elle n'existait pas : un 404
+// n'apprend rien à qui tâtonne, là où un 403 confirmerait l'adresse.
+if (!decision.ouvert) {
+  return new Response('Page introuvable', {
+    status: 404,
+    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+  });
+}
+
+// Périmètre, fenêtre et lecture sont décidés dans `vue.ts` : rien de ce qui vit
+// dans un `.astro` n'est mesuré par la couverture, et se tromper de périmètre
+// avait déjà rendu l'accueil et les 404 invisibles. `lireAudience` est aussi la
+// lecture de `/api/bord` : les deux ne peuvent pas diverger (R9, 28/11/2026).
+const filtre = Astro.url.searchParams.get('source') || null;
+const nbJours = nbJoursDemande(Astro.url.searchParams.get('jours'));
+const { libelle, donnees, erreur } = lireAudience({
+  racine: process.cwd(),
+  filtre,
+  nbJours,
+  site: Astro.site,
+  url: Astro.url,
+});
+
+// `?entetes=1` — outil de diagnostic pour la géolocalisation.
+//
+// Le pays ne se déduit que d'un en-tête posé en amont par l'hébergeur, et les
+// noms varient : `cf-ipcountry` chez Cloudflare, `x-vercel-ip-country` chez
+// Vercel, rien de normalisé. Conclure « pas mesurable » sans avoir regardé ce
+// qui arrive vraiment serait une supposition, pas un constat.
+//
+// Les NOMS seulement, jamais les valeurs : un cookie, un `authorization` ou
+// une adresse IP n'ont rien à faire dans une page, fût-elle protégée.
+// L'attribution DB-IP est une obligation de la licence CC BY 4.0, pas une
+// politesse : la table embarquée en vient. `null` si elle n'a pas été
+// construite — un fork peut s'en passer.
+const editionPays = editionTable();
+const editionHeberg = editionHebergeurs();
+
+const entetesRecus = Astro.url.searchParams.get('entetes') === '1'
+  ? [...Astro.request.headers.keys()].sort()
+  : null;
+
+Astro.response.headers.set('Cache-Control', 'no-store');
+// La clé est dans l'URL : sans cela, un lien sortant la ferait fuir.
+Astro.response.headers.set('Referrer-Policy', 'no-referrer');
+Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+
+const nf = new Intl.NumberFormat('fr-FR');
+const fmt = (n: number) => nf.format(n);
+
+const aucuneDonnee = !erreur && (donnees?.jours.length ?? 0) === 0;
+
+const listes: { titre: string; note: string; entrees: Compte[]; vide: string }[] = donnees
+  ? [
+      {
+        titre: 'Pages les plus consultées',
+        note: 'hors robots, hors erreurs',
+        entrees: donnees.topPages,
+        vide: 'Aucune page consultée sur la période.',
+      },
+      {
+        titre: 'Provenances',
+        note: 'domaine seul, jamais l’URL complète',
+        entrees: donnees.provenances,
+        vide: 'Personne n’est encore arrivé depuis un autre site.',
+      },
+      {
+        titre: 'Plateformes cliquées',
+        note: 'où vont réellement les gens',
+        entrees: donnees.plateformes,
+        vide: 'Aucun clic sortant enregistré.',
+      },
+      {
+        titre: 'Liens morts qui circulent',
+        note: donnees.sondes
+          ? `chaque ligne est une redirection à poser · ${fmt(donnees.sondes)} tentatives d’intrusion écartées (/.env, /wp-login.php…)`
+          : 'chaque ligne est une redirection à poser',
+        entrees: donnees.erreurs404,
+        vide: 'Aucune page demandée en vain. ',
+      },
+    ]
+  : [];
+---
+
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Audience — {filtre ?? 'tout le site'}</title>
+  <style is:inline>
+    :root {
+      --bg: #0e0e10; --surface: #17171c; --haut: #1e1e25;
+      --text: #f6f4ee; --muted: #9a99a3; --line: #2a2a33;
+      --accent: #ffd23f; --ok: #7bc47f; --alerte: #e2954a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      line-height: 1.6; font-size: 15px;
+    }
+    .wrap { max-width: 60rem; margin: 0 auto; padding: 2.5rem 1.25rem 5rem; }
+    header { margin-bottom: 2.5rem; }
+    h1 {
+      margin: 0 0 0.3rem; font-size: clamp(1.8rem, 5vw, 2.4rem);
+      letter-spacing: -0.02em; line-height: 1.1;
+    }
+    .periode { color: var(--muted); margin: 0; font-size: 0.92rem; }
+
+    .chiffres {
+      display: grid; gap: 0.9rem; margin-bottom: 2.5rem;
+      grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+    }
+    .tuile {
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: 10px; padding: 1rem 1.1rem;
+    }
+    .tuile .valeur {
+      font-size: 1.85rem; font-weight: 700; line-height: 1.1;
+      font-variant-numeric: tabular-nums; letter-spacing: -0.02em;
+    }
+    .tuile .label {
+      color: var(--muted); font-size: 0.8rem; margin-top: 0.15rem;
+      display: block;
+    }
+    .tuile.phare { border-color: var(--accent); }
+    .tuile.phare .valeur { color: var(--accent); }
+
+    .graphe {
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: 10px; padding: 1.2rem 1.3rem 1rem; margin-bottom: 2.5rem;
+    }
+    .graphe h2 { margin: 0 0 1.2rem; font-size: 1rem; font-weight: 600; }
+    .barres {
+      display: flex; align-items: flex-end; gap: 3px; height: 9rem;
+      overflow-x: auto; padding-bottom: 0.3rem;
+    }
+    .barre { flex: 1 0 10px; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
+    .barre i {
+      display: block; background: var(--accent); border-radius: 2px 2px 0 0;
+      min-height: 2px;
+    }
+    .robots .barre i { background: var(--muted); }
+    .incertains .barre i { background: var(--alerte); }
+    .barre .nombre {
+      color: var(--muted); font-size: 0.65rem; text-align: center;
+      font-variant-numeric: tabular-nums; line-height: 1.2;
+    }
+    .axe {
+      display: flex; justify-content: space-between; color: var(--muted);
+      font-size: 0.72rem; margin-top: 0.5rem; font-variant-numeric: tabular-nums;
+    }
+    .legende { color: var(--muted); font-size: 0.78rem; margin: 0.7rem 0 0; }
+
+    .listes { display: grid; gap: 1.1rem; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); }
+    .liste {
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: 10px; padding: 1.1rem 1.2rem;
+    }
+    .liste h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+    .liste .note { color: var(--muted); font-size: 0.78rem; margin: 0.1rem 0 0.9rem; }
+    .liste ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+    .liste li { display: grid; grid-template-columns: 1fr auto; gap: 0.8rem; align-items: baseline; }
+    .liste .cle {
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      font-size: 0.88rem;
+    }
+    .liste .n {
+      color: var(--muted); font-variant-numeric: tabular-nums; font-size: 0.85rem;
+    }
+    .liste .rien { color: var(--muted); font-size: 0.88rem; margin: 0; }
+
+    .avis {
+      background: var(--haut); border-left: 3px solid var(--alerte);
+      border-radius: 0 8px 8px 0; padding: 0.9rem 1.1rem; margin-bottom: 2rem;
+      color: var(--muted); font-size: 0.9rem;
+    }
+    .avis strong { color: var(--text); }
+    .vide { text-align: center; padding: 3.5rem 1rem; color: var(--muted); }
+    .vide p { max-width: 32rem; margin: 0 auto 0.6rem; }
+    footer {
+      margin-top: 3rem; padding-top: 1.2rem; border-top: 1px solid var(--line);
+      color: var(--muted); font-size: 0.82rem;
+    }
+    footer code { color: var(--text); }
+    /* Le lien d'évitement, repris de `global.css` : cette page ne l'importe
+       pas — elle est autonome pour rester lisible même si le site casse. */
+    .skip-link {
+      position: absolute; top: 0; left: 0; z-index: 100;
+      background: var(--accent); color: var(--fond);
+      padding: 0.6em 1.1em; font-weight: 700; text-decoration: none;
+      border-radius: 0 0 8px 0;
+      transform: translateY(-110%); transition: transform 0.18s ease;
+    }
+    .skip-link:focus, .skip-link:focus-visible { transform: translateY(0); }
+    @media (prefers-reduced-motion: reduce) {
+      .skip-link { transition-duration: 0.001ms; }
+    }
+  </style>
+</head>
+<body>
+  <a href="#main" class="skip-link">Aller au contenu</a>
+  <div class="wrap">
+    <header>
+      <h1>Audience</h1>
+      <p class="periode">
+        {donnees?.du
+          ? <>{libelle} · du {donnees.du} au {donnees.au} · {nbJours} derniers jours</>
+          : <>{libelle} · aucune mesure sur les {nbJours} derniers jours</>}
+      </p>
+    </header>
+
+    <main id="main">
+
+    {/* Hors du bloc « il y a des données » : le diagnostic sert surtout quand
+        il n'y en a pas encore — à la mise en service, ou sur un fork qui
+        cherche pourquoi rien n'est mesuré. Enfermé plus bas, il était
+        invisible exactement là où il est utile. */}
+      {entetesRecus && (
+        <section class="liste" style="margin-bottom: 2.5rem;">
+          <h2>En-têtes reçus par le serveur</h2>
+          <p class="note">
+            les noms seuls, jamais les valeurs — un en-tête de pays s’appelle
+            en général <code>…-country</code> ou <code>…-geo…</code>
+          </p>
+          <ol>
+            {entetesRecus.map((nom) => (
+              <li><span class="cle">{nom}</span></li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+    {erreur && (
+      <div class="avis">
+        <strong>Lecture impossible.</strong> {erreur}
+      </div>
+    )}
+
+    {aucuneDonnee && (
+      <div class="vide">
+        <p><strong>Rien à afficher pour l’instant.</strong></p>
+        <p>
+          La mesure démarre au premier déploiement qui embarque
+          <code>src/lib/audience/</code>. Si le site tourne déjà, vérifier que
+          <code>RECO_AUDIENCE_SALT</code> est bien posé côté hébergeur.
+        </p>
+      </div>
+    )}
+
+    {donnees && !aucuneDonnee && (
+      <>
+        <div class="chiffres">
+          <div class="tuile">
+            <span class="valeur">{fmt(donnees.pagesVues)}</span>
+            <span class="label">pages vues</span>
+          </div>
+          <div class="tuile">
+            <span class="valeur">{fmt(donnees.visiteurs)}</span>
+            <span class="label">visiteurs</span>
+          </div>
+          <div class="tuile phare">
+            <span class="valeur">
+              {donnees.clicsPour100Visiteurs === null
+                ? '—'
+                : donnees.clicsPour100Visiteurs.toLocaleString('fr-FR')}
+            </span>
+            {/* Une moyenne, jamais un pourcentage : un visiteur peut cliquer
+                plusieurs fois, et relier un clic à un visiteur est justement ce
+                que la mesure refuse de faire. Pour 100 : sinon, arrondie à 0. */}
+            <span class="label">clics pour 100 visiteurs</span>
+          </div>
+          <div class="tuile">
+            <span class="valeur">{fmt(donnees.clics)}</span>
+            <span class="label">clics vers une œuvre</span>
+          </div>
+          <div class="tuile">
+            <span class="valeur">{fmt(donnees.visitesRobots)}</span>
+            <span class="label">passages de robots</span>
+          </div>
+          <div class="tuile">
+            <span class="valeur">
+              {donnees.dureeMedianeMs === null ? '—' : `${donnees.dureeMedianeMs} ms`}
+            </span>
+            <span class="label">réponse médiane</span>
+          </div>
+        </div>
+
+        {donnees.clicsHorsPeriode > 0 && (
+          <div class="avis">
+            <strong>
+              {fmt(donnees.clicsHorsPeriode)}
+              {donnees.clicsHorsPeriode > 1 ? ' clics écartés' : ' clic écarté'} du
+              rapport ci-dessus.
+            </strong> Ils datent de jours où les visites n’étaient pas encore
+            mesurées — les deux compteurs n’ont pas démarré ensemble. Les diviser
+            l’un par l’autre gonflerait le résultat. Ils restent comptés dans
+            « clics vers une œuvre », qui est une mesure et non un rapport.
+          </div>
+        )}
+
+        <PanneauTri donnees={donnees} />
+
+        <GrapheJours jours={donnees.jours} trois={donnees.colonnes !== null} />
+
+        {donnees.paysIndisponible && (
+          <div class="avis">
+            {editionPays ? (
+              <>
+                <strong>Aucun pays sur cette période.</strong> La table locale est
+                bien chargée (édition {editionPays}) : soit rien n’a encore été
+                mesuré depuis, soit toutes les adresses vues sont privées ou non
+                attribuées.
+              </>
+            ) : (
+              <>
+                <strong>Le pays n’est pas mesurable ici.</strong> L’hébergeur ne
+                transmet aucun en-tête de géolocalisation, et la table locale est
+                absente. Construisez-la avec
+                <code>python tools/construire_table_pays.py</code> — la mesure est
+                absente, elle n’est pas fausse.
+              </>
+            )}
+            {entetesRecus === null && (
+              <> <a href={`?cle=${encodeURIComponent(Astro.url.searchParams.get('cle') ?? '')}&entetes=1`}>Vérifier
+              les en-têtes reçus</a>.</>
+            )}
+          </div>
+        )}
+
+
+        <div class="listes">
+          {listes.map((l) => (
+            <section class="liste">
+              <h2>{l.titre}</h2>
+              <p class="note">{l.note}</p>
+              {l.entrees.length ? (
+                <ol>
+                  {l.entrees.map((e) => (
+                    <li>
+                      <span class="cle" title={e.cle}>{e.cle}</span>
+                      <span class="n">{fmt(e.n)}</span>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p class="rien">{l.vide}</p>
+              )}
+            </section>
+          ))}
+
+          <section class="liste">
+            <h2>Appareils et langues</h2>
+            <p class="note">appareil : téléphone, tablette, ordinateur ou inconnu, jamais le modèle ; « mobile (avant) » : lignes écrites avant ce classement</p>
+            <ol>
+              {donnees.appareils.map((e) => (
+                <li><span class="cle">{e.cle}</span><span class="n">{fmt(e.n)}</span></li>
+              ))}
+              {donnees.systemes.map((e) => (
+                <li><span class="cle">système · {e.cle}</span><span class="n">{fmt(e.n)}</span></li>
+              ))}
+              {donnees.langues.map((e) => (
+                <li><span class="cle">langue · {e.cle}</span><span class="n">{fmt(e.n)}</span></li>
+              ))}
+            </ol>
+          </section>
+
+          {!donnees.paysIndisponible && donnees.paysConnus.length > 0 && (
+            <section class="liste">
+              <h2>Pays</h2>
+              <p class="note">d’où arrivent les requêtes</p>
+              <ol>
+                {donnees.paysConnus.map((e) => (
+                  <li><span class="cle">{e.cle}</span><span class="n">{fmt(e.n)}</span></li>
+                ))}
+              </ol>
+            </section>
+          )}
+        </div>
+      </>
+    )}
+
+    </main>
+
+    <footer>
+      Mesuré sans tracker tiers, sans cookie et sans service extérieur. Aucun
+      en-tête n’est conservé tel quel, l’empreinte de visiteur (un pseudonyme)
+      ne survit pas à la journée, et les parcours ne sont pas reconstitués — voir
+      <code>src/lib/audience/derive.mjs</code>.
+      {editionPays && (
+        <>
+          {' '}Pays déduits hors ligne d’une table embarquée, sans aucune requête
+          sortante : <a href="https://db-ip.com/db/download/ip-to-country-lite"
+          rel="noopener noreferrer" target="_blank">IP to Country Lite</a> de
+          DB-IP, édition {editionPays}, sous licence <a
+          href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer"
+          target="_blank">CC BY 4.0</a>. Une géolocalisation par IP situe un
+          réseau, pas une personne, et se trompe derrière un VPN.
+        </>
+      )}
+      {editionHeberg && (
+        <>
+          {' '}Réseaux d’hébergeurs : <a href="https://github.com/X4BNet/lists_vpn"
+          rel="noopener noreferrer" target="_blank">X4BNet lists_vpn</a> (MIT) ;
+          correspondance des adresses : <a href="https://db-ip.com/db/download/ip-to-asn-lite"
+          rel="noopener noreferrer" target="_blank">DB-IP IP to ASN Lite</a>
+          (<a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer"
+          target="_blank">CC BY 4.0</a>), <a href="https://db-ip.com"
+          rel="noopener noreferrer" target="_blank">https://db-ip.com</a>,
+          édition {editionHeberg}.
+        </>
+      )}
+    </footer>
+  </div>
+</body>
+</html>

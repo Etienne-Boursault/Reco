@@ -1,0 +1,484 @@
+---
+// Styles dans un FICHIER, non dans un bloc `<style>` : Astro ne met dans le
+// bundle d'une page que les styles des composants qu'elle REND, et le
+// catalogue n'en rend plus aucune depuis que la vue « toutes les recos »
+// arrive au clic. Un import CSS est un effet de bord, jamais élagué.
+// Cf. l'en-tête de `reco-card.css`.
+import '../styles/reco-card.css';
+
+// S2 (revue 2026-07-19) : on réutilise le validateur d'URL unique de
+// merchants (`isSafeUrl`) au lieu d'un doublon local, et `isAvoidedUrl` pour
+// appliquer la politique éthique (anti-Amazon/Bolloré) AUSSI aux liens
+// explicites (C2). SSOT : merchants.ts.
+import {
+  isSafeUrl,
+  type RecoLinkKind,
+  type Ethics,
+} from '../data/merchants';
+// La règle des liens de la carte vit dans le modèle : un lien par site, dans
+// l'ordre de l'œuvre (R-L3, `02` § 4.4), depuis le lot 8. La liste des cartes
+// qui changent (`normaliser`) lit exactement celle-ci.
+import { liensDeCarte } from '../lib/catalog/liensOeuvre';
+import { lecteur } from '../lib/catalog/reader';
+import { instantDuLecteur } from '../lib/temps';
+import { sortieAnnoncee } from '../utils/sortieAnnoncee';
+import { TYPE_LABELS, episodeLabel } from '../utils/recoTypes';
+import { iconeDuType } from '../utils/iconesTypes';
+import { verbeMention } from '../utils/verbeMention';
+import { t } from '../i18n';
+import AudioExcerpt from './AudioExcerpt.astro';
+import OutboundLink from './OutboundLink.astro';
+import CreatorFlag from './CreatorFlag.astro';
+import type { CreatorFlagPublie } from '../lib/catalog/creatorFlags.ts';
+
+interface Props {
+  reco: {
+    id: string;
+    title: string;
+    creator?: string;
+    creatorFlag?: CreatorFlagPublie; // SIG-D1 : le signalement publié de l'œuvre de la reco
+    types: string[];
+    year?: number;
+    releaseDate?: string; // R4 B (27/11) : AAAA-MM-JJ, la date de la fiche (T6)
+    recommendedBy?: string;
+    // D2/D3 (revue 2026-07-19) : `quote`, `timestamp` et `watchProviders`
+    // étaient déclarés ici mais jamais rendus par la carte (portés par la page
+    // épisode / l'enrichissement). Retirés de l'interface pour refléter ce que
+    // RecoCard consomme réellement — les champs supplémentaires passés par les
+    // appelants restent tolérés (typage structurel).
+    // Types repris de `merchants.ts` (et du z.enum de `schemas.ts`) :
+    // l'ancienne declaration en `string` etait plus large que la donnee reelle.
+    links?: { label: string; url: string; kind?: RecoLinkKind; ethics?: Ethics }[];
+    externalIds?: Record<string, string | undefined>;
+    customLinks?: { label: string; url: string; logoUrl?: string }[];
+    linkOverrides?: Record<string, string>;
+    // `reco` (défaut) ou `citation` (œuvre évoquée mais pas recommandée).
+    kind?: string;
+    // Story 4 — œuvre présentée par un·e invité·e (auto-promo). Reste une
+    // reco mais affichée avec un badge distinct pour ne pas la confondre
+    // avec une vraie recommandation de l'équipe.
+    guestWork?: boolean;
+  };
+  episodeTitle?: string;
+  episodeNumber?: number;
+  /** Saison de l'épisode : avec `episodeNumber`, donne « S6·E3 », comme le
+   *  badge des vignettes. Sans elle, la carte retombe sur « #3 ». */
+  episodeSeason?: number;
+  /**
+   * Item #12 : extrait audio compact en bas de card (opt-in).
+   * Slot par défaut désactivé pour ne pas casser les vues existantes.
+   */
+  audio?: {
+    youtubeId?: string | null;
+    acastUrl?: string | null;
+    startSeconds?: number | null;
+  };
+  /**
+   * X3 — Si fourni, affiche un lien discret « Signaler » qui pointe vers
+   * `/<sourceId>/report/<recoId>`. Optionnel pour compat ascendante
+   * (sans sourceId, le lien n'est pas affiché).
+   */
+  sourceId?: string;
+  /**
+   * N5 — Affiche le badge « œuvre d'invité » sur la carte (défaut `true`).
+   * La page épisode le passe à `false` dans sa sous-section dédiée « Œuvres
+   * des invité·es » : le titre de section porte déjà l'info, répéter le badge
+   * sur chaque carte serait bruyant. Le badge reste actif partout ailleurs
+   * (galeries, catalogue, timeline, page œuvre).
+   */
+  showGuestWorkBadge?: boolean;
+  /**
+   * Adresse de la fiche de l'œuvre (`/<source>/oeuvre/<itemId>`). Si fournie,
+   * le TITRE devient le lien — la carte entière ne peut pas l'être, elle
+   * contient déjà les liens vers les plateformes. Calculée par l'appelant
+   * (cf. `utils/oeuvreDesRecos.ts`) ; sans elle, le titre reste du texte.
+   */
+  oeuvreHref?: string;
+}
+
+const {
+  reco,
+  episodeTitle,
+  episodeNumber,
+  episodeSeason,
+  audio,
+  sourceId,
+  showGuestWorkBadge = true,
+  oeuvreHref,
+} = Astro.props;
+
+// Liens : ceux fournis par le pipeline, sinon générés (éthiques) à la volée.
+// `linkOverrides[label]` remplace l'URL d'un lien auto-généré spécifique
+// (ex. on remplace l'URL de recherche « Place des Libraires » par un lien
+// direct vers la fiche du livre). Cf. `liensDeCarte`.
+
+// Liens manuels ajoutés via le review_server — priorité sur les auto :
+// l'utilisateur·rice les a saisis explicitement.
+
+// F-CRIT-6 — On affiche le logo (favicon) de chaque plateforme plutôt que
+// son nom, MAIS plus via DuckDuckGo (`icons.duckduckgo.com/ip3/...`) : ce
+// CDN tiers fuite l'host visité à un service externe (cohérence ADR 0034
+// "no tracker tiers"). Stratégie self-hosted :
+//   1. Si le lien custom apporte son propre `logoUrl`, on l'utilise tel quel
+//      (généralement une URL de leur propre CDN — résolu côté éditeur·rice).
+//   2. Sinon on essaie un favicon local par host sous
+//      `/icons/platforms/<host>.svg` (hosts whitelistés déployés à la main),
+//      APRÈS normalisation du host (variantes → canonique, cf. normalizeHost).
+//   3. Sinon (host non couvert) → PAS d'image « cassée » : un symbole selon la
+//      nature du lien (cf. KIND_SYMBOL). Le repli TEXTE (link-text) ne sert
+//      plus qu'au cas où une favicon existante échoue à charger (délégation
+//      `error` de Layout.astro).
+// Un lien par site : `customLinks` passe devant, et la première occurrence de
+// chaque plateforme gagne (R-L3, `liensDeCarte`).
+import {
+  iconForHost,
+  KIND_SYMBOL,
+  normalizeHost,
+  PLATFORM_ICON_BASE,
+  WHITELISTED_ICON_HOSTS,
+} from '../utils/iconesPlateformes';
+
+const DEFAULT_LINK_SYMBOL = '🔗';
+// Sécurité + éthique (revue 2026-07-19) :
+//  - S2 : ne rendre que des URLs http(s) via `isSafeUrl` (SSOT merchants). Un
+//    customLink hostile (javascript:, data:…) écrit hors formulaire — p. ex.
+//    par un agent lors d'un remplissage automatique — ne doit JAMAIS devenir
+//    un href cliquable. Double garde avec la validation au write
+//    (tools/review_edit.py).
+//  - C2 : on applique AUSSI la politique éthique aux liens EXPLICITES
+//    (reco.links, customLinks), qui court-circuitaient sinon le résolveur.
+//    ARBITRAGE PRODUIT (2026-07-19) : un lien Amazon/Bolloré n'est PAS
+//    supprimé — sinon une œuvre disponible UNIQUEMENT là-bas se retrouverait
+//    sans aucun lien utile. Il est MARQUÉ `ethics: 'avoid'`, ce qui déclenche
+//    la classe `.avoid` (badge + infobulle « plateforme moins recommandée »).
+//    C'est l'intention d'origine du schéma, qui prévoit déjà cette valeur.
+/* Déduplication par plateforme (R-L3, depuis le lot 8).
+ *
+ * La V1 dédoublonnait par URL et par libellé : « Youtube », dérivé de
+ * l'identifiant externe, et « Chaîne YouTube Fouloscopie », posé à la main,
+ * désignaient la même adresse et s'affichaient tous les deux (relevé le
+ * 2026-08-19). La plateforme couvre ce cas et celui de deux adresses d'un
+ * même site : la carte en montre une, la fiche les montre toutes. Deux sites
+ * différents sous un même libellé restent deux liens. La première occurrence
+ * gagne, et `customLinks` passe en premier : un lien posé à la main prime sur
+ * un lien dérivé. */
+/* Le créateur n'est affiché que s'il APPORTE quelque chose au titre.
+ *
+ * Quatre-vingt-cinq recos portent un créateur identique à leur titre — c'est
+ * le cas normal du type `artiste`, où le titre EST la personne : « Radiohead »
+ * de Radiohead, « Barbara » de Barbara. Le champ est juste ; c'est de
+ * l'afficher qui ne l'est pas, la carte répétant alors le même nom deux fois,
+ * une fois en titre et une fois dessous (relevé le 2026-08-18).
+ *
+ * Le dépôt avait déjà tranché ce point pour les LIEUX, mais en retirant la
+ * donnée (cf. `fix_reco_anomalies`, ubm-2719). Ici la donnée est exacte : la
+ * régler à l'affichage la préserve, et couvre d'avance les recos à venir.
+ *
+ * La comparaison ignore la casse et les espaces de bordure, sans quoi
+ * « Barbara » et « barbara » se répéteraient encore.
+ */
+const memeQueLeTitre =
+  (reco.creator ?? '').trim().toLocaleLowerCase('fr') ===
+  (reco.title ?? '').trim().toLocaleLowerCase('fr');
+const montrerCreateur = Boolean(reco.creator) && !memeQueLeTitre;
+
+const links = liensDeCarte(reco).map((l) => {
+  let host = '';
+  try {
+    host = new URL(l.url).hostname.toLowerCase();
+  } catch {
+    /* URL invalide : pas d'icône, on retombera sur le texte. */
+  }
+  // S1 (revue 2026-07-19) : un logoUrl custom n'est rendu en <img src> que s'il
+  // est http(s) ET hébergé sur un host whitelisté (objectif no-tracker, ADR
+  // 0034) — sinon fuite IP/Referer vers un tiers. À défaut : icône plateforme.
+  const overrideLogo = (l as { logoUrl?: string }).logoUrl;
+  let overrideHost = '';
+  if (overrideLogo && isSafeUrl(overrideLogo)) {
+    try {
+      overrideHost = new URL(overrideLogo).hostname.toLowerCase();
+    } catch {
+      /* URL invalide : pas de logo custom. */
+    }
+  }
+  /* La page « où regarder » de TMDB vit sur le MÊME hôte que la fiche : les
+   * deux liens recevaient donc le même logo, et 269 cartes affichaient deux
+   * pictogrammes TMDB identiques côte à côte — lus comme un doublon
+   * (retour utilisateur, image #22).
+   *
+   * On lui refuse le logo d'hôte : la carte retombe alors sur le symbole de
+   * NATURE déjà prévu (▶️ pour `streaming`), qui dit ce que le lien fait.
+   *
+   * Le test porte sur l'hôte ET le chemin, sans quoi `youtube.com/watch`
+   * perdrait son logo sur chaque vidéo du corpus.
+   */
+  const estVisionnageTmdb =
+    // `normalizeHost` CONSERVE le `www.` (les icônes sont nommées d'après
+    // l'hôte complet) : on le retire ici pour comparer la marque.
+    normalizeHost(host).replace(/^www\./, '') === 'themoviedb.org' &&
+    (() => {
+      try {
+        return new URL(l.url).pathname.replace(/\/$/, '').endsWith('/watch');
+      } catch {
+        return false;
+      }
+    })();
+  const icon = estVisionnageTmdb
+    ? ''
+    : overrideHost && WHITELISTED_ICON_HOSTS.has(overrideHost)
+      ? overrideLogo
+      : iconForHost(host);
+  // Symbole de repli (utilisé seulement quand `icon` est vide) selon la
+  // nature du lien. `kind` peut être absent (customLinks, liens sans kind)
+  // → maillon générique.
+  const symbol = KIND_SYMBOL[(l as { kind?: string }).kind ?? ''] ?? DEFAULT_LINK_SYMBOL;
+  return { ...l, host, icon, symbol };
+});
+
+// Multi-types : on affiche un emoji par type (les libellés textuels sont
+// portés par title= sur chaque span pour l'accessibilité et le hover).
+const types = reco.types ?? [];
+const typeLabels = types.map((t) => TYPE_LABELS[t] ?? t);
+// Icônes au trait dans la couleur d'accent, comme l'onglet « Par type », les
+// galeries et « Du même créateur » : les cartes de reco étaient le dernier
+// endroit du site à afficher des emojis de type (harmonisé le 2026-10-07).
+const typeEmojis = types.map((t) => ({
+  icone: iconeDuType(t),
+  label: TYPE_LABELS[t] ?? t,
+}));
+const typeLabel = typeLabels.join(' ');
+const typeTitle = typeLabels.join(', ');
+// Le MÊME libellé que le badge des vignettes et de la page épisode. La carte
+// écrivait « #3 » quand le badge disait « S6·E3 » — or il existe un #3 dans
+// chaque saison, et le numéro seul ne désignait plus aucun épisode (audit
+// d'interface du 2026-10-07, item #7). `episodeLabel` garde « #3 » pour les
+// épisodes sans saison.
+const epLabel =
+  episodeLabel({ season: episodeSeason, number: episodeNumber }) || (episodeTitle ?? '');
+const isCitation = reco.kind === 'citation';
+const isGuestWork = reco.guestWork === true && showGuestWorkBadge;
+// Le verbe de la ligne méta dit CE QUE la personne a fait de l'œuvre :
+// « Présentée par » pour l'auteur qui parle de son œuvre, « Reco de » pour
+// quelqu'un qui recommande celle d'un autre — même quand elle porte
+// `guestWork` —, « Évoquée par » pour une citation. Règle et cas réels
+// (Pulsions recommandé par Kheiron) : `utils/verbeMention.ts`.
+const verbeMeta = verbeMention(reco);
+// R4 B (27/11) et MO-2 : « aujourd'hui » est l'instant de la publication servie, jamais l'horloge du
+// rendu : la page d'un même `p` ne change pas (l'ETag ne dépend pas de l'heure) ; la mention part avec
+// la publication suivante, une fois la date passée. L'instant ne se lit que pour une carte datée
+// (avant-fusion de R4a, 7/12) : sans date, aucune carte ne dépend du lecteur ni de son instant.
+const sortie = reco.releaseDate ? sortieAnnoncee(reco.releaseDate, new Date(instantDuLecteur(lecteur(Astro))), reco.types) : null;
+---
+
+<li
+  class:list={['card', 'reveal', { 'is-citation': isCitation }]}
+  data-types={types.join(',')}
+  data-search={
+    // Normalisation SSR : lowercase + sans accents pour permettre une recherche
+    // tolérante côté client sans avoir à re-normaliser à chaque keystroke.
+    // F-L-4 : on utilise des unicode escapes (̀-ͯ) plutôt qu'un
+    // range avec combining marks inline — plus lisible et résistant aux
+    // re-encodages source (CRLF↔LF, conversion d'éditeur, etc.). Cible les
+    // combining diacritical marks décomposées par NFD.
+    `${reco.title} ${reco.creator ?? ''} ${typeLabel} ${episodeTitle ?? ''}`
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .toLowerCase()
+  }
+>
+  <div class="card-top">
+    {/* A1 (revue 2026-07-19) : un SEUL nom accessible, porté par le conteneur
+       `role="img"` + `aria-label` (la liste des types, ex. « Film, Livre »).
+       Les emojis enfants sont purement décoratifs pour l'AT (`aria-hidden`)
+       et ne gardent qu'un `title` pour le tooltip souris. L'ancienne structure
+       (aria-label sur un span sans rôle + role="img" par emoji + doublon
+       visually-hidden) provoquait une double annonce et un rôle mal ancré. */}
+    <span class="type" role="img" aria-label={typeTitle}>
+      {typeEmojis.map((tp) => (
+        <span class="type-emoji" title={tp.label} aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d={tp.icone} /></svg>
+        </span>
+      ))}
+    </span>
+    {/* Titre SUR LA MÊME RANGÉE que les icônes de type (retour utilisateur
+       2026-07-30). Il reste un FRÈRE du conteneur `role="img"` : l'y imbriquer
+       le ferait annoncer comme une partie de l'image (cf. A1 ci-dessus). */}
+    <h3 class="title">{oeuvreHref ? <a class="title-link" href={oeuvreHref}>{reco.title}</a> : reco.title}</h3>
+    {/* Le badge « Mentionné » a été RETIRÉ (retour utilisateur 2026-08-17) : il
+       flottait seul au-dessus de « Reco de … » et disait deux fois la même
+       chose. L'information passe désormais par le verbe de la ligne méta —
+       « Mention de » au lieu de « Reco de » —, où elle se lit d'un trait. */}
+    {/* Année (date de création de l'œuvre) retirée de la carte : hors contexte,
+       elle était lue comme une donnée parasite (retour utilisateur 2026-07-29).
+       Le champ `reco.year` reste utilisé ailleurs (page œuvre, audits). */}
+  </div>
+
+  {/* Le badge « Leur œuvre » qualifie la PERSONNE (« c'est SON œuvre ») : sa
+     place est la ligne du créateur, pas la rangée des types — contrairement au
+     badge « citation », qui qualifie la reco et reste en haut.
+     DÉCISION RENVERSÉE (2026-08-17). La règle précédente rendait la ligne
+     POUR LE SEUL badge quand le créateur était inconnu, au motif qu'« un badge
+     orphelin lisible vaut mieux qu'un badge escamoté ». C'était vrai tant que
+     la pastille disait « Leur œuvre » en toutes lettres : elle se suffisait.
+     Réduite à une étoile nue, elle ne qualifie plus rien — elle pose une
+     question sans donner de quoi y répondre. Sans créateur, plus d'étoile. */}
+  {/* `<div>` et NON `<p>` : le pictogramme de signalement est un
+     `<details>`, que l'analyseur HTML considère comme du contenu de bloc —
+     il FERME le paragraphe en cours. Le ⚠️ se retrouvait donc enfant direct
+     de `.card`, un conteneur flex qui « blockifie » son `inline-block`, et
+     tombait seul sous le nom du créateur (retour utilisateur 2026-08-17).
+     Balisage invalide, pas défaut de style. */}
+  {montrerCreateur && (
+    <div class="creator">
+      {reco.creator && (<span class="creator-name">{reco.creator}<CreatorFlag flag={reco.creatorFlag ?? null} /></span>)}
+      {isGuestWork && (
+        /* ÉTOILE SEULE, sans son libellé (retour utilisateur 2026-08-17) : la
+           pastille « Leur œuvre » doublait la largeur de la ligne créateur et
+           la faisait souvent passer à la ligne. Le sens est porté par
+           l'info-bulle au survol et par le nom accessible — jamais par la
+           seule couleur ou la seule forme.
+           M3 : glyphe ⭐ — 🎤 entrait en collision avec TYPE_EMOJIS['artiste']. */
+        <span
+          class="guestwork-star"
+          role="img"
+          title={t('reco.guestWork.badge')}
+          aria-label={t('reco.guestWork.badgeA11y')}
+        >⭐</span>
+      )}
+    </div>
+  )}
+
+  {sortie && <p class="sortie">{t('reco.sortieAnnoncee', { date: sortie })}</p>}
+  {/* Une SEULE ligne de texte, plus deux éléments côte à côte : en flex, le
+     numéro d'épisode se retrouvait seul sur sa ligne dès que le nom du
+     recommandeur était long (« Reco de Fabrice Éboué & Alexandra Roth » puis
+     « #8 » orphelin). Le repli se fait maintenant au fil du texte, et
+     l'espace insécable garde le numéro attaché au dernier mot.
+     « Mention de » quand la reco est une citation : le verbe porte
+     l'information que le badge disait, sans occuper de ligne. */}
+  {(reco.recommendedBy || epLabel) && (
+    <p class="meta">
+      {reco.recommendedBy && (
+        <span class="by">{verbeMeta} {reco.recommendedBy}</span>
+      )}
+      {/* Espaces INSÉCABLES (U+00A0) : ils écartent le numéro du nom tout en
+         interdisant la coupure entre les deux. Un échappement CSS
+         (un echappement CSS) s'affichait littéralement. */}
+      {epLabel && <span class="ep">{'  '}{epLabel}</span>}
+    </p>
+  )}
+
+  {
+    audio && (audio.youtubeId || audio.acastUrl) && (
+      <div class="card-audio">
+        <AudioExcerpt
+          youtubeId={audio.youtubeId ?? null}
+          acastUrl={audio.acastUrl ?? null}
+          startSeconds={audio.startSeconds ?? null}
+          id={reco.id}
+          title={reco.title}
+        />
+      </div>
+    )
+  }
+  {
+    links.length > 0 && (
+      <div class="links">
+        {links.map((l) => {
+          // D4 : on ne recalcule PAS `categorizeUrl(l.url)` ici — OutboundLink
+          // dérive lui-même la catégorie quand `category` est omise (même
+          // helper, résultat identique). Évite un import + une redondance.
+          // Sans logo, le lien porte son NOM en toutes lettres à côté du
+          // symbole. Le symbole seul ne dit que la nature du lien : deux
+          // librairies sans logo donnaient deux caddies identiques, et la
+          // page « où regarder » de TMDB un ▶️ bleu voisin de la tuile TMDB
+          // — indiscernables sans survol, donc sans recours au doigt (audit
+          // d'interface du 2026-10-07, item #8). Les liens à logo restent
+          // des pastilles rondes : un logo de marque se reconnaît seul.
+          const className = [
+            'link',
+            l.ethics === 'indie' ? 'indie' : '',
+            l.ethics === 'avoid' ? 'avoid' : '',
+            l.icon ? '' : 'link--libelle',
+          ]
+            .filter(Boolean)
+            .join(' ');
+          const title =
+            l.ethics === 'avoid'
+              ? `${l.label} (plateforme moins recommandée selon nos critères éthiques)`
+              : l.label;
+          const ariaLabel = `${l.label} ${t('a11y.externalLinkSuffix')}`;
+          return (
+            <OutboundLink
+              href={l.url}
+              sourceId={sourceId ?? 'unknown'}
+              recoId={reco.id}
+              class={className}
+              title={title}
+              ariaLabel={ariaLabel}
+            >
+              {/* H5 : `onerror` inline serait CSP-unfriendly. Le handler
+                 est centralisé dans Layout.astro via délégation
+                 `error` en phase de capture (cherche `data-fallback`). */}
+              {l.icon ? (
+                <>
+                  <img
+                    src={l.icon}
+                    alt=""
+                    width="28"
+                    height="28"
+                    loading="lazy"
+                    decoding="async"
+                    data-fallback={l.label}
+                  />
+                  <span class="link-text" hidden>{l.label}</span>
+                </>
+              ) : (
+                <>
+                  <span class="link-symbol" aria-hidden="true">{l.symbol}</span>
+                  <span class="link-label">{l.label}</span>
+                </>
+              )}
+            </OutboundLink>
+          );
+        })}
+        {sourceId && (
+        <>
+        {/* Le pictogramme est le DERNIER item de la rangée d'icônes, et non
+           un bloc à part : `margin-left: auto` le cale à droite de la
+           dernière ligne de liens au lieu de lui donner une ligne à lui
+           (retour utilisateur 2026-08-17, second passage). */}
+        <a
+          class="report-link"
+          href={`/${sourceId}/report/${reco.id}`}
+          rel="nofollow"
+          title={t('report.linkA11y')}
+          aria-label={t('report.linkA11y')}
+        >
+          <span aria-hidden="true">⚠</span>
+        </a>
+        </>
+        )}
+      </div>
+    )
+  }
+  {/* Sans aucun lien, le pictogramme garde tout de même sa rangée : sinon il
+     remonterait se coller à la ligne méta. */}
+  {sourceId && links.length === 0 && (
+    <div class="links">
+      {/* Le pictogramme est le DERNIER item de la rangée d'icônes, et non
+         un bloc à part : `margin-left: auto` le cale à droite de la
+         dernière ligne de liens au lieu de lui donner une ligne à lui
+         (retour utilisateur 2026-08-17, second passage). */}
+      <a
+        class="report-link"
+        href={`/${sourceId}/report/${reco.id}`}
+        rel="nofollow"
+        title={t('report.linkA11y')}
+        aria-label={t('report.linkA11y')}
+      >
+        <span aria-hidden="true">⚠</span>
+      </a>
+    </div>
+  )}
+</li>

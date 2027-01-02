@@ -1,0 +1,11 @@
+{
+  "id": "aaaaaaaa-aaaa-4aaa-8aaa-000000000001",
+  "name": "Orelsan",
+  "type": "Person",
+  "relations": [
+    {"type": "wikidata", "target-type": "url", "url": {"resource": "https://www.wikidata.org/wiki/Q1"}},
+    {"type": "streaming", "target-type": "url", "url": {"resource": "https://www.qobuz.com/de-de/interpreter/orelsan/1234567"}},
+    {"type": "streaming", "target-type": "url", "url": {"resource": "https://www.qobuz.com/fr-fr/interpreter/orelsan/1234567"}},
+    {"type": "streaming", "target-type": "url", "url": {"resource": "https://www.qobuz.com/fr-fr/album/civilisation-orelsan/0060075472911"}}
+  ]
+}

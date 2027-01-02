@@ -1,0 +1,364 @@
+/*
+ * Styles globaux. Les couleurs et polices sont pilotées par des variables CSS
+ * injectées par <Layout> à partir du thème de chaque source (multi-podcast).
+ *
+ * Polices self-hostées (aucune requête vers fonts.googleapis.com,
+ * cf. ADR 0034 + ADR 0029) :
+ * - Inter pour le body (`@fontsource/inter`) — SIL Open Font License 1.1
+ * - Bebas Neue pour le display (`@fontsource/bebas-neue`) — SIL Open Font License 1.1
+ *   (réintroduction 2026-06-12, alternative libre à Anton retirée 2026-06-11)
+ *
+ * Pour utiliser une vraie police propriétaire d'une série, déposez le fichier
+ * dans `public/fonts/` (gitignore si non-redistribuable) et déclarez-le en
+ * @font-face plus bas.
+ *
+ * SSOT palette : `src/styles/tokens.ts` (utilisé par les tests de contraste).
+ * Cf. ADR 0024 — Design tokens & theming multi-source.
+ * Cf. ADR 0029 §Bebas Neue 2026-06-12.
+ */
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/inter/700.css';
+@import '@fontsource/bebas-neue/400.css';
+
+:root {
+  /* Valeurs par défaut, surchargées par le thème de la source. */
+  --bg: #0e0e10;
+  --surface: #17171c;
+  --text: #f6f4ee;
+  --muted: #9a99a3;
+  --accent: #ffd23f;
+  --accent-text: #0e0e10;
+
+  /* Display = Bebas Neue (réintroduction 2026-06-12, alternative libre OFL
+     à Anton retirée 2026-06-11). Fallback Inter → system. */
+  --font-display: 'Bebas Neue', 'Inter', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+
+  --radius: 14px;
+  --maxw: 1200px;
+  --gap: clamp(0.8rem, 2vw, 1.4rem);
+
+  /* H1 — Badge « œuvre d'invité » (guestWork). L'ambre brut `#d29a3a` échoue
+     le contraste AA (< 4.5:1) sur les thèmes CLAIRS des forks (mesuré 2.2:1
+     sur une surface claire). On dérive donc la teinte du thème : on tire
+     l'ambre de 55 % vers `--text`, ce qui garantit un contraste ≥ 4.5:1 sur
+     `--surface`/`--bg` quel que soit le thème (sombre : 11.5:1, clair : 6.7:1).
+     SSOT : cette expression vit ICI et est consommée via `var(--guestwork)`
+     partout (RecoCard, MentionsTimeline, page épisode). Fallback : ambre brut
+     pour les rares navigateurs sans `color-mix()`. */
+  --guestwork: #d29a3a;
+  --guestwork: color-mix(in oklab, var(--text) 55%, #d29a3a);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  /* Min 15px : WCAG AA reflow 200 % reste lisible (≥ 30px effectif). */
+  font-size: clamp(15px, 1vw + 0.6rem, 17px);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+a {
+  color: inherit;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  line-height: 0.98;
+  /* Approche positive pour les titres de carte et de section (h2, h3), qui
+     se lisent entre 20 et 30 px : à ces tailles, des capitales condensées
+     gagnent à respirer. Les h1 sont resserrés juste en dessous. */
+  letter-spacing: 0.01em;
+  /* Choix design assumé (titres ALL CAPS). Documenté ADR 0022.
+     N'altère pas la sémantique pour les lecteurs d'écran (le DOM reste
+     en casse mixte ; uppercase est purement présentationnel). */
+  text-transform: uppercase;
+  margin: 0;
+}
+
+/* L'approche se RESSERRE quand le corps grandit (audit d'interface du
+   2026-10-07). Les h1 vont jusqu'à 104 px : à cette taille, le +0,01em des
+   titres courants ajoutait un pixel entre chaque lettre, et l'œil lit des
+   capitales trop écartées comme du texte qui flotte. C'est la règle des
+   fondeurs — et celle des tables d'approche d'Apple : négatif en grand,
+   positif en petit. -0,01em reste prudent pour Bebas Neue, déjà serrée,
+   dont les lettres ne doivent jamais se toucher. */
+h1 {
+  letter-spacing: -0.01em;
+}
+
+.wrap {
+  width: min(100% - 2rem, var(--maxw));
+  margin-inline: auto;
+}
+
+/* Liens « ← retour » : une cible de 44 px de haut, sans bouger la page.
+
+   Ils mesuraient 16 px de haut (audit d'interface du 2026-10-07) — c'est
+   pourtant LE chemin de sortie de chaque fiche, celui qu'on vise du pouce.
+   Le rembourrage agrandit la zone qui reçoit le toucher ; la marge négative
+   égale le rend à la mise en page, si bien que rien d'autre ne se décale.
+   `inline-block` est nécessaire : sur un élément `inline`, le rembourrage
+   vertical déborde sans être compté, et le navigateur ne l'attribue pas
+   toujours au lien.
+
+   Trois formes cohabitent dans les pages : `a.back` (fiches, galeries par
+   type), `p.back > a` (formulaire de signalement), `p.retour > a`
+   (sommaire des galeries).
+
+   AU-DESSUS de ce qui suit (`position` + `z-index`). Le titre qui suit est
+   souvent énorme, en interligne serré (0.88 sur 7 rem pour un nom
+   d'invité) : ses lettres débordent de sa boîte vers le haut, et, venant
+   après le lien dans le document, il captait les clics. Sur la page d'un
+   invité, le lien de retour n'était plus cliquable du tout ; sur les
+   galeries, le bas de sa zone tactile était mangé (signalé et mesuré le
+   2026-10-07 avec `elementFromPoint`). */
+a.back,
+.back > a,
+.retour > a {
+  position: relative;
+  z-index: 1;
+  display: inline-block;
+  padding-block: 0.75rem;
+  margin-block: -0.75rem;
+}
+
+/* Boutons / puces ---------------------------------------------------------- */
+.chip {
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  font-weight: 600;
+  border: 1px solid color-mix(in oklab, var(--text) 18%, transparent);
+  background: transparent;
+  color: var(--text);
+  padding: 0.4em 0.85em;
+  /* WCAG 2.5.8 (2.2 AA) : cible tactile ≥24×24 CSS px.
+     0.82rem * (line-height 1.6) ≈ 21 + padding 2×0.4em ≈ 26px height. */
+  min-height: 28px;
+  border-radius: 999px;
+  cursor: pointer;
+  /* Propriétés EXPLICITES plutôt que `all` (audit d'interface du
+     2026-10-07) : `all` animait jusqu'au moindre changement de style, y
+     compris ceux qu'on ne voit pas. */
+  transition:
+    color 0.18s ease,
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    transform 0.18s ease;
+  white-space: nowrap;
+}
+
+/* SURVOL ET APPUI — CONVENTION DU SITE (audit d'interface du 2026-10-07)
+ *
+ * 1. Le survol est réservé aux pointeurs qui survolent vraiment :
+ *    `@media (hover: hover) and (pointer: fine)`. Au doigt, `:hover`
+ *    s'accroche au dernier élément touché et y reste — la carte demeurait
+ *    soulevée, bordée d'accent, longtemps après le toucher.
+ * 2. L'appui (`:active`) répond dès que le doigt se pose, pas au relâchement :
+ *    descente brève (80 ms), remontée à la durée normale de la transition.
+ *    Petit contrôle : `scale(0.96)` ; grande surface : `scale(0.98)`, une
+ *    grande carte qui rétrécit beaucoup paraît se dérober.
+ * Le focus clavier (`:focus-visible`, plus bas) n'est concerné ni par l'un ni
+ * par l'autre : il reste visible partout.
+ */
+@media (hover: hover) and (pointer: fine) {
+  .chip:hover {
+    border-color: var(--accent);
+  }
+}
+.chip:active {
+  transform: scale(0.96);
+  border-color: var(--accent);
+  transition-duration: 0.08s;
+}
+
+.chip[aria-pressed='true'],
+.chip.is-active {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+
+/* Grille fluide des recos -------------------------------------------------- */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: var(--gap);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+/* Apparition douce au chargement / au filtrage.
+   `to {}` documenté : on retient les valeurs « idle » par défaut
+   (opacity 1, transform 0) ; pas besoin d'un bloc to{} explicite,
+   l'élément retombe sur ses propres styles. */
+/* PLAFONNÉE aux douze premières cartes (audit d'interface du 2026-10-07).
+   La classe est posée sur chaque carte : à l'ouverture de « Toutes les
+   recos », les 1 259 cartes jaillissaient en même temps — un seul bloc qui
+   monte, et autant d'animations à tenir pour des cartes que personne ne
+   voit encore. Douze couvrent le premier écran au plus large ; au-delà, la
+   carte est simplement là quand on y arrive.
+   Léger décalage par rangée (40 ms) pour que l'apparition se lise de haut en
+   bas, sans jamais faire attendre : la dernière part à 120 ms. */
+@media (prefers-reduced-motion: no-preference) {
+  .reveal:nth-child(-n + 12) {
+    animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .reveal:nth-child(n + 4):nth-child(-n + 12) {
+    animation-delay: 40ms;
+  }
+  .reveal:nth-child(n + 7):nth-child(-n + 12) {
+    animation-delay: 80ms;
+  }
+  .reveal:nth-child(n + 10):nth-child(-n + 12) {
+    animation-delay: 120ms;
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    /* to: hérite des styles par défaut (opacity 1, transform none). */
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* A11y — Focus visible global (WCAG AA 2.4.7 « Focus Visible »)
+ *
+ * Contrat CSS (P3-1, M1) : ce sélecteur utilise `:where()` pour avoir une
+ * spécificité 0. Toute règle ciblée (`.search:focus-visible`, etc.) doit
+ * ABSOLUMENT réintroduire `outline` + `outline-offset` + `box-shadow` (halo)
+ * pour ne pas casser la visibilité sur fond accent.
+ *
+ * Halo box-shadow : sur fond `--accent` (chip/tab actif), l'outline jaune sur
+ * jaune serait invisible. Le halo en `color-mix(--bg 80%, transparent)` crée
+ * un contraste ≥3:1 avec n'importe quel fond de la palette (mesuré 13.35:1
+ * sur --bg et ≥3.5:1 sur --accent grâce au mix sombre). Cf. H1.
+ */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  /* Offset 3px : tient compte des border-radius rond (chips/buttons). */
+  outline-offset: 3px;
+  border-radius: 6px;
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--bg) 80%, transparent);
+}
+
+/* A11y — Skip link (WCAG AA 2.4.1 « Bypass Blocks »).
+ * Invisible jusqu'au focus clavier (Tab depuis le haut de la page).
+ * z-index: 100 → garantit que la skip-link passe au-dessus des toolbars
+ * sticky (z-index ≤ 10) et de toute UI ajoutée par fork. */
+.skip-link {
+  position: absolute;
+  top: 0;
+  left: 0;
+  background: var(--accent);
+  color: var(--accent-text);
+  padding: 0.6em 1.1em;
+  font-weight: 700;
+  text-decoration: none;
+  border-radius: 0 0 8px 0;
+  transform: translateY(-110%);
+  transition: transform 0.18s ease;
+  z-index: 100;
+}
+.skip-link:focus,
+.skip-link:focus-visible {
+  transform: translateY(0);
+}
+
+/* A11y — Reduced motion (WCAG AA 2.3.3 + critère « animation-from-interactions »).
+ * Désactive toutes les animations/transitions hors essentielles si l'OS
+ * signale `prefers-reduced-motion: reduce`.
+ * Note : on garde la durée idiomatique `0.001ms` (effectivement instantané)
+ * plutôt que `0s` pour préserver les listeners `transitionend`/`animationend`
+ * que certaines libs pourraient écouter. Inoffensif perceptuellement. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* A11y — Contraste renforcé (WCAG AAA optionnel).
+ * Si l'utilisateur·rice demande plus de contraste, on bord les surfaces
+ * et on opacifie les textes secondaires. */
+@media (prefers-contrast: more) {
+  :root {
+    --muted: color-mix(in oklab, var(--text) 92%, transparent);
+  }
+  .chip,
+  .tab,
+  .search,
+  .link {
+    border-color: var(--text) !important;
+  }
+}
+
+/* Images : pas de bordure native, comportement responsive par défaut. */
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* A11y — Safari : styliser le bouton « ✕ » du <input type="search">
+   (L18). Sans ça, focus invisible sur certaines combinaisons fond/accent.
+
+   La CROIX est dessinée par un masque. Le bouton n'était qu'un disque gris
+   de 14 px, sans aucun signe dedans : un point qui traînait au bout du champ
+   et ne disait pas qu'il effaçait (audit d'interface du 2026-10-07). Le
+   masque découpe un ✕ dans la couleur de fond, qui suit donc le thème et
+   passe à l'accent au survol, comme avant. */
+input[type='search']::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  background: color-mix(in oklab, var(--text) 60%, transparent);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 3.5l9 9m0-9l-9 9' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 3.5l9 9m0-9l-9 9' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  cursor: pointer;
+}
+input[type='search']::-webkit-search-cancel-button:hover {
+  background: var(--accent);
+}
+
+/* A11y — Message <noscript> visible et discret (L9). */
+.noscript-warning {
+  background: color-mix(in oklab, var(--accent) 20%, transparent);
+  color: var(--text);
+  border-bottom: 1px solid var(--accent);
+  padding: 0.6em 1em;
+  text-align: center;
+  font-size: 0.9rem;
+}

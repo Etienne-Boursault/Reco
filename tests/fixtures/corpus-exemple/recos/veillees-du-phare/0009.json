@@ -1,0 +1,12 @@
+{
+  "id": "vdp-0009",
+  "sourceId": "veillees-du-phare",
+  "episodeGuid": "veillee-05",
+  "title": "Deux voix dans le noir",
+  "types": ["spectacle"],
+  "creator": "Bertille Oudin et Gaspard Lemoullec",
+  "status": "validated",
+  "kind": "citation",
+  "guestWork": true,
+  "recommendedBy": "Bertille Oudin"
+}

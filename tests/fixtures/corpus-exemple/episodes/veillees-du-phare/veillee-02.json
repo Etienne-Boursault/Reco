@@ -1,0 +1,10 @@
+{
+  "guid": "veillee-02",
+  "sourceId": "veillees-du-phare",
+  "season": 1,
+  "number": 2,
+  "title": "La marée basse",
+  "date": "2023-02-14",
+  "imageUrl": "https://veillees.example.org/images/veillee-02.webp",
+  "guests": ["Armel Quéré"]
+}

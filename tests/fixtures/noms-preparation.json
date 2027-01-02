@@ -1,0 +1,17 @@
+{
+  "regle": "le nom d'une préparation : son départ (un numéro sans zéro de tête), un tiret, 12 chiffres hexadécimaux en minuscules ; jugé avant toute lecture sous preparations/ (PR07b-D38, formeDuNom)",
+  "cas": [
+    { "nom": "un départ et 12 hex", "preparation": "41-0123456789ab", "valide": true },
+    { "nom": "le départ 0", "preparation": "0-abcdefabcdef", "valide": true },
+    { "nom": "vide", "preparation": "", "valide": false },
+    { "nom": "remonter d'un dossier", "preparation": "..", "valide": false },
+    { "nom": "remonter avant un nom valide", "preparation": "../41-0123456789ab", "valide": false },
+    { "nom": "une barre oblique", "preparation": "41-0123456789ab/", "valide": false },
+    { "nom": "une barre oblique inverse", "preparation": "41\\0123456789ab", "valide": false },
+    { "nom": "13 hex", "preparation": "41-0123456789abc", "valide": false },
+    { "nom": "11 hex", "preparation": "41-0123456789a", "valide": false },
+    { "nom": "des majuscules", "preparation": "41-0123456789AB", "valide": false },
+    { "nom": "un zéro de tête", "preparation": "041-0123456789ab", "valide": false },
+    { "nom": "une fin de ligne", "preparation": "41-0123456789ab\n", "valide": false }
+  ]
+}

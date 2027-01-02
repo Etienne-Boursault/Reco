@@ -1,0 +1,8 @@
+{
+  "id": "vdp-0011",
+  "itemId": "artiste-violette",
+  "sourceRef": { "sourceId": "veillees-du-phare", "episodeGuid": "veillee-06" },
+  "status": "validated",
+  "kind": "reco",
+  "recommendedBy": "Maïwenn Toulec"
+}

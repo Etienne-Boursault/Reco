@@ -1,0 +1,8 @@
+{
+  "id": "vdp-0012",
+  "itemId": "video-noeuds",
+  "sourceRef": { "sourceId": "veillees-du-phare", "episodeGuid": "veillee-06" },
+  "status": "validated",
+  "kind": "reco",
+  "recommendedBy": "Josselin Arbrun"
+}

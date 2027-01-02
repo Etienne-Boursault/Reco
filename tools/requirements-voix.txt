@@ -1,0 +1,8 @@
+# Suggestion du recommandeur par la voix (PR-VOIX, tranche B, 15/12/2026) : dépendances du seul service `voix`
+# (image `voix`, deploy/venus-v2/Dockerfile.voix, qui s'installe avec tools/requirements.txt, sur Python 3.12).
+# Versions exactes : le calcul vérifié (l'essai) en dépend. torch vient de l'index CPU de PyTorch, donné par le Dockerfile
+# (`--extra-index-url`) : ce fichier reste lisible par pip-audit (.github/workflows/security.yml).
+torch==2.5.1
+torchaudio==2.5.1       # importé par speechbrain
+speechbrain==1.0.3      # ECAPA (speechbrain/spkrec-ecapa-voxceleb), chargé de /cache/voix/ecapa
+scikit-learn==1.10.0    # k-moyennes des groupes d'invités (tools/voix_modele.py : KMeans, graine fixe) ; la version de l'essai

@@ -1,0 +1,274 @@
+{
+  "champ": "reseaux.playlists.saison",
+  "maxi": 40,
+  "motifsDuSite": 11,
+  "cas": [
+    {
+      "nom": "chemin Linux",
+      "texte": "voir /home/user/fichier",
+      "motif": 0,
+      "verdict": "infra"
+    },
+    {
+      "nom": "chemin macOS",
+      "texte": "dans /Users/exemple/dossier",
+      "motif": 0,
+      "verdict": "infra"
+    },
+    {
+      "nom": "chemin entre guillemets",
+      "texte": "chemin=\"/var/log/x\"",
+      "motif": 0,
+      "verdict": "infra"
+    },
+    {
+      "nom": "chemin Linux apr\u00e8s une espace ins\u00e9cable",
+      "texte": "voir\u00a0/home/user/x",
+      "motif": 0,
+      "verdict": "infra"
+    },
+    {
+      "nom": "chemin Linux apr\u00e8s une espace id\u00e9ographique",
+      "texte": "voir\u3000/etc/passwd",
+      "motif": 0,
+      "verdict": "infra"
+    },
+    {
+      "nom": "chemin Git Bash",
+      "texte": "log /c/Users/x/f",
+      "motif": 1,
+      "verdict": "infra"
+    },
+    {
+      "nom": "chemin Git Bash apr\u00e8s un BOM",
+      "texte": "log\ufeff/d/projets/x",
+      "motif": 1,
+      "verdict": "infra"
+    },
+    {
+      "nom": "dossier personnel",
+      "texte": "dans ~/projets",
+      "motif": 2,
+      "verdict": "infra"
+    },
+    {
+      "nom": "dossier personnel apr\u00e8s une espace cadratin",
+      "texte": "dans\u2003~/projets",
+      "motif": 2,
+      "verdict": "infra"
+    },
+    {
+      "nom": "chemin Windows, barre inverse",
+      "texte": "C:\\Windows\\x",
+      "motif": 3,
+      "verdict": "infra"
+    },
+    {
+      "nom": "chemin Windows, barre oblique",
+      "texte": "D:/dossier/x",
+      "motif": 3,
+      "verdict": "infra"
+    },
+    {
+      "nom": "chemin r\u00e9seau Windows",
+      "texte": "\\\\serveur\\partage\\x",
+      "motif": 4,
+      "verdict": "infra"
+    },
+    {
+      "nom": "IPv4",
+      "texte": "h\u00f4te 192.0.2.10",
+      "motif": 5,
+      "verdict": "infra"
+    },
+    {
+      "nom": "IPv4 dans une phrase courte",
+      "texte": "1.2.3.4",
+      "motif": 5,
+      "verdict": "infra"
+    },
+    {
+      "nom": "IPv6 compl\u00e8te",
+      "texte": "2001:db8:0:0:0:0:0:1",
+      "motif": 6,
+      "verdict": "infra"
+    },
+    {
+      "nom": "IPv6 abr\u00e9g\u00e9e",
+      "texte": "\u00e9coute sur 2001:db8::1",
+      "motif": 7,
+      "verdict": "infra"
+    },
+    {
+      "nom": "IPv6 de boucle",
+      "texte": "::1",
+      "motif": 8,
+      "verdict": "infra"
+    },
+    {
+      "nom": "IPv6 abr\u00e9g\u00e9e en t\u00eate",
+      "texte": "adresse ::ffff:1",
+      "motif": 8,
+      "verdict": "infra"
+    },
+    {
+      "nom": "nom de machine .local",
+      "texte": "studio.local",
+      "motif": 9,
+      "verdict": "infra"
+    },
+    {
+      "nom": "nom de machine en majuscules",
+      "texte": "NAS.LAN",
+      "motif": 9,
+      "verdict": "infra"
+    },
+    {
+      "nom": "image dat\u00e9e",
+      "texte": "image:2026-12-01",
+      "motif": 10,
+      "verdict": "infra"
+    },
+    {
+      "nom": "texte simple",
+      "texte": "modele-exemple",
+      "neutre": true,
+      "verdict": "accepte"
+    },
+    {
+      "nom": "accents",
+      "texte": "\u00c9t\u00e9 \u00e0 Paris, \u0153uvre",
+      "neutre": true,
+      "verdict": "accepte"
+    },
+    {
+      "nom": "heure",
+      "texte": "passage de 12:30:45",
+      "neutre": true,
+      "verdict": "accepte"
+    },
+    {
+      "nom": "adresse web",
+      "texte": "http://exemple.org/page",
+      "neutre": true,
+      "verdict": "accepte"
+    },
+    {
+      "nom": "version",
+      "texte": "v1.2.3",
+      "neutre": true,
+      "verdict": "accepte"
+    },
+    {
+      "nom": "retour \u00e0 la ligne",
+      "texte": "ligne\nsuivante",
+      "neutre": true,
+      "verdict": "accepte"
+    },
+    {
+      "nom": "caract\u00e8re nul",
+      "texte": "a\u0000b",
+      "neutre": true,
+      "verdict": "accepte"
+    },
+    {
+      "nom": "caract\u00e8re de contr\u00f4le DEL",
+      "texte": "a\u007fb",
+      "neutre": true,
+      "verdict": "accepte"
+    },
+    {
+      "nom": "emoji, 40 unit\u00e9s exactement",
+      "texte": "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00",
+      "neutre": true,
+      "verdict": "accepte"
+    },
+    {
+      "nom": "emoji, 42 unit\u00e9s",
+      "texte": "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00",
+      "verdict": "longueur"
+    },
+    {
+      "nom": "emoji en bout de coupe",
+      "texte": "a\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00",
+      "verdict": "longueur"
+    },
+    {
+      "nom": "caract\u00e8re astral entre la 40e et la 41e unit\u00e9",
+      "texte": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\ud83d\ude00",
+      "verdict": "longueur"
+    },
+    {
+      "nom": "40 unit\u00e9s simples",
+      "texte": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "neutre": true,
+      "verdict": "accepte"
+    },
+    {
+      "nom": "41 unit\u00e9s simples",
+      "texte": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "verdict": "longueur"
+    },
+    {
+      "nom": "nom d'image de la cha\u00eene (le site l'accepte, propre le remplace)",
+      "texte": "reco-atelier:latest",
+      "verdict": "accepte"
+    }
+  ],
+  "coupes": [
+    {
+      "nom": "21 emoji",
+      "texte": "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00",
+      "maxi": 40,
+      "attendu": "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00"
+    },
+    {
+      "nom": "une lettre puis 20 emoji",
+      "texte": "a\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00",
+      "maxi": 40,
+      "attendu": "a\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00"
+    },
+    {
+      "nom": "paire \u00e0 cheval sur la limite",
+      "texte": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\ud83d\ude00",
+      "maxi": 40,
+      "attendu": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "nom": "texte simple trop long",
+      "texte": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u00e9",
+      "maxi": 40,
+      "attendu": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "nom": "rien \u00e0 couper",
+      "texte": "abc",
+      "maxi": 3,
+      "attendu": "abc"
+    },
+    {
+      "nom": "paire qui tient juste",
+      "texte": "ab\ud83d\ude00",
+      "maxi": 4,
+      "attendu": "ab\ud83d\ude00"
+    },
+    {
+      "nom": "lettres accentu\u00e9es puis emoji",
+      "texte": "\u00e9a\ud83d\ude00",
+      "maxi": 2,
+      "attendu": "\u00e9a"
+    },
+    {
+      "nom": "deux emoji, place pour un",
+      "texte": "\ud83d\ude00\ud83d\ude00",
+      "maxi": 3,
+      "attendu": "\ud83d\ude00"
+    },
+    {
+      "nom": "rien ne tient",
+      "texte": "\ud83d\ude00a",
+      "maxi": 1,
+      "attendu": null
+    }
+  ]
+}

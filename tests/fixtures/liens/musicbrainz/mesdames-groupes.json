@@ -1,0 +1,17 @@
+{
+  "count": 1,
+  "offset": 0,
+  "release-groups": [
+    {
+      "id": "33333333-3333-4333-8333-000000000001",
+      "score": 100,
+      "primary-type": "Album",
+      "secondary-types": [],
+      "first-release-date": "2023-10-27",
+      "title": "Mesdames",
+      "artist-credit": [
+        {"name": "Hoshi", "joinphrase": "", "artist": {"id": "bbbbbbbb-bbbb-4bbb-8bbb-000000000001", "name": "Hoshi"}}
+      ]
+    }
+  ]
+}

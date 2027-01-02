@@ -1,0 +1,92 @@
+{
+  "description": "BV-4b-1, T1 (9/12/2026) : retirer un lien d'une œuvre (`tools/lien_retire.py`, constats 3 et 9 de la relecture du plan). Joué par tests/test_lien_retire.py (Python rend `attendu.cartes`) et par tests/catalog/retraitLien.test.ts (la construction, avec ces cartes réécrites, rend `liensApres` ; avec les cartes d'avant, `liensAvant`). Les attendus sont écrits à la main, jamais calculés.",
+  "cas": [
+    {
+      "nom": "carte en forme brute, fiche et rapport en forme fixe : la forme brute sort de la carte",
+      "entree": {
+        "fiche": { "id": "f1", "schemaVersion": 1, "title": "Album", "types": ["musique"],
+          "links": [{ "label": "Deezer", "url": "https://www.deezer.com/album/4" }] },
+        "mentions": [
+          { "id": "a", "itemId": "f1", "kind": "reco", "schemaVersion": 1, "status": "validated", "sourceRef": { "episodeGuid": "e1", "sourceId": "s" } }
+        ],
+        "cartes": [
+          { "id": "a", "episodeGuid": "e1", "sourceId": "s", "title": "Album", "types": ["musique"], "status": "validated",
+            "links": [{ "label": "Deezer", "url": "https://www.deezer.com/fr/album/4" }] }
+        ]
+      },
+      "url": "https://www.deezer.com/album/4",
+      "attendu": {
+        "cartes": { "a": { "links": [], "linksRejected": ["https://www.deezer.com/album/4"] } },
+        "liensAvant": ["https://www.deezer.com/album/4"],
+        "liensApres": []
+      }
+    },
+    {
+      "nom": "rapport en forme brute, carte et fiche en forme fixe : la forme fixe sort de la carte",
+      "entree": {
+        "fiche": { "id": "f1", "schemaVersion": 1, "title": "Album", "types": ["musique"],
+          "links": [{ "label": "Deezer", "url": "https://www.deezer.com/album/4" }] },
+        "mentions": [
+          { "id": "a", "itemId": "f1", "kind": "reco", "schemaVersion": 1, "status": "validated", "sourceRef": { "episodeGuid": "e1", "sourceId": "s" } }
+        ],
+        "cartes": [
+          { "id": "a", "episodeGuid": "e1", "sourceId": "s", "title": "Album", "types": ["musique"], "status": "validated",
+            "links": [{ "label": "Deezer", "url": "https://www.deezer.com/album/4" }] }
+        ]
+      },
+      "url": "https://www.deezer.com/fr/album/4",
+      "attendu": {
+        "cartes": { "a": { "links": [], "linksRejected": ["https://www.deezer.com/fr/album/4"] } },
+        "liensAvant": ["https://www.deezer.com/album/4"],
+        "liensApres": []
+      }
+    },
+    {
+      "nom": "deux cartes la portent, sous deux formes : chacune la rejette (pas la seule première)",
+      "entree": {
+        "fiche": { "id": "f1", "schemaVersion": 1, "title": "Album", "types": ["musique"] },
+        "mentions": [
+          { "id": "a", "itemId": "f1", "kind": "reco", "schemaVersion": 1, "status": "validated", "sourceRef": { "episodeGuid": "e1", "sourceId": "s" } },
+          { "id": "b", "itemId": "f1", "kind": "reco", "schemaVersion": 1, "status": "validated", "sourceRef": { "episodeGuid": "e2", "sourceId": "s" } }
+        ],
+        "cartes": [
+          { "id": "a", "episodeGuid": "e1", "sourceId": "s", "title": "Album", "types": ["musique"], "status": "validated",
+            "links": [{ "label": "Deezer", "url": "https://www.deezer.com/fr/album/4" }, { "label": "Spotify", "url": "https://open.spotify.com/album/x" }] },
+          { "id": "b", "episodeGuid": "e2", "sourceId": "s", "title": "Album", "types": ["musique"], "status": "validated",
+            "links": [{ "label": "Deezer", "url": "https://www.deezer.com/album/4" }] }
+        ]
+      },
+      "url": "https://www.deezer.com/album/4",
+      "attendu": {
+        "cartes": {
+          "a": { "links": [{ "label": "Spotify", "url": "https://open.spotify.com/album/x" }], "linksRejected": ["https://www.deezer.com/album/4"] },
+          "b": { "links": [], "linksRejected": ["https://www.deezer.com/album/4"] }
+        },
+        "liensAvant": ["https://www.deezer.com/album/4", "https://open.spotify.com/album/x"],
+        "liensApres": ["https://open.spotify.com/album/x"]
+      }
+    },
+    {
+      "nom": "fiche seule : le rejet va sur la première carte prise de la fusion, la fiche ne s'écrit pas",
+      "entree": {
+        "fiche": { "id": "f1", "schemaVersion": 1, "title": "Album", "types": ["musique"],
+          "links": [{ "label": "Deezer", "url": "https://www.deezer.com/album/4" }] },
+        "mentions": [
+          { "id": "a", "itemId": "f1", "kind": "reco", "schemaVersion": 1, "status": "validated", "sourceRef": { "episodeGuid": "e1", "sourceId": "s" } },
+          { "id": "b", "itemId": "f1", "kind": "reco", "schemaVersion": 1, "status": "validated", "sourceRef": { "episodeGuid": "e2", "sourceId": "s" } }
+        ],
+        "cartes": [
+          { "id": "a", "episodeGuid": "e1", "sourceId": "s", "title": "Album", "types": ["musique"], "status": "validated" },
+          { "id": "b", "episodeGuid": "e2", "sourceId": "s", "title": "Album", "types": ["musique"], "status": "validated",
+            "links": [{ "label": "Spotify", "url": "https://open.spotify.com/album/x" }] }
+        ]
+      },
+      "url": "https://www.deezer.com/fr/album/4",
+      "attendu": {
+        "cartes": { "b": { "links": [{ "label": "Spotify", "url": "https://open.spotify.com/album/x" }], "linksRejected": ["https://www.deezer.com/fr/album/4"] } },
+        "liensAvant": ["https://www.deezer.com/album/4", "https://open.spotify.com/album/x"],
+        "liensApres": ["https://open.spotify.com/album/x"]
+      }
+    }
+  ]
+}

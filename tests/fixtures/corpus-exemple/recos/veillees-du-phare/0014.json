@@ -1,0 +1,10 @@
+{
+  "id": "vdp-0014",
+  "sourceId": "veillees-du-phare",
+  "episodeGuid": "veillee-09",
+  "title": "Bigorneau",
+  "types": ["application"],
+  "status": "validated",
+  "kind": "reco",
+  "recommendedBy": "Josselin Arbrun"
+}

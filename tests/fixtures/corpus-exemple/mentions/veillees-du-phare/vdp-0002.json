@@ -1,0 +1,8 @@
+{
+  "id": "vdp-0002",
+  "itemId": "serie-lanterne",
+  "sourceRef": { "sourceId": "veillees-du-phare", "episodeGuid": "veillee-01" },
+  "status": "validated",
+  "kind": "reco",
+  "recommendedBy": "Maïwenn Toulec"
+}

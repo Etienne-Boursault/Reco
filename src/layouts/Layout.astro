@@ -1,0 +1,293 @@
+---
+import '../styles/global.css';
+import MetaTags from '../components/MetaTags.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import SearchPalette from '../components/SearchPalette.astro';
+import { t, defaultLocale, type Locale } from '../i18n';
+import { siteConfig } from '../config/site';
+import { cheminCanonique } from '../lib/seo/cheminCanonique';
+import { publicationDe } from '../lib/catalog/reader';
+
+interface ThemeColors {
+  bg: string;
+  surface: string;
+  text: string;
+  muted: string;
+  accent: string;
+  accentText?: string;
+}
+interface Theme {
+  fontDisplay?: string;
+  fontBody?: string;
+  colors?: ThemeColors;
+}
+
+interface Props {
+  /** Titre de la page (utilisé dans <title>, og:title, twitter:title). */
+  title: string;
+  /** Description courte (≤ 160 car.) utilisée partout en meta. */
+  description?: string;
+  /** URL absolue d'une image de partage (1200×630 recommandé). Sinon, image par défaut. */
+  ogImage?: string;
+  /** Type Open Graph (`website` par défaut, `article` pour une page épisode/reco). */
+  ogType?: 'website' | 'article';
+  /** Thème de couleurs de la source (multi-podcast). */
+  theme?: Theme;
+  /** Si vrai, ajoute `<meta name="robots" content="noindex, nofollow">`.
+   *  Utilisé pour les pages internes (ex. `/<source>/reports`) qu'on ne
+   *  veut pas voir indexées par les moteurs de recherche. */
+  noindex?: boolean;
+  /** Slug de la carte OG dynamique (sans extension). Si fourni, l'image OG
+   *  pointe vers `/og/<slug>.png` générée build-time par Satori. Ignoré si
+   *  `ogImage` est explicitement fourni (priorité à l'image manuelle, ex.
+   *  thumbnail YouTube d'épisode). Cf. ADR 0021. */
+  ogSlug?: string;
+  /** Bloc JSON-LD (schema.org) à embarquer dans `<head>`. */
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+  /** Code locale (fr par défaut). Une source peut surcharger via
+   *  `source.data.lang`. Cf. i18n/index.ts et ADR 0026. */
+  lang?: Locale;
+  /** Si vrai (défaut), monte le `<SiteFooter>` global. Mettre à `false`
+   *  pour les pages internes qui ont leur propre footer (rare). */
+  showFooter?: boolean;
+  /** Transmis tel quel à `MetaTags` : force (`true`) ou supprime (`false`)
+   *  le suffixe « — <siteName> » du `<title>`. Par défaut le suffixe est
+   *  ajouté sauf s'il est déjà là. À mettre à `false` quand le titre porte
+   *  déjà le nom du site en tête — sinon il apparaîtrait deux fois. */
+  appendSiteName?: boolean;
+  /** Le chemin canonique, quand il ne suit pas l'adresse demandée : `/404/` pour la page 404 (PR05-D30). */
+  canonical?: string;
+}
+
+const {
+  title,
+  description = 'Recommandations d’œuvres mentionnées dans des podcasts.',
+  ogImage,
+  ogType = 'website',
+  theme,
+  noindex = false,
+  ogSlug,
+  jsonLd,
+  lang = defaultLocale,
+  showFooter = true,
+  appendSiteName,
+  canonical,
+} = Astro.props;
+
+// URL canonique de la page : `site` de astro.config et le chemin ramené à la
+// forme du build (barre finale, encodage normalisé), pour qu'une page rendue à
+// la demande ait la même canonique quel que soit le lien suivi (PR05-D30).
+const canonicalURL = new URL(canonical ?? cheminCanonique(Astro.url.pathname) ?? Astro.url.pathname, Astro.site);
+// Image de partage : priorité à `ogImage` explicite (ex. thumbnail YT),
+// sinon carte OG générée par Satori sous `/og/<slug>.png`,
+// sinon image de repli statique à la racine. Cf. ADR 0021.
+const ogPath = ogImage
+  ? ogImage
+  : ogSlug
+    ? `/og/${ogSlug}.png`
+    : '/og/default.png';
+const socialImage = new URL(ogPath, Astro.site).toString();
+
+const c = theme?.colors;
+// Variables CSS de thème injectées par source (multi-podcast).
+const styleVars = c
+  ? [
+      `--bg:${c.bg}`,
+      `--surface:${c.surface}`,
+      `--text:${c.text}`,
+      `--muted:${c.muted}`,
+      `--accent:${c.accent}`,
+      `--accent-text:${c.accentText ?? '#0e0e10'}`,
+    ].join(';')
+  : undefined;
+// Couleur de thème mobile (status bar Android, barre adresse iOS).
+const themeColor = c?.bg ?? '#0e0e10';
+// À la racine, le titre de la page porte déjà le nom du site (ou la liste des
+// podcasts) : la barre du haut n'y répète pas le lien d'accueil.
+const estAccueil = Astro.url.pathname === '/';
+// `03` § 8.3, PR06-D21 : le `p` de la publication servie, que les scripts reprennent
+// pour charger `/search.json` et le fragment (`utils/publication.ts`) ; absent dans la V1.
+const publication = publicationDe(Astro);
+---
+
+<!doctype html>
+<html lang={lang} style={styleVars} data-publication={publication}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <MetaTags
+      title={title}
+      description={description}
+      canonicalUrl={canonicalURL}
+      socialImage={socialImage}
+      ogType={ogType}
+      noindex={noindex}
+      themeColor={themeColor}
+      jsonLd={jsonLd}
+      appendSiteName={appendSiteName}
+    />
+
+    {/* P0-4 (Fixer final Phase 2, 2026-06-11) : Anton retiré. Le chargement
+       Google Fonts (preconnect googleapis + gstatic + CSS Anton) exposait
+       l'IP du visiteur à Google côté CDN, ce qui contredit le positionnement
+       "no tracker tiers" d'ADR 0034. Inter (self-hosté via @fontsource) est
+       conservé pour heading et body. Cf. ADR 0029 (fonts embedded) §Anton
+       retiré 2026-06-11. */}
+  </head>
+  <body>
+    {/* A11y — skip link WCAG 2.4.1 : permet de passer la nav et d'atterrir
+       directement sur le contenu principal (id="main" sur le <main> des pages). */}
+    <a href="#main" class="skip-link">{t('a11y.skipLink', lang)}</a>
+    {/* A11y — message <noscript> (L9) : informatif, non bloquant. */}
+    <noscript>
+      <p class="noscript-warning">{t('a11y.noscript', lang)}</p>
+    </noscript>
+    {/* Barre du haut : le nom du site (retour à l'accueil) et la recherche.
+       Avant elle, le bouton de recherche tombait SOUS le pied de page, collé
+       au bord gauche — le seul accès à la recherche au doigt ou à la souris
+       était au bout de 27 000 px de défilement sur l'accueil mobile (audit
+       d'interface du 2026-10-07).
+       Un `<nav>` et NON un `<header>` : chaque page porte déjà son propre
+       `<header role="banner">`, et un second repère `banner` est interdit.
+       PAS collante : la barre de filtres du catalogue l'est déjà (`top: 0`),
+       les deux se disputeraient le haut de l'écran.
+       Le nom du site est omis à la racine, où le titre de la page le porte
+       déjà en grand juste en dessous. */}
+    <nav class="site-bar wrap" aria-label={t('nav.siteBar', lang)}>
+      {!estAccueil && <a class="site-bar-home" href="/">{siteConfig.siteName}</a>}
+      <SearchPalette part="trigger" />
+    </nav>
+    <slot />
+    {showFooter && <SiteFooter />}
+
+    {/* P0-1 (Fixer final Phase 2, 2026-06-11) : palette globale Cmd+K /
+       Ctrl+K / "/" — monté ici pour être disponible sur TOUTE page (avant,
+       seule `/recherche` la montait). L'index `/search.json` est chargé
+       lazy au premier open. Cf. ADR 0035.
+       Seul le DIALOGUE vit ici ; son déclencheur est dans la barre du haut. */}
+    <SearchPalette part="dialog" />
+
+    {/* A11y — H5 : gestion centralisée du fallback icône logo (img onerror
+       inline serait CSP-unfriendly). Délégation d'événement sur error
+       capture des <img data-fallback> ; cache l'image et révèle le <span>
+       sibling. Cf. RecoCard.astro. */}
+    <script>
+      // Le lien « aller au contenu » laissait `#main` dans l'URL : elle
+      // restait affichee, entrait dans l'historique, et se retrouvait
+      // copiee-collee. Le module la retire APRES le saut, sans toucher au
+      // focus. Il vit dans `utils/` pour etre testable — un `<script>`
+      // d'`.astro` ne l'est pas.
+      import { cablerLienEvitement } from '../utils/lienEvitement';
+
+      cablerLienEvitement();
+    </script>
+
+    <script>
+      // Capture phase = `error` ne bulle pas.
+      document.addEventListener(
+        'error',
+        (e) => {
+          const img = e.target;
+          if (!(img instanceof HTMLImageElement)) return;
+          if (!img.dataset.fallback) return;
+          img.style.display = 'none';
+          const sibling = img.nextElementSibling;
+          if (sibling instanceof HTMLElement) sibling.hidden = false;
+        },
+        true,
+      );
+    </script>
+
+    {/* Retour à l'appui sur iOS (audit d'interface du 2026-10-07).
+       Safari iOS n'applique `:active` au toucher que si un écouteur
+       `touchstart` existe sur l'élément ou un ancêtre. Sans celui-ci, tous
+       les états d'appui du site restaient muets sur iPhone — précisément
+       l'appareil pour lequel ils ont été écrits. Passif et vide : il
+       n'intercepte rien et ne retarde aucun défilement. */}
+    <script>
+      document.addEventListener('touchstart', () => {}, { passive: true });
+    </script>
+
+    {/* Tracking clics sortants (item #25 / ADR 0046).
+       Délégation `click` sur tout `[data-track="click"]`. Envoie un beacon
+       à `/api/click` avec l'URL, la source et trois oui/non de la mesure
+       gardée dans le navigateur (`revenant`, `aVuEpisode`, `aVuFiche` ; aucun
+       identifiant, D1, R-1, AU-2 B, 2026-11-27). Rien ne part sous refus,
+       Global Privacy Control ou Do Not Track (R-10) : l'état est lu au clic.
+       Si l'endpoint n'existe pas (mode static), l'erreur réseau est
+       avalée — le clic suit son cours normalement. Voir `utils/clicSortant.ts`. */}
+    <script>
+      import { cablerClicSortant } from '../utils/clicSortant';
+      import { creerMesure } from '../utils/mesureNavigateur';
+
+      // Mesure en lecture seule ici : seul le signal « page vue » crée l'état.
+      const mesure = creerMesure({
+        stockage: () => window.localStorage,
+        maintenant: () => new Date(),
+        navigator,
+      });
+      cablerClicSortant({ navigator, document, location, fetch, mesure });
+    </script>
+
+    {/* Signal « page vue » (AU-1 A, 2026-11-27) : un envoi par page affichée,
+       qui distingue un navigateur d'un robot, avec trois oui/non de la mesure
+       gardée dans le navigateur (aucun identifiant) ; même garde que le clic. Voir `utils/signalVue.ts`. */}
+    <script>
+      import { creerMesure } from '../utils/mesureNavigateur';
+      import { cablerInterfaceMesure } from '../utils/interfaceMesure';
+      import { cablerSignalVue } from '../utils/signalVue';
+      import { cablerFinDeVisite } from '../utils/finDeVisite';
+
+      // AU-2 B (2026-11-27) : la mesure reste dans le navigateur ; seuls trois
+      // oui/non partent avec le signal. `noterPage` est appelée à l'envoi.
+      const mesure = creerMesure({
+        stockage: () => window.localStorage,
+        maintenant: () => new Date(),
+        navigator,
+      });
+      // La ligne de première visite et l'interrupteur du pied (`MesureAudience.astro`)
+      // se branchent sur la même mesure ; la ligne n'apparaît qu'après l'envoi du signal.
+      const { apresEnvoi } = cablerInterfaceMesure(document, window, mesure);
+      cablerSignalVue({ navigator, document, location, fetch, mesure, apresEnvoi });
+      // BORD B (2026-12-01) : au premier passage en arrière-plan, UN signal de fin
+      // (tranche de temps visible, a interagi oui/non). Voir `utils/finDeVisite.ts`.
+      cablerFinDeVisite({ navigator, document, window, location, fetch, mesure, maintenant: () => Date.now() });
+    </script>
+  </body>
+</html>
+
+<style>
+  /* Barre du haut (cf. le commentaire du balisage). Le bouton de recherche
+     est à DROITE, là où on cherche une loupe ; le nom du site, à gauche,
+     ramène à l'accueil — deux réflexes que tout le web a appris.
+     `flex-end` + `margin-right: auto` sur le lien : sans lien (racine), le
+     bouton reste à droite au lieu de glisser à gauche. */
+  .site-bar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 1rem;
+    padding-top: 0.9rem;
+  }
+  .site-bar-home {
+    margin-right: auto;
+    font-family: var(--font-display);
+    font-size: 1.35rem;
+    line-height: 1;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--text);
+    /* Cible tactile : le texte seul ne fait que 22 px de haut. */
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .site-bar-home:hover {
+      color: var(--accent);
+    }
+  }
+  .site-bar-home:active {
+    color: var(--accent);
+  }
+</style>

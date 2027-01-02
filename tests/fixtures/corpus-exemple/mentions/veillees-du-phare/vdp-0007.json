@@ -1,0 +1,8 @@
+{
+  "id": "vdp-0007",
+  "itemId": "podcast-cale",
+  "sourceRef": { "sourceId": "veillees-du-phare", "episodeGuid": "veillee-04" },
+  "status": "validated",
+  "kind": "reco",
+  "recommendedBy": "Célestin Hamon"
+}

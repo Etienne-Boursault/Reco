@@ -1,0 +1,11 @@
+{
+  "id": "album-brisants",
+  "title": "Brisants",
+  "types": ["album"],
+  "creator": "Les Goélands polis",
+  "releaseDate": "2099-11-20",
+  "links": [
+    { "label": "Boutique des Goélands", "url": "https://boutique.example.org/album/brisants", "kind": "buy", "ethics": "indie" },
+    { "label": "Boutique refusée", "url": "https://boutique.example.org/album/refuse", "kind": "buy" }
+  ]
+}

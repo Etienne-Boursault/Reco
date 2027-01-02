@@ -1,0 +1,10 @@
+{
+  "id": "vdp-0011",
+  "sourceId": "veillees-du-phare",
+  "episodeGuid": "veillee-06",
+  "title": "Violette Aubrac",
+  "types": ["artiste"],
+  "status": "validated",
+  "kind": "reco",
+  "recommendedBy": "Maïwenn Toulec"
+}

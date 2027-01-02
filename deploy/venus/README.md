@@ -1,0 +1,339 @@
+# La chaîne automatique sur venus
+
+Un épisode d'*Un bon moment* sort sur YouTube le dimanche à 10 h. Sans que le Mac ni
+aucun portable ne soit allumé, venus :
+
+1. **détecte** la vidéo sur la chaîne et crée l'épisode (`yt-<id>`) ;
+2. **transcrit** l'audio sur son processeur — `large-v3-turbo`, ~17 min pour 82 min ;
+3. **extrait** les recos candidates, en brouillon ;
+4. **réécoute** les quelques secondes d'où vient chaque citation, en soufflant à Whisper
+   les noms que l'extraction a reconnus (`preciser_citations.py`) : la citation publiée
+   vient telle quelle de la transcription, qui écorche les noms propres ;
+5. **cale** chaque citation sur la transcription (`caler_citations.py`) : le minutage
+   prend celui de la ligne où la phrase est dite — le modèle d'extraction le recopiait,
+   parfois avec une minute de trop —, et un nom mal transcrit (« Camelot ») prend la
+   graphie du titre ou du créateur (Kaamelott) ;
+6. **prévient sur Matrix**, avec le lien de la page de validation et chaque nom rétabli
+   (ancien → nouveau) : la relecture tranche, en particulier quand c'est la fiche qui
+   se trompe ou quand l'invité a dit le titre français.
+
+La relecture reste humaine : la page de validation est le serveur de relecture
+habituel, sur `http://<adresse-locale>:8000` depuis le réseau local, ou
+`http://<adresse-vpn>:8000` par le VPN (adresses de la machine, gardées hors du dépôt).
+
+⚠️ **Elle n'a aucune authentification.** Jusqu'au 2026-10-02 elle n'écoutait que sur
+l'adresse du VPN ; elle écoute désormais sur toutes les interfaces, et seul ufw la
+protège — port 8000 autorisé depuis la plage du réseau local et celle du VPN, Internet exclu
+par le refus par défaut. Tout appareil du Wi-Fi peut donc modifier le corpus. Pour
+refermer sans perdre l'accès local : exiger une clé dans l'URL et répondre 404 sans
+elle, comme le fait déjà `/audience` (`src/lib/audience/`).
+
+Juste après l'extraction, le même passage **cherche les liens** des brouillons
+(`chercher-liens`, cf. `tools/liens_avant_relecture.py`) avec les passes de la
+finalisation, sans arrêter la page de validation : chaque carte montre ensuite ses
+liens, et un lien faux se retire d'un clic (son URL est notée dans `linksRejected`
+et ne revient plus). Un message Matrix dit combien de liens ont été trouvés.
+
+Une fois l'épisode relu de bout en bout (plus aucune reco en brouillon), le passage
+suivant le **finalise** : liens d'écoute posés par `enrich_music_links` — qui n'écrit
+une URL que si Deezer, Apple Music, Spotify ou Qobuz corrobore titre ET artiste, et
+dont la passe Qobuz se coupe par `RECO_QOBUZ=0` (voir plus bas) —, fiches « où regarder »
+des films et séries par `enrich_tmdb` (clé `TMDB_API_KEY` dans `.env` ; si elle manque
+ou si TMDB répond mal, l'épisode est finalisé quand même et le message le signale),
+puis conversion en œuvres et mentions par `publier_episode.py`, et un message Matrix
+qui liste **ce qui reste à faire à la main**, reco par reco. Ce qui demande un jugement
+(homonymes, livres, jeux, associations, vidéos, sites officiels) n'est jamais deviné.
+
+Le passage suivant **publie** : il commite les fichiers de l'épisode, les pousse sur une
+branche `contenu/<guid>` et ouvre la PR (voir plus bas). Il ne reste donc qu'un clic :
+fusionner. `migrate_reco_to_item_mention.py`, lui, ne doit jamais être lancé — il
+réécrit tout le corpus.
+
+## Publication : ce que venus pousse, et comment
+
+Une **clé de dépôt** ed25519 (`~/.ssh/reco_deploy`, droits 600) est déclarée en écriture
+sur ce dépôt seul. Le clone s'en sert par son `core.sshCommand`, et le compose la monte
+dans le conteneur **en lecture seule, au même chemin absolu** — c'est ce qui rend la
+configuration valable des deux côtés. Son homologue publique est déposée sur GitHub ;
+la partie privée n'a jamais quitté venus.
+
+La séquence évite un piège : le clone est sur `main`, et `tick.sh` fait `git pull
+--ff-only` à chaque passage. Un commit laissé sur `main` en local ferait échouer ce pull
+dès la fusion de la PR.
+
+1. `git add` des seuls fichiers de l'épisode — épisode, recos, mentions, œuvres, et ses
+   vignettes (`public/vignettes/`), téléchargées juste avant par
+   `tools/vignettes_episodes.py`. Une vignette introuvable ne bloque pas la publication :
+   la carte s'affiche alors sans image (ADR 0052) ;
+2. commit, puis poussée sur `contenu/<guid>` ;
+3. **vérification** que la branche distante porte bien ce commit ;
+4. alors seulement, `main` revient sur `origin/main` (`reset --mixed`, jamais `--hard`,
+   qui emporterait une validation en cours) et les copies locales des fichiers poussés
+   sont retirées : la fusion de la PR les ramènera, suivies par git.
+
+Rien n'est retiré si la poussée échoue. L'étape refuse par ailleurs de travailler si une
+reco est encore en brouillon, ou si le clone porte la moindre modification étrangère à
+l'épisode — jamais emporter le travail de quelqu'un d'autre dans un commit.
+
+**Conséquence à connaître** : entre la poussée et la fusion, l'épisode n'apparaît plus
+sur la page de validation. Sa relecture est terminée à ce stade, et le message Matrix le
+rappelle.
+
+### Ouvrir la PR automatiquement : `RECO_GITHUB_TOKEN`
+
+Une clé de dépôt permet de pousser, pas d'ouvrir une PR : cela passe par l'API. Sans
+jeton, tout fonctionne et le message Matrix porte le **lien de comparaison**, qui ouvre
+le formulaire prérempli — un clic de plus. Avec un jeton, la PR est ouverte et le message
+porte son adresse.
+
+Le créer sur GitHub → *Settings* → *Developer settings* → *Personal access tokens* →
+*Fine-grained tokens*, en le restreignant au seul dépôt `Reco` et à la seule permission
+**Pull requests : Read and write**. Puis l'ajouter au `.env` : `RECO_GITHUB_TOKEN=…`.
+Aucune autre permission n'est nécessaire : la poussée passe par la clé, pas par le jeton.
+
+## Où sont les choses
+
+| Chemin sur venus | Rôle | Sauvegardé |
+|---|---|---|
+| `~/docker/reco/compose.yml` | lien vers `depot/deploy/venus/compose.yml` | oui |
+| `~/docker/reco/.env` | clés (droits 600) | oui |
+| `~/docker/reco/depot/` | clone du dépôt ; `tools/output/` y garde transcriptions et états | oui |
+| `~/docker/reco/logs/tick-AAAA-MM.log` | journal des passages | oui |
+| `~/.cache/reco/` | modèle Whisper (1,6 Go), caches yt-dlp — se retéléchargent | **non**, volontairement |
+| `~/.ssh/reco_deploy` | clé de dépôt (écriture sur ce dépôt seul), droits 600 | **non** : la sauvegarde ne couvre que `~/docker`. Une clé perdue se régénère et se redéclare sur GitHub |
+
+## Le `.env`
+
+```
+ANTHROPIC_API_KEY=…            # extraction ; sans elle, la chaîne s'arrête après la transcription et le signale
+RECO_MATRIX_HOMESERVER=…       # les trois mêmes valeurs que les secrets GitHub de la veille RSS
+RECO_MATRIX_TOKEN=…
+RECO_MATRIX_ROOM=…
+RECO_REVIEW_URL=http://<adresse-locale>:8000   # adresse mise dans les liens Matrix ; celle du VPN marche aussi
+TMDB_API_KEY=…                 # « où regarder » des films et séries ; absente, l'épisode est finalisé quand même
+SPOTIFY_CLIENT_ID=…            # liens Spotify ; absents, le rapport dit « no-credentials » et non « aucun lien »
+SPOTIFY_CLIENT_SECRET=…
+RECO_SPOTIFY=0                 # sans Premium, l'API répond 403 : liens posés à la publication (docs/reseaux-episode.md)
+RECO_GITHUB_TOKEN=…            # ouvre la PR de publication ; absent, le message porte le lien de comparaison
+RECO_KUMA_PUSH_URL=…           # moniteur « push » Uptime Kuma ; absent, aucun ping n'est envoyé
+```
+
+### Changer de modèle d'extraction : `RECO_MODELE_EXTRACTION`
+
+Les fournisseurs retirent leurs modèles tous les quelques mois. Le modèle se choisit
+dans le `.env`, **sans commit ni redéploiement** — mais jamais à l'aveugle : un autre
+modèle change ce que la chaîne trouve (mesuré le 2026-09-17, cf. `tools/extract_recos.py`).
+
+```
+RECO_MODELE_EXTRACTION=claude-opus-5   # défaut s'il est absent
+RECO_MODELE_SECOURS=claude-opus-5-5    # défaut ; « aucun » coupe le secours
+```
+
+- **Veille** : l'étape `veiller-modeles`, une fois par semaine, interroge la liste des
+  modèles d'Anthropic. Message Matrix si le modèle configuré (ou le secours) a disparu,
+  si son retrait est annoncé (`retires_at` ou `deprecated_at` de l'API), ou si un modèle
+  plus récent de la même famille est sorti — chacun signalé une fois.
+- **Banc d'essai**, avant tout changement — il rejoue l'extraction sur les épisodes
+  relus les plus récents et compare à la relecture (recos retrouvées, déjà écartées,
+  autres, coût par épisode). Rien n'est écrit dans le corpus ; compter ~0,56 $ par
+  épisode et par modèle avec Opus 5 :
+
+  ```sh
+  docker compose run --rm pipeline python banc_modeles.py --source un-bon-moment --plan
+  docker compose run --rm pipeline python banc_modeles.py --source un-bon-moment \
+    --modeles claude-opus-5 claude-opus-5-5
+  ```
+
+- **Secours** : si le fournisseur répond « modèle inconnu » (404), l'épisode est
+  extrait avec `RECO_MODELE_SECOURS` et un message le signale. Toute autre erreur
+  reste une erreur.
+- L'effort de raisonnement n'est envoyé qu'aux modèles qui l'acceptent, d'après l'API
+  des modèles : un nouveau modèle n'exige pas de modifier le code.
+
+**Choix en service : Opus 5.5 depuis le 2026-10-22**, Opus 5 en secours
+(`.env` de venus ; l'ancien fichier est gardé en `.env.avant-opus-5-5`). Banc du
+même jour, sur S6-E03 à E05 (35 recos relues) :
+
+| Modèle | $/épisode | Retrouvées | Déjà écartées reproposées | Autres | Durée |
+|---|---|---|---|---|---|
+| Opus 5 | 0,42 | 25 / 35 | 4 | 8 | 78 s |
+| Opus 5.5 | 0,39 | 26 / 35 | 3 | 5 | 145 s |
+
+Écart dans le bruit sur trois épisodes, mais Opus 5.5 ne fait moins bien sur
+aucune colonne. Manquées par les deux : Bref. 2 le livre, Renversée, Les Groos,
+Rose et Massimo, Impionçable, la vidéo IA de Kemar — le modèle n'y peut rien.
+Pour revenir en arrière : remettre `.env.avant-opus-5-5` en place.
+
+### Couper Qobuz sans redéployer : `RECO_QOBUZ=0`
+
+Qobuz n'a pas d'API : la passe lit ses pages web, et c'est la seule source du dépôt
+qui dépende de la structure d'une page. Elle ne produit jamais de faux lien — chaque
+candidat est corroboré par la page cible — mais elle n'est pas reproductible : la
+recherche de Qobuz ne classe pas ses résultats de façon stable, si bien qu'un même
+artiste donne un lien à un essai et une ambiguïté au suivant (mesuré sur « Solann »,
+que 0,923 de similarité rend indistinguable de « Solanna »).
+
+Ajouter `RECO_QOBUZ=0` au `.env` la coupe au passage suivant, **sans commit ni
+redéploiement** : la variable est relue à chaque appel. Les autres plateformes
+continuent, et le rapport porte alors la mention « Qobuz COUPÉ » plutôt qu'un
+silence qui ferait croire que Qobuz ignore ces œuvres. Valeurs acceptées pour
+couper : `0`, `off`, `false`, `no`, `non` ; tout le reste — y compris l'absence de
+la variable — laisse Qobuz actif.
+
+### Poster les recos sous la vidéo YouTube : `RECO_YT_COMMENTAIRES=1`
+
+Une fois l'épisode en ligne sur le site, l'étape `commenter` poste sous sa vidéo un
+commentaire de la chaîne « Une Bonne Reco » : les recos avec leur minutage
+cliquable, les évocations à part, puis le lien vers la page de l'épisode. Elle
+attend que la page porte les recos (PR fusionnée ET déploiement terminé), et ne
+commente que les épisodes sortis depuis `RECO_YT_COMMENTAIRES_DEPUIS` (défaut :
+2026-10-22). Aperçu sans rien poster : `python commentaire_youtube.py --apercu <guid>`.
+
+Mise en place, une seule fois :
+
+1. Google Cloud : un projet, l'API « YouTube Data API v3 » activée, un écran de
+   consentement **publié** (en mode « Test », le jeton expire au bout de 7 jours),
+   et des identifiants OAuth de type « Application de bureau ». Télécharger leur
+   `client_secret.json`.
+2. Sur un poste avec navigateur : `python tools/youtube_autoriser.py client_secret.json`,
+   choisir la chaîne « Une Bonne Reco » au consentement. Le script écrit trois
+   lignes dans `~/reco-youtube.env`.
+3. Les recopier dans le `.env` de venus avec `RECO_YT_COMMENTAIRES=1`, puis
+   supprimer `~/reco-youtube.env`.
+
+```
+RECO_YT_COMMENTAIRES=1
+RECO_YT_CLIENT_ID=…
+RECO_YT_CLIENT_SECRET=…
+RECO_YT_REFRESH_TOKEN=…
+```
+
+Retirer `RECO_YT_COMMENTAIRES=1` coupe l'étape au passage suivant. Chaque
+commentaire coûte 50 unités de quota sur 10 000 par jour.
+
+**Les anciennes vidéos** (avant `RECO_YT_COMMENTAIRES_DEPUIS`) reçoivent le même
+commentaire au compte-gouttes, quatre par jour, de la plus récente à la plus ancienne
+(décision du 2026-11-02, 113 vidéos, environ un mois) :
+
+```
+23 9,13,17 * * * cd /home/etienne/docker/reco && [ -f depot/tools/rattrapage_commentaires_youtube.py ] && flock -n /tmp/reco-rattrapage-yt.lock docker compose run --rm -T pipeline python rattrapage_commentaires_youtube.py --notifier matrix >> logs/rattrapage-youtube.log 2>&1
+23 21 * * * cd /home/etienne/docker/reco && [ -f depot/tools/rattrapage_commentaires_youtube.py ] && flock -n /tmp/reco-rattrapage-yt.lock docker compose run --rm -T pipeline python rattrapage_commentaires_youtube.py --recap --notifier matrix >> logs/rattrapage-youtube.log 2>&1
+```
+
+État dans `depot/tools/output/pipeline/rattrapage-commentaires-youtube.json` : les vidéos
+commentées (`postes`) et celles mises de côté sur un échec qui leur est propre
+(`de_cote`, avec la raison) ; retirer une entrée de `de_cote` la fait retenter.
+Le salon Matrix reçoit un récapitulatif par jour (passage de 21 h, `--recap`), les
+échecs et la fin du rattrapage. Aperçu :
+`python rattrapage_commentaires_youtube.py --apercu --nombre 3`.
+
+## Quand ça tourne
+
+```
+*/10 9-18 * * 0  /home/etienne/docker/reco/depot/deploy/venus/tick.sh
+*/10 11-16 * * 5 /home/etienne/docker/reco/depot/deploy/venus/tick.sh
+5    */2  * * *  /home/etienne/docker/reco/depot/deploy/venus/tick.sh
+```
+
+Toutes les 10 minutes dans les deux fenêtres de publication — dimanche 9 h-19 h et
+vendredi 11 h-17 h, la saison 6 ayant démarré un vendredi à midi —, sinon toutes les
+deux heures. Un verrou (`flock`) empêche deux passages de se chevaucher. Interroger la
+chaîne plus souvent n'apporterait rien, et exposerait venus au blocage « Sign in to
+confirm you're not a bot » de YouTube.
+
+### Les liens externes du site, chaque lundi à 3 h 17
+
+```
+17 3 * * 1  /home/etienne/docker/reco/depot/deploy/venus/verifier_liens.sh
+```
+
+`verifier_liens.sh` construit le site dans `~/reco-liens/site` (un clone tiré de
+celui de la chaîne, dans l'image `node:24.22.2-bookworm-slim` : venus a Node 20 et
+Astro en demande 22.22), puis sonde chaque adresse externe une fois, une requête à la
+fois par site. Rapports dans `~/reco-liens/liens-AAAA-MM-JJ.{md,json}`, journal dans
+`~/reco-liens/journal-AAAA-MM.log`. Le salon Matrix ne reçoit un message que si des
+liens sont morts depuis la vérification précédente (`~/reco-liens/etat.json`), et
+rien n'est jamais retiré du site. Les liens internes, eux, se vérifient dans la CI
+après chaque build (`tools/verifier_liens.py internes dist`).
+
+## Savoir que la chaîne tourne encore : le moniteur « push » de Kuma
+
+Quand tout va bien, la chaîne est **silencieuse**. Si le cron meurt, si un conteneur
+casse, si le verrou reste coincé, rien ne le dit : cela se verrait au prochain épisode
+manqué. Kuma tourne sur venus et ne peut pas interroger la page de validation, ouverte
+au seul VPN (l'adresse d'un conteneur n'est pas dans la plage autorisée par ufw). C'est
+donc au passage de se signaler.
+
+À la **fin** de chaque passage, `tick.sh` appelle l'URL de `RECO_KUMA_PUSH_URL` si elle
+est définie. Un ping raté n'est jamais fatal : il est seulement journalisé.
+
+Côté Kuma : *Add New Monitor* → **Monitor Type : Push** → nommer (« Reco — chaîne
+venus ») → **Heartbeat Interval : 9000 s** (2 h 30) → *Save*. Kuma affiche alors une
+*Push URL* : la coller dans le `.env` sous `RECO_KUMA_PUSH_URL`.
+
+Pourquoi 2 h 30 : le passage le plus espacé tombe toutes les 2 heures, et un passage
+peut durer une demi-heure (transcription puis extraction). En dessous, Kuma alerterait
+pendant un passage normal ; beaucoup au-dessus, une panne du vendredi soir ne se
+verrait que le lendemain. Les fenêtres à 10 minutes envoient simplement plus de pings
+que nécessaire, ce qui ne gêne pas.
+
+**Limite à connaître** : Kuma est sur venus. Il signale une chaîne morte alors que la
+machine tourne — le cas courant — mais si venus s'arrête, Kuma s'arrête avec. Couvrir ça
+demanderait une surveillance hors de la maison.
+
+## Opérations courantes
+
+```sh
+cd ~/docker/reco
+tail -f logs/tick-$(date +%Y-%m).log                     # suivre un passage
+docker compose ps                                        # la page de validation tourne-t-elle ?
+depot/deploy/venus/tick.sh                               # forcer un passage
+docker compose run --rm pipeline python traiter_nouveaux_episodes.py --source un-bon-moment a-extraire
+docker compose build && docker compose up -d review      # après un changement de requirements.txt,
+                                                         # du Dockerfile ou de l'étiquette de l'image
+git -C depot ls-remote origin main                       # la clé de dépôt répond-elle ?
+docker compose run --rm pipeline git ls-remote origin main   # ... et depuis le conteneur
+```
+
+⚠️ **Après une reconstruction, vérifier que la transcription part encore.** Un build vert
+ne prouve rien : le 2026-10-02, l'image reconstruite a installé PyAV 19, que
+faster-whisper 1.2.1 ne sait pas appeler, et toute transcription mourait sur
+`TypeError: open() got an unexpected keyword argument 'metadata_errors'`. Rien ne l'aurait
+signalé avant le lundi suivant, épisode non transcrit à la clé. D'où la borne `av<19` dans
+`tools/requirements.txt` et ce contrôle, qui tient en une ligne :
+
+```sh
+docker compose run --rm pipeline python -c \
+  "import av, faster_whisper as w; print('av', av.__version__, 'fw', w.__version__)"
+```
+
+### Métriques du pipeline
+
+Chaque étape de la chaîne écrit ses mesures dans
+`depot/tools/output/telemetry/reco_metrics.sqlite` (durées, origine du média,
+jetons et coût des appels, actions et temps actif de la page de validation).
+Rien à commiter, rien à configurer : la configuration de chaque passe est
+reconnue par son empreinte, et le payeur des appels se déduit de la clé.
+
+```sh
+docker compose run --rm pipeline python metrics_report.py coverage --source un-bon-moment
+docker compose run --rm pipeline python metrics_report.py cohort --source un-bon-moment --season 6
+docker compose run --rm pipeline python metrics_report.py recover   # tick.sh le fait chaque semaine
+```
+
+Contrat et limites : `docs/workflow-metrics.md`. Après la mise à jour, redémarrer
+la page de validation (`docker compose restart review`) pour qu'elle serve le
+script du temps actif.
+
+## Premier passage
+
+Au tout premier passage, la détection marque comme vues toutes les vidéos en ligne sans
+rien signaler — sinon toute la chaîne serait rapportée comme nouvelle. Un épisode
+reconnu mais absent du corpus est créé quand même.
+
+## Retirer le service
+
+Dans l'ordre de `_shared/docs/process-installation-app.md` : `docker compose down`
+(sans `-v`), retirer les trois lignes de la crontab, la carte de Homepage, le moniteur
+d'Uptime Kuma, la clé de dépôt côté GitHub (*Settings* → *Deploy keys*) et le jeton s'il
+existe, puis marquer le service retiré dans `hosts.md`.

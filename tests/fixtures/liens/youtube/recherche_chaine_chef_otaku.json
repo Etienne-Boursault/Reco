@@ -1,0 +1,7 @@
+{"kind":"youtube#searchListResponse","items":[
+{"kind":"youtube#searchResult","id":{"kind":"youtube#channel","channelId":"UC5sbGkJ_Fuzn_NCxFfX0zLw"},"snippet":{"channelId":"UC5sbGkJ_Fuzn_NCxFfX0zLw","title":"LeChefOtaku","channelTitle":"LeChefOtaku"}},
+{"kind":"youtube#searchResult","id":{"kind":"youtube#channel","channelId":"UCr85SbHVJydkcsXnt6kX2dg"},"snippet":{"channelId":"UCr85SbHVJydkcsXnt6kX2dg","title":"SPATULE BROS","channelTitle":"SPATULE BROS"}},
+{"kind":"youtube#searchResult","id":{"kind":"youtube#channel","channelId":"UCmuvdRUOX32dPtOuJPmovlw"},"snippet":{"channelId":"UCmuvdRUOX32dPtOuJPmovlw","title":"PetitChef","channelTitle":"PetitChef"}},
+{"kind":"youtube#searchResult","id":{"kind":"youtube#channel","channelId":"UCcHaGneBUThMKOCY8AkoZdQ"},"snippet":{"channelId":"UCcHaGneBUThMKOCY8AkoZdQ","title":"LeChefOtakuShort","channelTitle":"LeChefOtakuShort"}},
+{"kind":"youtube#searchResult","id":{"kind":"youtube#channel","channelId":"UCVz5MvKU43BBNSjvIQEmlZg"},"snippet":{"channelId":"UCVz5MvKU43BBNSjvIQEmlZg","title":"Chef Otaku","channelTitle":"Chef Otaku"}}
+]}

@@ -1,0 +1,135 @@
+---
+/**
+ * /bord, /bord/audience, /bord/a-faire, /bord/episode, /bord/coulisses : le
+ * tableau de bord, sur le site (BORD B V2, 7/12/2026 ; ADR 0056 pour la V1).
+ *
+ * Comme `/audience`, la route n'est pas dans `src/pages/` : `routesDuBuild.mjs`
+ * l'injecte, en rendu à la demande. La page est
+ * autonome (ni `Layout`, ni `astro:content`) : Q8 A, elle répond avant la
+ * bascule du catalogue et ne lit que `tools/output` ; ROU-7 garde le graphe de
+ * ses imports.
+ *
+ * L'ACCÈS
+ * -------
+ * La clé de `/audience`, dans `?cle=` (Q3 A). Sans clé valide, ou pour un onglet
+ * qui n'existe pas, la même 404 en texte : elle n'apprend rien à qui tâtonne.
+ * L'ancienne adresse `/bord/marche` (`ANCIENNES_ADRESSES`, Q2 A) renvoie (302)
+ * vers `/bord/coulisses`, avec la clé et `qui`, mais seulement si la clé est valide.
+ *
+ * CE QUE LA PAGE PROMET
+ * ---------------------
+ * Aucun script, aucun `set:html` : tout texte du résumé passe par
+ * l'échappement d'Astro. Les en-têtes sont ceux des réponses privées
+ * (`ENTETES_PRIVES` : rien en cache, `Referrer-Policy: same-origin` pour que
+ * les formulaires de clic gardent leur `Origin`) plus `noindex` et l'interdiction
+ * d'être mise en cadre.
+ *
+ * LE CONTENU
+ * ----------
+ * Tout ce qu'un onglet lit vient de `lireOnglet` (une lecture, l'horloge lue une
+ * seule fois ici, PAGE-9). L'état du résumé se dit en tête de chaque page : reçu
+ * à telle heure, périmé au-delà de 2 h 30, absent, illisible ou impossible à
+ * lire (« inconnu », F22). La feuille de style est servie en lien : aucun script.
+ */
+import { acces } from '../../lib/audience/acces.mjs';
+import { ANCIENNES_ADRESSES } from '../../lib/bord/onglets.mjs';
+import { ENTETES_PRIVES } from '../../lib/bord/requete.mjs';
+import { conclusionDite, ongletDe, quand, type AudienceCourte } from '../../lib/bord/lecture';
+import { lireOnglet } from '../../lib/bord/lecture-clics';
+import Onglets from '../../components/bord/Onglets.astro';
+import OngletAFaire from '../../components/bord/OngletAFaire.astro';
+import OngletAudience from '../../components/bord/OngletAudience.astro';
+import OngletEpisode from '../../components/bord/OngletEpisode.astro';
+import OngletCoulisses from '../../components/bord/OngletCoulisses.astro';
+import Recap from '../../components/bord/Recap.astro';
+import '../../styles/bord.css';
+
+const cle = Astro.url.searchParams.get('cle');
+const ouvert = acces(cle).ouvert;
+
+// « Marche » s'appelle « Coulisses » depuis le 2026-12-02 : les favoris gardent leur chemin, mais la clé
+// d'abord, pour que l'ancienne adresse n'apprenne rien à qui tâtonne.
+const ancienne = ANCIENNES_ADRESSES[`/bord/${Astro.params.onglet}` as keyof typeof ANCIENNES_ADRESSES];
+if (ouvert && ancienne) {
+  const suite = new URLSearchParams({ cle: cle ?? '' });
+  const qui = Astro.url.searchParams.get('qui');
+  if (qui !== null) suite.set('qui', qui);
+  // La redirection porte la clé dans son adresse : mêmes en-têtes que la page (rien en cache, pas d'indexation).
+  const renvoi = Astro.redirect(`${ancienne}?${suite}`, 302);
+  for (const [nom, valeur] of Object.entries(ENTETES_PRIVES)) renvoi.headers.set(nom, valeur);
+  renvoi.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  return renvoi;
+}
+
+const onglet = ouvert ? ongletDe(Astro.params.onglet) : null;
+
+if (!onglet) {
+  return new Response('Page introuvable', {
+    status: 404,
+    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+  });
+}
+
+for (const [nom, valeur] of Object.entries(ENTETES_PRIVES)) Astro.response.headers.set(nom, valeur);
+Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+Astro.response.headers.set('Content-Security-Policy', "frame-ancestors 'none'");
+
+// La seule lecture de l'horloge de la page : la fraîcheur du résumé et les 7 jours de l'audience en dépendent.
+const lu = lireOnglet(process.cwd(), onglet.cle, Astro.url.searchParams.get('qui'), Astro.site?.hostname ?? Astro.url.hostname, new Date());
+const { resume, audience, compteur } = lu;
+// `audience` n'est null que hors Général et Audience, les deux seuls onglets qui la reçoivent : ce repli ne se voit jamais, il dit seulement le type au compilateur.
+const audienceLue: AudienceCourte = audience ?? { etat: 'inconnu' };
+const r = resume.etat === 'recu' ? resume.resume : null;
+const dernier = r?.passages?.liste[0] ?? null;
+const deploiement = r?.systeme?.github.deploiement ?? null;
+// Annulé, sauté ou neutre : dit pour ce que c'est, ce n'est pas un échec de déploiement.
+const deploiementDit = deploiement ? conclusionDite(deploiement.conclusion) : null;
+const RAISONS = {
+  absent: ' la chaîne n’a encore rien envoyé.',
+  illisible: ' le résumé gardé est illisible.',
+  panne: ' le résumé gardé ne se lit pas.',
+};
+---
+
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>{onglet.libelle} — tableau de bord</title>
+</head>
+<body>
+  <a href="#main" class="skip-link">Aller au contenu</a>
+  <div class="ecran">
+    <header class="haut">
+      <h1>Un Bon Moment · <span>tableau de bord</span></h1>
+      <div class="etat">
+        <span>Chaîne · {dernier ? <>{dernier.echecs.length ? <span class="ko">✕ échec</span> : <span class="ok">✓</span>} passage du {quand(dernier.fin)}</> : <span class="inconnu">inconnu</span>}</span>
+        <span>Site · {deploiement && deploiementDit ? <>{deploiementDit.classe === 'ok' ? <span class="ok">✓ déployé</span> : deploiementDit.classe === 'neutre' ? <span class="inconnu">– déploiement {deploiementDit.mot}</span> : <span class="ko">✕ déploiement en échec</span>} le {quand(deploiement.date)}</> : <span class="inconnu">inconnu</span>}</span>
+      </div>
+    </header>
+    {resume.etat === 'recu' ? (
+      <p class={`avis${resume.perime ? ' ko' : ''}`}>
+        Résumé de la chaîne reçu le {quand(resume.genere)}.
+        {resume.perime && ' Périmé : la chaîne n’a rien envoyé depuis plus de 2 h 30.'}
+      </p>
+    ) : (
+      <p class="avis ko">Inconnu :{RAISONS[resume.raison]}</p>
+    )}
+    <Onglets courant={onglet.cle} cle={cle ?? ''} compteur={compteur} />
+    <main id="main" class={`panneau p-${onglet.cle}`} aria-label={onglet.libelle}>
+      {onglet.cle === 'general' ? (
+        <Recap resume={resume} audience={audienceLue} signalements={lu.signalements} compteur={compteur} cle={cle ?? ''} />
+      ) : onglet.cle === 'audience' ? (
+        <OngletAudience audience={audienceLue} resume={resume} qui={lu.qui} cle={cle ?? ''} />
+      ) : onglet.cle === 'a-faire' ? (
+        <OngletAFaire resume={resume} actions={lu.actions} signalements={lu.signalements} compteur={compteur} source={lu.source} cle={cle ?? ''} />
+      ) : onglet.cle === 'episode' ? (
+        <OngletEpisode resume={resume} />
+      ) : (
+        <OngletCoulisses resume={resume} />
+      )}
+    </main>
+  </div>
+</body>
+</html>

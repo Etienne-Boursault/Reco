@@ -1,0 +1,8 @@
+{
+  "id": "vdp-0016",
+  "itemId": "film-marees",
+  "sourceRef": { "sourceId": "veillees-du-phare", "episodeGuid": "veillee-02" },
+  "status": "validated",
+  "kind": "reco",
+  "recommendedBy": "Josselin Arbrun"
+}

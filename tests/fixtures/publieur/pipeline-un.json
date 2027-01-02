@@ -1,0 +1,17 @@
+{
+  "extracted": [
+    "e1",
+    "e5"
+  ],
+  "finalized": [
+    "e5",
+    "e6"
+  ],
+  "lastErrors": {
+    "e7": "transcription en échec"
+  },
+  "liensAjoutesParPasses": {},
+  "published": [
+    "e1"
+  ]
+}

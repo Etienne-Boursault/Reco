@@ -1,0 +1,3 @@
+{"debut":"2026-11-19T12:00:00.000Z","dureeMs":1500,"etape":"build_publication","fin":"2026-11-19T12:00:01.500Z","issue":"fait","numero":null,"source":"un","v":1}
+{"debut":"2026-11-19T12:10:00.000Z","dureeMs":2000,"etape":"envoi_publication","fin":"2026-11-19T12:10:02.000Z","issue":"refus","numero":41,"source":"un","v":1}
+{"debut":"2026-11-19T12:20:00.000Z","dureeMs":250,"etape":"verification_publication","fin":"2026-11-19T12:20:00.250Z","issue":"erreur","numero":41,"source":"un","v":1}

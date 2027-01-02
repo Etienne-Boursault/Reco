@@ -1,0 +1,1 @@
+[{"statut":401,"erreur":"jeton"},{"statut":404,"erreur":"route"},{"statut":400,"erreur":"corps"},{"statut":503,"erreur":"publication-coupee"},{"statut":409,"erreur":"occupe"},{"statut":503,"erreur":"verrou"},{"statut":504,"erreur":"borne"},{"statut":500,"erreur":"fils"},{"statut":500,"erreur":"lancement"}]

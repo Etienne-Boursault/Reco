@@ -1,0 +1,21 @@
+# Modèle de env/bord.env : l'envoi du résumé au /bord du site (BV-4a, T10). Des noms seuls.
+# La clé d'audience, la même que celle du site (04 § 6) ; absente, l'envoi le dit et ne part pas (code 3).
+RECO_AUDIENCE_KEY=
+# Les mêmes interrupteur et modèles que `env/chaine.env`, avec les mêmes valeurs (revue de BV-4a, tour 1, constats 1 et 10).
+# `RECO_BANDEAUX` : le bloc « épisode » du résumé dit l'attente des bandeaux ; sans lui (ou autre chose que 1), il ne la dit
+# jamais, même quand la chaîne la suit. Les modèles : le bloc « modèles » les lit ; vides, `modeles_llm` retombe sur son modèle
+# par défaut, qui n'est pas forcément celui de la chaîne : à poser, pas à laisser vides.
+RECO_BANDEAUX=
+RECO_MODELE_EXTRACTION=
+RECO_MODELE_SECOURS=
+# L'interrupteur des clics du /bord (BV-4b-1, T3) : seule la valeur exacte `1` l'allume. Coupé, le résumé n'a pas de bloc « actions »,
+# `remises.json` n'est pas écrit et un clic remis par le site n'est qu'une alerte ; l'étape des sorties TMDB ne fait aucun appel non plus (le résumé n'a pas
+# le bloc `sorties`). À poser avec la même valeur que `env/chaine.env`.
+RECO_BORD_CLICS=
+# La clé TMDB des sorties du /bord (BV-4b-2, T2) : la même que `env/chaine.env`, lue par `sorties_tmdb.py` (l'étape qui suit l'envoi dans
+# `bord-v2.sh`). Absente, l'étape ne fait aucun appel, le dit au journal (code 3) et laisse le dernier `sorties.json`.
+TMDB_API_KEY=
+# Le rappel du dimanche (BV-4b-2, T3) : seule la valeur exacte `1` l'allume ; vide, absente ou toute autre valeur, `rappel_dimanche.py` ne laisse
+# aucun texte et `bord-v2.sh` n'envoie rien. Dès 20 h (Paris) le dimanche, une fois par semaine ISO. À poser ici seulement : aucun service de la chaîne ne la lit,
+# elle n'a pas de place dans le fichier de la chaîne.
+RECO_RAPPEL_DIMANCHE=

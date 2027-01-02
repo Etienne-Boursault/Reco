@@ -1,0 +1,9 @@
+# Modèle de env/publieur.env : le publieur (étapes du tour, commandes hors du tour, écoute). Des noms seuls.
+# L'interrupteur : 1 publie, 0 coupe (PR07v-D3).
+RECO_PUBLICATION=
+# L'identifiant de la clé de venus, au format d'une source.
+RECO_PUBLICATION_CLE_ID=
+# Le salon de la V2 (ATELIER-D15).
+RECO_MATRIX_HOMESERVER=
+RECO_MATRIX_TOKEN=
+RECO_MATRIX_ROOM=

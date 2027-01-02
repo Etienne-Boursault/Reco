@@ -1,0 +1,29 @@
+{
+  "created": "2026-12-16T10:00:00.000Z",
+  "count": 2,
+  "offset": 0,
+  "release-groups": [
+    {
+      "id": "11111111-1111-4111-8111-000000000001",
+      "score": 100,
+      "primary-type": "Album",
+      "secondary-types": [],
+      "first-release-date": "2021-11-19",
+      "title": "Civilisation",
+      "artist-credit": [
+        {"name": "Orelsan", "joinphrase": "", "artist": {"id": "aaaaaaaa-aaaa-4aaa-8aaa-000000000001", "name": "Orelsan"}}
+      ]
+    },
+    {
+      "id": "11111111-1111-4111-8111-000000000002",
+      "score": 88,
+      "primary-type": "Single",
+      "secondary-types": [],
+      "first-release-date": "2021-09-17",
+      "title": "Civilisation",
+      "artist-credit": [
+        {"name": "Orelsan", "joinphrase": "", "artist": {"id": "aaaaaaaa-aaaa-4aaa-8aaa-000000000001", "name": "Orelsan"}}
+      ]
+    }
+  ]
+}

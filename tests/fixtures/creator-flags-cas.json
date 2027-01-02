@@ -1,0 +1,77 @@
+{
+  "_origine": "PR-SIGNALEMENTS, SIG-D6 (1/1/2027) : table unique jouée par TS (tests/catalog/creatorFlags.test.ts) et par Python (tests/test_creator_flags.py). La règle du TS fait foi. Tous les noms sont inventés.",
+  "noms": [
+    { "cas": "casse", "nom": "ZOÉ FACTICE", "attendu": "zoe factice" },
+    { "cas": "accents", "nom": "Célestin Inventé", "attendu": "celestin invente" },
+    { "cas": "ponctuation et espaces", "nom": "  M. Zed-Imaginaire   (fils) !", "attendu": "m zed imaginaire fils" },
+    { "cas": "chiffres", "nom": "Collectif Fictif 4", "attendu": "collectif fictif 4" },
+    { "cas": "ligature gardée comme séparateur", "nom": "Lætitia Fictive", "attendu": "l titia fictive" },
+    { "cas": "signe combinant hors de U+0300-U+036F : il sépare", "nom": "Ima⃗ginaire", "attendu": "ima ginaire" },
+    { "cas": "alphabet non latin", "nom": "Иван Выдуманный", "attendu": "" },
+    { "cas": "alphabets mêlés", "nom": "Иван Fictif", "attendu": "fictif" },
+    { "cas": "que de la ponctuation", "nom": "!!! ...", "attendu": "" }
+  ],
+  "exemple": {
+    "flags": [
+      {
+        "names": ["Célestin Inventé", "LeFauxPseudo", "Celestin Invente"],
+        "situation": "Visé par une accusation inventée pour les essais.",
+        "source": "https://exemple.test/accusation",
+        "severity": "accusation"
+      },
+      {
+        "names": ["Rosalie Fictive"],
+        "situation": "Condamnée dans une affaire inventée pour les essais.",
+        "source": "https://exemple.test/condamnation",
+        "severity": "condamnation"
+      }
+    ]
+  },
+  "recherches": [
+    { "nom": "Célestin Inventé", "entree": 1 },
+    { "nom": "  CELESTIN   inventé. ", "entree": 1 },
+    { "nom": "lefauxpseudo", "entree": 1 },
+    { "nom": "ROSALIE FICTIVE", "entree": 2 },
+    { "nom": "Rosalie", "entree": null },
+    { "nom": "Célestin Inventé et Rosalie Fictive", "entree": null },
+    { "nom": "Иван", "entree": null },
+    { "nom": "", "entree": null }
+  ],
+  "fautifs": [
+    { "cas": "tableau à la racine", "contenu": [], "problemes": ["forme inattendue : `{ \"flags\": [...] }` avec au moins une entrée attendu"] },
+    { "cas": "sans clé flags", "contenu": {}, "problemes": ["forme inattendue : `{ \"flags\": [...] }` avec au moins une entrée attendu"] },
+    { "cas": "flags vide", "contenu": { "flags": [] }, "problemes": ["forme inattendue : `{ \"flags\": [...] }` avec au moins une entrée attendu"] },
+    { "cas": "flags qui n'est pas un tableau", "contenu": { "flags": {} }, "problemes": ["forme inattendue : `{ \"flags\": [...] }` avec au moins une entrée attendu"] },
+    { "cas": "clé inconnue à la racine", "contenu": { "flags": [{ "names": ["Zoé Factice"], "situation": "S.", "source": "https://exemple.test/a", "severity": "accusation" }], "autres": [] }, "problemes": ["forme inattendue : `{ \"flags\": [...] }` avec au moins une entrée attendu"] },
+    { "cas": "entrée qui n'est pas un objet", "contenu": { "flags": [null] }, "problemes": ["entrée 1 : n’est pas un objet"] },
+    { "cas": "clé inconnue dans une entrée", "contenu": { "flags": [{ "names": ["Zoé Factice"], "situation": "S.", "source": "https://exemple.test/a", "severity": "accusation", "severite": "condamnation" }] }, "problemes": ["entrée 1 : clé inconnue « severite »"] },
+    { "cas": "names absent", "contenu": { "flags": [{ "situation": "S.", "source": "https://exemple.test/a", "severity": "accusation" }] }, "problemes": ["entrée 1 : `names` vide ou absent"] },
+    { "cas": "names vide", "contenu": { "flags": [{ "names": [], "situation": "S.", "source": "https://exemple.test/a", "severity": "accusation" }] }, "problemes": ["entrée 1 : `names` vide ou absent"] },
+    { "cas": "names en texte", "contenu": { "flags": [{ "names": "Zoé Factice", "situation": "S.", "source": "https://exemple.test/a", "severity": "accusation" }] }, "problemes": ["entrée 1 : `names` vide ou absent"] },
+    { "cas": "nom vide une fois normalisé, ou pas un texte", "contenu": { "flags": [{ "names": ["Zoé Factice", "!!!", "Иван", 12], "situation": "S.", "source": "https://exemple.test/a", "severity": "accusation" }] }, "problemes": ["entrée 1 : nom 2 vide une fois normalisé, ou pas un texte", "entrée 1 : nom 3 vide une fois normalisé, ou pas un texte", "entrée 1 : nom 4 vide une fois normalisé, ou pas un texte"] },
+    { "cas": "situation absente", "contenu": { "flags": [{ "names": ["Zoé Factice"], "source": "https://exemple.test/a", "severity": "accusation" }] }, "problemes": ["entrée 1 : `situation` vide ou absente"] },
+    { "cas": "situation blanche", "contenu": { "flags": [{ "names": ["Zoé Factice"], "situation": "    ", "source": "https://exemple.test/a", "severity": "accusation" }] }, "problemes": ["entrée 1 : `situation` vide ou absente"] },
+    { "cas": "source absente", "contenu": { "flags": [{ "names": ["Zoé Factice"], "situation": "S.", "severity": "accusation" }] }, "problemes": ["entrée 1 : `source` absente ou non https"] },
+    { "cas": "source en http", "contenu": { "flags": [{ "names": ["Zoé Factice"], "situation": "S.", "source": "http://exemple.test/a", "severity": "accusation" }] }, "problemes": ["entrée 1 : `source` absente ou non https"] },
+    { "cas": "source en javascript", "contenu": { "flags": [{ "names": ["Zoé Factice"], "situation": "S.", "source": "javascript:alert(1)", "severity": "accusation" }] }, "problemes": ["entrée 1 : `source` absente ou non https"] },
+    { "cas": "source sans hôte", "contenu": { "flags": [{ "names": ["Zoé Factice"], "situation": "S.", "source": "https://", "severity": "accusation" }] }, "problemes": ["entrée 1 : `source` absente ou non https"] },
+    { "cas": "source suivie d'un retour à la ligne", "contenu": { "flags": [{ "names": ["Zoé Factice"], "situation": "S.", "source": "https://exemple.test/a\n", "severity": "accusation" }] }, "problemes": ["entrée 1 : `source` : caractère de commande ou invisible (U+000A)"] },
+    { "cas": "severity absente", "contenu": { "flags": [{ "names": ["Zoé Factice"], "situation": "S.", "source": "https://exemple.test/a" }] }, "problemes": ["entrée 1 : `severity` doit valoir « accusation » ou « condamnation »"] },
+    { "cas": "severity autre", "contenu": { "flags": [{ "names": ["Zoé Factice"], "situation": "S.", "source": "https://exemple.test/a", "severity": "rumeur" }] }, "problemes": ["entrée 1 : `severity` doit valoir « accusation » ou « condamnation »"] },
+    { "cas": "un même nom dans deux entrées, aux accents près ; le rang nomme l'entrée", "contenu": { "flags": [{ "names": ["Zoé Factice"], "situation": "S.", "source": "https://exemple.test/a", "severity": "accusation" }, { "names": ["Autre Fictif", "ZOE  FACTICE"], "situation": "T.", "source": "https://exemple.test/b", "severity": "condamnation" }] }, "problemes": ["entrée 2 : nom 2 déjà déclaré par l’entrée 1"] },
+    { "cas": "tabulation dans un nom ; le rang nomme le nom", "contenu": { "flags": [{ "names": ["Zoé Factice", "Autre\tFictif"], "situation": "S.", "source": "https://exemple.test/a", "severity": "accusation" }] }, "problemes": ["entrée 1 : nom 2 : caractère de commande ou invisible (U+0009)"] },
+    { "cas": "espace de largeur nulle dans un nom", "contenu": { "flags": [{ "names": ["Zoé\u200bFactice"], "situation": "S.", "source": "https://exemple.test/a", "severity": "accusation" }] }, "problemes": ["entrée 1 : nom 1 : caractère de commande ou invisible (U+200B)"] },
+    { "cas": "séparateur de paragraphe dans un nom", "contenu": { "flags": [{ "names": ["Zoé\u2029Factice"], "situation": "S.", "source": "https://exemple.test/a", "severity": "accusation" }] }, "problemes": ["entrée 1 : nom 1 : caractère de commande ou invisible (U+2029)"] },
+    { "cas": "saut de ligne dans la situation", "contenu": { "flags": [{ "names": ["Zoé Factice"], "situation": "S.\nT.", "source": "https://exemple.test/a", "severity": "accusation" }] }, "problemes": ["entrée 1 : `situation` : caractère de commande ou invisible (U+000A)"] },
+    { "cas": "sens de lecture inversé dans la situation", "contenu": { "flags": [{ "names": ["Zoé Factice"], "situation": "S\u202e.", "source": "https://exemple.test/a", "severity": "accusation" }] }, "problemes": ["entrée 1 : `situation` : caractère de commande ou invisible (U+202E)"] },
+    { "cas": "séparateur de ligne dans la situation", "contenu": { "flags": [{ "names": ["Zoé Factice"], "situation": "S\u2028T", "source": "https://exemple.test/a", "severity": "accusation" }] }, "problemes": ["entrée 1 : `situation` : caractère de commande ou invisible (U+2028)"] },
+    { "cas": "situation faite d'un seul caractère invisible : nommé, pas « vide »", "contenu": { "flags": [{ "names": ["Zoé Factice"], "situation": "\ufeff", "source": "https://exemple.test/a", "severity": "accusation" }] }, "problemes": ["entrée 1 : `situation` : caractère de commande ou invisible (U+FEFF)"] },
+    { "cas": "sens de lecture isolé dans la source", "contenu": { "flags": [{ "names": ["Zoé Factice"], "situation": "S.", "source": "https://exemple.test/\u2066a", "severity": "accusation" }] }, "problemes": ["entrée 1 : `source` : caractère de commande ou invisible (U+2066)"] },
+    { "cas": "clé inconnue qui porte un caractère invisible : le message ne le recopie pas", "contenu": { "flags": [{ "names": ["Zoé Factice"], "situation": "S.", "source": "https://exemple.test/a", "severity": "accusation", "note\u202e": 1 }] }, "problemes": ["entrée 1 : clé inconnue « noteU+202E »"] }
+  ],
+  "illisibles": [
+    { "cas": "JSON tronqué", "texte": "{ \"flags\": [" },
+    { "cas": "fichier vide", "texte": "" },
+    { "cas": "marque d'ordre des octets en tête", "texte": "﻿{ \"flags\": [{ \"names\": [\"Zoé Factice\"], \"situation\": \"S.\", \"source\": \"https://exemple.test/a\", \"severity\": \"accusation\" }] }" }
+  ]
+}

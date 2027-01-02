@@ -1,0 +1,12 @@
+{
+  "id": "vdp-0006",
+  "sourceId": "veillees-du-phare",
+  "episodeGuid": "veillee-03",
+  "title": "Brisants",
+  "types": ["album"],
+  "creator": "Les Goélands polis",
+  "status": "validated",
+  "kind": "reco",
+  "recommendedBy": "Josselin Arbrun",
+  "linksRejected": ["https://boutique.example.org/album/refuse"]
+}

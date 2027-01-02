@@ -1,0 +1,264 @@
+---
+/**
+ * L'onglet À faire : ce qui attend un geste d'Étienne (décision du 2026-12-01,
+ * maquette validée ; ADR 0056).
+ *
+ * - le commentaire YouTube à poster soi-même, avec « C'est fait » ;
+ * - chaque lien mort, rattaché à la page de sa reco, avec « Supprimer le lien »
+ *   quand la chaîne peut le retirer (`retirable`), sinon la raison (« à corriger
+ *   à la main », « lien de TMDB », « sans page ») ;
+ * - les autres lignes de la chaîne (relecture, PR à fusionner) ;
+ * - les signalements des visiteurs, que le site lit lui-même : catégorie, titre
+ *   de l'œuvre (lien vers sa page quand la chaîne l'a donnée ; jamais le
+ *   formulaire de signalement), date et message, avec « Traité » et
+ *   « Écarté » (décision du 2026-12-02). Ni le nom ni l'adresse du visiteur
+ *   n'arrivent ici : `lecture.ts` ne les copie pas. Le message est du texte du
+ *   visiteur : Astro l'échappe, jamais de `set:html`.
+ *
+ * Leurs boutons sont des formulaires comme les autres, vers `POST /bord/action`
+ * (`type` `traite` ou `ecarte`, `source`, `id`) : le signalement change tout de
+ * suite chez le site et quitte la liste, sans « En cours » ni « Annuler ».
+ * Un signalement dont l'id n'a pas la forme `rep-<uuid>` (ancien, écrit à la main)
+ * est listé sans boutons, avec la note « à traiter par manage_reports.py » : le
+ * clic le refuserait en 400 (`ID_SIGNALEMENT`, BV-3, revue, tour 3, 2026-12-07).
+ *
+ * LES CLICS. Des formulaires HTML ordinaires, sans script : `POST /bord/action`
+ * avec les champs que `src/server/bord-action.mjs` attend (`cle`, `type`,
+ * `cible`, `onglet`). Un clic ne fait rien tout de suite : il s'affiche
+ * « demandé », puis son état quand la chaîne l'a appliqué. Décision du
+ * 2026-12-02 : « la ligne disparaît tout de suite ». Un clic demandé ou fait
+ * mais pas encore publié quitte la liste et tous les compteurs et va dans la
+ * section repliée « En cours », avec « Annuler » tant que la chaîne ne l'a pas
+ * prise. Un clic refusé revient dans la liste avec sa raison et son bouton ; un
+ * fichier de clics illisible se dit « inconnu », sans bouton.
+ *
+ * BORD B V2 (BV-3, T8, 7/12/2026). Tout l'état d'un clic (texte, bouton, PR)
+ * vient de `etatDuClic` et `empechementDuClic` (`lecture-clics.ts`, table A1 à
+ * A14 du plan) : le bouton n'est affiché que si ce module le dit, lui-même
+ * fondé sur `cibleProposee`, la règle du serveur (F2). Q4 A : « Supprimer le
+ * lien » mène à « inscrit au registre, en attente de publication » (A9), sans
+ * bouton. Q8 A : le titre d'une reco signalée vient de `resume.titres.recos`
+ * (`lesFiches`) ; une reco signalée depuis le dernier résumé dit « titre pas
+ * encore reçu » (F22, jamais un titre inventé). Le compte vient de `compteur`
+ * (`lireOnglet`), la même règle que la pastille de la barre.
+ *
+ * LES LIENS. Le texte d'un lien mort ne va JAMAIS dans un `href` : il s'affiche
+ * comme texte. Une PR ne devient un lien que si elle commence par
+ * `https://github.com/`. La page d'une reco se fait de son id, seulement s'il a
+ * la forme d'un id de reco. Astro échappe tout texte ; aucun `set:html`.
+ *
+ * ACCESSIBILITÉ : chaque formulaire porte un `aria-label` qui dit sur quoi il
+ * agit (plusieurs boutons « Supprimer le lien » se suivent) ; chaque bouton a
+ * son texte.
+ *
+ * F22 : un bloc `null`, un résumé absent ou des signalements illisibles se
+ * disent « inconnu », jamais « aucun ». F23 : une liste coupée dit combien il
+ * en reste.
+ */
+import { lesFiches } from '../../lib/bord/fiches-signalements';
+import type { EtatActions, EtatResume, Signalements } from '../../lib/bord/lecture';
+import { PREFIXES, codeEpisode, jourCourt, lienSur, pageDeReco, plusDAutres, titresDuResume } from '../../lib/bord/lecture';
+import { empechementDuClic, etatDuClic, neDitQueYoutube } from '../../lib/bord/lecture-clics';
+import type { gestesAttendus } from '../../lib/bord/lecture-clics';
+import { ID_SIGNALEMENT } from '../../lib/reports/slug.mjs';
+
+interface Props {
+  resume: EtatResume;
+  actions: EtatActions;
+  signalements: Signalements;
+  compteur: ReturnType<typeof gestesAttendus>;
+  source: string | null;
+  cle: string;
+}
+const { resume, actions, signalements, compteur: gestes, source, cle } = Astro.props;
+
+const r = resume.etat === 'recu' ? resume.resume : null;
+const episodes: any[] | null = r?.reseaux?.episodes ?? null;
+// Un clic en cours (demandé, ou fait et pas encore publié) quitte la liste et les compteurs, et va dans « En cours ».
+const enCours = gestes.enCours;
+const enCoursPour = (type: string, cible: string) => enCours.some((e) => e.action.type === type && e.action.cible === cible);
+const youtube = episodes ? episodes.filter((e) => e.youtube.etat === 'a-faire' && !enCoursPour('youtube-fait', e.guid)) : [];
+const morts = r?.liensMorts ?? null;
+// Une ligne de la chaîne n'est cachée que si une rangée de la page la montre déjà : la rangée du commentaire
+// YouTube du même épisode, ou la liste des liens morts pour « N liens morts ». Sinon elle est montrée : le
+// compteur de la barre compte toutes les lignes, il ne doit donc compter que ce que l'onglet dit.
+const guidsYoutube = new Set(youtube.map((e: any) => e.guid));
+const autres: any[] = r?.afaire ? r.afaire.liste.filter((l: any) => l.inconnu || l.note || (gestes.lignes.includes(l) && !(
+  (l.bloc === 'reseaux' && neDitQueYoutube(l) && guidsYoutube.has(l.guid))
+  || (morts !== null && morts.liste.length > 0 && l.bloc === 'liens' && l.href === null)
+))) : [];
+const coupees = r?.afaire ? r.afaire.total - r.afaire.liste.length : 0;
+// Les titres des recos signalées viennent du résumé (Q8 A) : jamais du corpus.
+const ficheDe = lesFiches(titresDuResume(resume));
+const mortsAGarder = morts?.liste.filter((l: any) => !enCoursPour('retirer-lien', l.url)) ?? [];
+
+const RAISONS: Record<string, string> = { 'a-la-main': 'à corriger à la main', tmdb: 'lien de TMDB', 'sans-page': 'sans page' };
+---
+
+<div class="col">
+  <h2>Ce qui attend ton geste</h2>
+  <ul class="taches">
+    {youtube.map((ep) => {
+      const clic = etatDuClic(actions, resume, 'youtube-fait', ep.guid);
+      return (
+        <li>
+          <span>
+            Commentaire YouTube de {codeEpisode(ep)}
+            <small>à poster toi-même sous la vidéo, puis cocher ici</small>
+            {ep.commentaire === null
+              ? <small class="inconnu">le texte à poster n’a pas été envoyé</small>
+              : <details><summary>Voir le texte à poster</summary><pre>{ep.commentaire}</pre></details>}
+            {clic?.texte && <small class={clic.refuse ? 'ko' : ''}>{clic.texte}</small>}
+            {clic === null && <small class="inconnu">inconnu : le fichier des clics est illisible</small>}
+          </span>
+          {clic?.bouton && (
+            <form method="post" action="/bord/action" aria-label={`Commentaire YouTube de ${codeEpisode(ep)} : marquer comme fait`}>
+              <input type="hidden" name="cle" value={cle} />
+              <input type="hidden" name="type" value="youtube-fait" />
+              <input type="hidden" name="cible" value={ep.guid} />
+              <input type="hidden" name="onglet" value="a-faire" />
+              <button class="btn" type="submit">C’est fait</button>
+            </form>
+          )}
+        </li>
+      );
+    })}
+    {episodes === null && <li class="calme"><span>Commentaire YouTube : <span class="inconnu">inconnu</span></span></li>}
+    {episodes !== null && youtube.length === 0 && <li class="calme"><span>Commentaire YouTube : rien à poster</span></li>}
+
+    {r?.afaire === null || r === null ? (
+      <li class="calme"><span>Autres lignes de la chaîne : <span class="inconnu">inconnu</span></span></li>
+    ) : autres.map((l: any) => {
+      const pr = lienSur(l.href, PREFIXES.pr);
+      return (
+        <li class={l.note ? 'calme' : undefined}>
+          <span class={l.inconnu ? 'inconnu' : undefined}>{l.texte}</span>
+          {pr ? <a class="btn" href={pr}>Ouvrir la PR</a> : l.href && <small class="url">{l.href}</small>}
+        </li>
+      );
+    })}
+    {coupees > 0 && <li class="calme"><span>{plusDAutres(coupees, 'ligne', 'lignes')} de la chaîne</span></li>}
+
+    {signalements.etat === 'lu' && signalements.liste.map((s) => {
+      const fiche = ficheDe(s.source, s.recoId);
+      const nom = fiche.titre || s.recoId;
+      return (
+      <li>
+        <span>
+          {s.categorie} · {fiche.page ? <a href={fiche.page}>{nom}</a> : nom}
+          {fiche.manque && <small class="inconnu">titre pas encore reçu</small>}
+          <small>signalement du visiteur · {s.date ?? 'date inconnue'}</small>
+          {s.message && <small class="message">{s.message}</small>}
+          {!ID_SIGNALEMENT.test(s.id) && <small class="inconnu">à traiter par manage_reports.py</small>}
+        </span>
+        <span class="sig-actions">
+          {ID_SIGNALEMENT.test(s.id) && [['traite', 'Traité', 'btn'], ['ecarte', 'Écarté', 'btn suppr']].map(([type, libelle, classe]) => (
+            <form method="post" action="/bord/action" aria-label={`Signalement ${s.categorie} sur ${nom} : ${libelle}`}>
+              <input type="hidden" name="cle" value={cle} />
+              <input type="hidden" name="type" value={type} />
+              <input type="hidden" name="source" value={s.source} />
+              <input type="hidden" name="id" value={s.id} />
+              <input type="hidden" name="onglet" value="a-faire" />
+              <button class={classe} type="submit">{libelle}</button>
+            </form>
+          ))}
+        </span>
+      </li>
+      );
+    })}
+    {signalements.etat === 'lu' && signalements.reste > 0 && (
+      <li class="calme"><span>{plusDAutres(signalements.reste, 'signalement', 'signalements')} en attente, non listé{signalements.reste > 1 ? 's' : ''} ici : ils s’afficheront quand ceux-ci seront traités</span></li>
+    )}
+    {signalements.etat === 'lu' && signalements.attente === 0 && <li class="calme"><span>Signalements des visiteurs : aucun en attente</span></li>}
+    {signalements.etat === 'inconnu' && <li class="calme"><span>Signalements des visiteurs : <span class="inconnu">inconnu</span></span></li>}
+  </ul>
+
+  <h2>Liens morts</h2>
+  {morts === null ? (
+    <p class="inconnu">inconnu : la chaîne n’a pas pu lire le dernier contrôle des liens.</p>
+  ) : (
+    <>
+      <ul class="taches">
+        {mortsAGarder.map((l: any) => {
+          const clic = l.retirable ? etatDuClic(actions, resume, 'retirer-lien', l.url) : null;
+          // Une adresse que le serveur refuserait (pas en http(s), formulaire trop gros) n'a pas de bouton : la ligne le dit (A4b).
+          const empeche = l.retirable ? empechementDuClic('retirer-lien', cle, l.url) : null;
+          return (
+            <li>
+              <span>
+                {l.recos.liste.length === 0 ? <span class="inconnu">fiche inconnue</span> : l.recos.liste.map((reco: any, i: number) => {
+                  const page = pageDeReco(source, reco.id);
+                  return <>{i > 0 && ', '}{page ? <a href={page}>{reco.titre ?? reco.id}</a> : (reco.titre ?? reco.id)}</>;
+                })}
+                {l.recos.total > l.recos.liste.length && ` ${plusDAutres(l.recos.total - l.recos.liste.length, "fiche", "fiches")}`}
+                {' '}· lien mort <span class="url">{l.url}</span>
+                <small>
+                  répond {l.reponse}
+                  {!l.retirable && ` · ${l.raison ? RAISONS[l.raison] : 'raison inconnue'}`}
+                </small>
+                {clic?.texte && <small class={clic.refuse ? 'ko' : ''}>{clic.texte}</small>}
+                {clic?.pr && (lienSur(clic.pr, PREFIXES.pr)
+                  ? <small><a href={lienSur(clic.pr, PREFIXES.pr)}>Fusionner la PR des liens retirés ↗</a></small>
+                  : <small>PR : <span class="url">{clic.pr}</span></small>)}
+                {empeche && <small class="inconnu">{empeche}</small>}
+                {l.retirable && clic === null && <small class="inconnu">inconnu : le fichier des clics est illisible</small>}
+              </span>
+              {clic?.bouton && !empeche && (
+                <form method="post" action="/bord/action" aria-label={`Retirer le lien mort ${l.url}`}>
+                  <input type="hidden" name="cle" value={cle} />
+                  <input type="hidden" name="type" value="retirer-lien" />
+                  <input type="hidden" name="cible" value={l.url} />
+                  <input type="hidden" name="onglet" value="a-faire" />
+                  <button class="btn suppr" type="submit">Supprimer le lien</button>
+                </form>
+              )}
+            </li>
+          );
+        })}
+        {morts.liste.length > 0 && mortsAGarder.length === 0 && <li class="calme"><span>Tous les liens morts listés sont en cours : voir « En cours » plus bas</span></li>}
+        {morts.morts === 0 && <li class="calme"><span>Aucun lien mort au dernier contrôle</span></li>}
+        {morts.morts > morts.liste.length && <li class="calme"><span>{plusDAutres(morts.morts - morts.liste.length, 'lien mort', 'liens morts')}, non listé{morts.morts - morts.liste.length > 1 ? 's' : ''} ici</span></li>}
+      </ul>
+      <p class="petit">
+        Contrôle du {jourCourt(morts.date)}{morts.ancien && ` (ancien : ${morts.age} jours)`} : {morts.vivants} vivants, {morts.morts} morts, {morts.inconnus} sans réponse sûre.
+        « Supprimer le lien » le retire de la fiche au passage suivant de la chaîne et le range dans les liens refusés, pour qu’il ne revienne pas.
+      </p>
+    </>
+  )}
+
+  {enCours.length > 0 && (
+    <details class="encours">
+      <summary>En cours : appliqué au prochain passage ({enCours.length})</summary>
+      <ul class="taches">
+        {enCours.map(({ action: a, annulable }) => {
+          const clic = etatDuClic(actions, resume, a.type, a.cible);
+          const ep = a.type === 'youtube-fait' ? episodes?.find((e) => e.guid === a.cible) : null;
+          const pr = lienSur(clic?.pr, PREFIXES.pr);
+          const quoi = a.type === 'youtube-fait' ? `Commentaire YouTube de ${ep ? codeEpisode(ep) : a.cible}` : `Retrait du lien ${a.cible}`;
+          return (
+            <li class="calme">
+              <span>
+                {a.type === 'youtube-fait'
+                  ? <>Commentaire YouTube de {ep ? codeEpisode(ep) : a.cible}</>
+                  : <>Retrait du lien <span class="url">{a.cible}</span></>}
+                {clic?.texte && <small>{clic.texte}</small>}
+                {pr
+                  ? <small><a href={pr}>Fusionner la PR des liens retirés ↗</a></small>
+                  : clic?.pr && <small>PR : <span class="url">{clic.pr}</span></small>}
+              </span>
+              {annulable && (
+                <form method="post" action="/bord/action" aria-label={`${quoi} : annuler la demande`}>
+                  <input type="hidden" name="cle" value={cle} />
+                  <input type="hidden" name="type" value="annuler" />
+                  <input type="hidden" name="id" value={a.id} />
+                  <input type="hidden" name="onglet" value="a-faire" />
+                  <button class="btn suppr" type="submit">Annuler</button>
+                </form>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </details>
+  )}
+</div>

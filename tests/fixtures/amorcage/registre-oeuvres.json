@@ -1,0 +1,37 @@
+{
+ "schemaVersion": 1,
+ "source": "s",
+ "ids": {
+  "1d204e51": {
+   "etat": "supprime",
+   "le": "2026-11-20",
+   "cles": [
+    [
+     "la supprimee",
+     "tiers"
+    ]
+   ]
+  },
+  "aaaa0001": {
+   "etat": "vivant",
+   "cles": [
+    [
+     "le garde",
+     "auteur"
+    ]
+   ]
+  },
+  "aaaa0002": {
+   "etat": "fusionne",
+   "vers": "aaaa0001",
+   "le": "2026-11-20",
+   "cles": [
+    [
+     "la fusionnee",
+     "autre"
+    ]
+   ]
+  }
+ },
+ "jusqua": 0
+}

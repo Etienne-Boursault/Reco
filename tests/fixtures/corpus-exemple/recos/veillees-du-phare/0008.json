@@ -1,0 +1,10 @@
+{
+  "id": "vdp-0008",
+  "sourceId": "veillees-du-phare",
+  "episodeGuid": "veillee-04",
+  "title": "Les Gardiens du phare penché",
+  "types": ["jeu"],
+  "status": "validated",
+  "kind": "reco",
+  "recommendedBy": "Armel Quéré"
+}

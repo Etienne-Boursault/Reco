@@ -1,0 +1,8 @@
+{
+  "count": 2,
+  "offset": 0,
+  "artists": [
+    {"id": "dddddddd-dddd-4ddd-8ddd-000000000001", "score": 100, "type": "Person", "name": "Solann", "sort-name": "Solann"},
+    {"id": "dddddddd-dddd-4ddd-8ddd-000000000002", "score": 92, "type": "Person", "name": "Solanna", "sort-name": "Solanna"}
+  ]
+}

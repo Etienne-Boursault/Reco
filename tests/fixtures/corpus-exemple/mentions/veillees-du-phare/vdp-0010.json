@@ -1,0 +1,8 @@
+{
+  "id": "vdp-0010",
+  "itemId": "lieu-buvette",
+  "sourceRef": { "sourceId": "veillees-du-phare", "episodeGuid": "veillee-05" },
+  "status": "validated",
+  "kind": "reco",
+  "recommendedBy": "Josselin Arbrun"
+}

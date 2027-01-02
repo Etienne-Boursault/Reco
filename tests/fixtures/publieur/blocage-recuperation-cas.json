@@ -1,0 +1,8 @@
+[
+  {"cas": "fichier", "entrees": [{"nom": "RECUPERATION-EN-ATTENTE", "genre": "fichier"}], "present": true},
+  {"cas": "dossier", "entrees": [{"nom": "RECUPERATION-EN-ATTENTE", "genre": "dossier"}], "present": true},
+  {"cas": "lien-casse", "entrees": [{"nom": "RECUPERATION-EN-ATTENTE", "genre": "lien-casse"}], "present": true},
+  {"cas": "absent", "entrees": [], "present": false},
+  {"cas": "autre-blocage-seul", "entrees": [{"nom": "BLOQUE-REMISE-INCERTAINE", "genre": "fichier"}], "present": false},
+  {"cas": "nom-voisin", "entrees": [{"nom": "RECUPERATION-EN-ATTENTE.bak", "genre": "fichier"}, {"nom": "recuperation-en-attente", "genre": "fichier"}], "present": false}
+]

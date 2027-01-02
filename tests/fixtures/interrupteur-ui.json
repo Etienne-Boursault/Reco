@@ -1,0 +1,50 @@
+{
+  "variable": "RECO_PUBLICATION_UI",
+  "regle": "seule la valeur exacte 1 ouvre l'écran « Publier » ; l'absence et toute autre valeur le ferment (PR07b-D4)",
+  "cas": [
+    {
+      "valeur": "1",
+      "ouverte": true
+    },
+    {
+      "valeur": null,
+      "ouverte": false
+    },
+    {
+      "valeur": "",
+      "ouverte": false
+    },
+    {
+      "valeur": "0",
+      "ouverte": false
+    },
+    {
+      "valeur": "oui",
+      "ouverte": false
+    },
+    {
+      "valeur": "true",
+      "ouverte": false
+    },
+    {
+      "valeur": " 1",
+      "ouverte": false
+    },
+    {
+      "valeur": "1 ",
+      "ouverte": false
+    },
+    {
+      "valeur": "01",
+      "ouverte": false
+    },
+    {
+      "valeur": "1\n",
+      "ouverte": false
+    },
+    {
+      "valeur": "11",
+      "ouverte": false
+    }
+  ]
+}

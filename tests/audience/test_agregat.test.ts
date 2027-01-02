@@ -1,0 +1,421 @@
+/**
+ * Tests de `src/lib/audience/agregat.ts` — la lecture des mesures.
+ *
+ * CE QU'ILS PROTÈGENT
+ * -------------------
+ * Un tableau de bord ment plus facilement qu'il ne se trompe : un chiffre
+ * plausible mais faux ne déclenche aucune alerte. Ces tests fixent donc les
+ * définitions plutôt que les valeurs — ce qui compte comme page vue, ce qui
+ * compte comme visiteur, et surtout ce qui n'est jamais recousu.
+ */
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+
+import { agreger, sourcesDisponibles } from '../../src/lib/audience/agregat';
+import { resumerBord } from '../../src/lib/bord/resume';
+import { AUJOURDHUI, SOURCE, clic, ecrire, effacerLaRacine, installerLaRacine, lire, racine, visite } from './_agregat_aide';
+
+beforeEach(installerLaRacine);
+afterEach(effacerLaRacine);
+
+// ===== Sans données ========================================================
+describe('sans aucune mesure', () => {
+  it('rend un agrégat vide plutôt que d’échouer', () => {
+    // Le premier jour après la mise en ligne, il n'y a rien à lire.
+    const a = lire();
+
+    expect(a.pagesVues).toBe(0);
+    expect(a.visiteurs).toBe(0);
+    expect(a.du).toBeNull();
+    expect(a.jours).toEqual([]);
+    expect(a.clicsPour100Visiteurs).toBeNull();
+  });
+
+  it('ne prétend pas que le pays est indisponible quand rien n’est mesuré', () => {
+    // Distinguer « pas de données » de « données sans pays » : le tableau de
+    // bord n'affichera un avertissement que dans le second cas.
+    expect(lire().paysIndisponible).toBe(false);
+  });
+});
+
+// ===== Ce qui compte =======================================================
+describe('définitions', () => {
+  it('ne compte PAS les robots dans les pages vues', () => {
+    // Sur un catalogue de 2 600 pages, les moteurs font souvent l'essentiel du
+    // trafic : les mêler à l'audience rendrait tous les chiffres faux.
+    ecrire('audience', '2026-08-25', [
+      visite(),
+      visite({ robot: true, visiteur: 'bbbbbbbbbbbb' }),
+      visite({ robot: true, visiteur: 'cccccccccccc' }),
+    ]);
+    const a = lire();
+
+    expect(a.pagesVues).toBe(1);
+    expect(a.visitesRobots).toBe(2);
+  });
+
+  it('compte un visiteur une seule fois, quel que soit le nombre de pages', () => {
+    ecrire('audience', '2026-08-25', [
+      visite({ chemin: '/a' }),
+      visite({ chemin: '/b' }),
+      visite({ chemin: '/c' }),
+    ]);
+    const a = lire();
+
+    expect(a.pagesVues).toBe(3);
+    expect(a.visiteurs).toBe(1);
+  });
+
+  it('ne recoud JAMAIS deux jours', () => {
+    // Le sel change de portée chaque jour : le même appareil a deux
+    // identifiants différents. Les additionner serait la seule façon de
+    // reconstituer un suivi dans le temps — on ne le fait pas.
+    ecrire('audience', '2026-08-24', [visite({ ts: '2026-08-24T10:00:00.000Z', visiteur: 'jour1abc' })]);
+    ecrire('audience', '2026-08-25', [visite({ visiteur: 'jour2xyz' })]);
+    const a = lire();
+
+    expect(a.visiteurs).toBe(2);
+    expect(a.jours.map((j) => j.visiteurs)).toEqual([1, 1]);
+  });
+
+  it('ne compte pas un visiteur sans identifiant', () => {
+    // Sans sel configuré, `visiteur` vaut null : les pages sont comptées, pas
+    // les visiteurs. Un zéro honnête vaut mieux qu'un chiffre inventé.
+    ecrire('audience', '2026-08-25', [visite({ visiteur: null }), visite({ visiteur: null })]);
+    const a = lire();
+
+    expect(a.pagesVues).toBe(2);
+    expect(a.visiteurs).toBe(0);
+  });
+});
+
+// ===== Clics par visiteur =================================================
+describe('clics pour 100 visiteurs', () => {
+  it('rapporte les clics aux visiteurs, pas aux pages', () => {
+    // Cliquer une fois par visite suffit à avoir découvert quelque chose.
+    ecrire('audience', '2026-08-25', [
+      visite({ chemin: '/a' }),
+      visite({ chemin: '/b' }),
+      visite({ visiteur: 'deuxieme-vis' }),
+      visite({ visiteur: 'troisieme-vi' }),
+      visite({ visiteur: 'quatrieme-vi' }),
+    ]);
+    ecrire('clicks', '2026-08-25', [clic(), clic(), clic()]);
+
+    // 4 visiteurs, 3 clics.
+    expect(lire().clicsPour100Visiteurs).toBe(75);
+  });
+
+  it('peut dépasser 100 : ce n’est PAS un pourcentage', () => {
+    // Le premier jet l'affichait comme un « taux de découverte » et sortait
+    // 664 % sur un jeu d'essai. Un visiteur peut cliquer plusieurs fois, et
+    // relier un clic à un visiteur est justement ce qu'on refuse de faire.
+    ecrire('audience', '2026-08-25', [visite()]);
+    ecrire('clicks', '2026-08-25', [clic(), clic(), clic(), clic(), clic()]);
+
+    expect(lire().clicsPour100Visiteurs).toBe(500);
+  });
+
+  it('ne s’écrase pas à 0 quand les clics sont rares', () => {
+    // Le 2026-10-22, 39 clics pour 1 182 visiteurs s'affichaient « 0 clic par
+    // visiteur » : 0,033 arrondi au dixième. Rapporté à 100, il reste lisible.
+    ecrire(
+      'audience',
+      '2026-08-25',
+      Array.from({ length: 30 }, (_, i) => visite({ visiteur: `v${String(i).padStart(11, '0')}` })),
+    );
+    ecrire('clicks', '2026-08-25', [clic()]);
+
+    expect(lire().clicsPour100Visiteurs).toBe(3.3);
+  });
+
+  it('rend null sans visiteur : une division n’est pas une mesure', () => {
+    ecrire('clicks', '2026-08-25', [clic()]);
+    expect(lire().clicsPour100Visiteurs).toBeNull();
+  });
+
+  it('n’additionne que les jours où les DEUX mesures existent', () => {
+    // Les clics sont enregistrés depuis le 2026-08-19, les visites seulement
+    // depuis le 2026-08-25 15 h 12 — le jour où le sel a été posé. Diviser
+    // sept jours de clics par une journée de visiteurs donnait 0,4 là où le
+    // vrai rapport du jour était 0,2. Un ratio n'a de sens que sur une
+    // période commune.
+    ecrire('clicks', '2026-08-19', [clic({ ts: '2026-08-19T10:00:00.000Z' })]);
+    ecrire('clicks', '2026-08-25', [clic()]);
+    ecrire('audience', '2026-08-25', [visite()]);
+
+    const a = lire();
+
+    // Le total de clics reste celui de la fenêtre : c'est une vraie mesure.
+    expect(a.clics).toBe(2);
+    // Le ratio, lui, ne retient que le jour où l'on sait qui est venu.
+    expect(a.clicsPour100Visiteurs).toBe(100);
+    expect(a.clicsHorsPeriode).toBe(1);
+  });
+
+  it('ne signale rien quand les deux mesures se recouvrent', () => {
+    ecrire('audience', '2026-08-24', [visite({ ts: '2026-08-24T10:00:00.000Z' })]);
+    ecrire('audience', '2026-08-25', [visite({ visiteur: 'deuxieme-vis' })]);
+    ecrire('clicks', '2026-08-24', [clic({ ts: '2026-08-24T10:00:00.000Z' })]);
+    ecrire('clicks', '2026-08-25', [clic()]);
+
+    const a = lire();
+
+    expect(a.clicsPour100Visiteurs).toBe(100);
+    expect(a.clicsHorsPeriode).toBe(0);
+  });
+
+  it('compte comme hors période un clic d’un jour sans aucune visite humaine', () => {
+    // Un jour où seuls des robots sont passés ne dit rien du taux de clic.
+    ecrire('audience', '2026-08-24', [visite({ ts: '2026-08-24T10:00:00.000Z', robot: true })]);
+    ecrire('clicks', '2026-08-24', [clic({ ts: '2026-08-24T10:00:00.000Z' })]);
+    ecrire('audience', '2026-08-25', [visite()]);
+
+    const a = lire();
+
+    expect(a.clicsPour100Visiteurs).toBe(0);
+    expect(a.clicsHorsPeriode).toBe(1);
+  });
+});
+
+// ===== Plusieurs sources ==================================================
+describe('plusieurs sources', () => {
+  it('agrège les sources demandées en une seule vue', () => {
+    // `sourceDuChemin` range sous `_site` tout ce qui ne commence pas par un
+    // segment de source connue : l'ACCUEIL et les 404. Un tableau de bord qui
+    // ne lirait qu'`un-bon-moment` cacherait donc la page d'entrée du site et
+    // tous ses liens morts — vérifié en production le 2026-08-25, où il
+    // affichait « aucune page demandée en vain » alors que `_site` en portait
+    // trois.
+    ecrire('audience', '2026-08-25', [visite({ chemin: '/un-bon-moment/films' })]);
+    ecrire('audience', '2026-08-25', [
+      visite({ chemin: '/', visiteur: 'venu-de-la-ra' }),
+      visite({ chemin: '/lien-mort', statut: 404, visiteur: 'venu-de-la-ra' }),
+    ], '_site');
+
+    const a = agreger({ racine, sourceId: [SOURCE, '_site'], nbJours: 30, aujourdhui: AUJOURDHUI });
+
+    // La 404 reste dans les liens morts, pas dans les pages vues.
+    expect(a.pagesVues).toBe(2);
+    expect(a.visiteurs).toBe(2);
+    expect(a.topPages.map((p) => p.cle)).toContain('/');
+    expect(a.erreurs404[0]).toEqual({ cle: '/lien-mort', n: 1 });
+  });
+
+  it('additionne les clics de toutes les sources', () => {
+    ecrire('clicks', '2026-08-25', [clic()]);
+    ecrire('clicks', '2026-08-25', [clic()], 'autre-podcast');
+
+    expect(agreger({ racine, sourceId: [SOURCE, 'autre-podcast'], nbJours: 30, aujourdhui: AUJOURDHUI }).clics).toBe(2);
+  });
+
+  it('compte une seule fois un visiteur vu sur deux sources', () => {
+    // Même appareil, même jour, même identifiant : c'est UNE personne qui a
+    // traversé deux rubriques, pas deux visiteurs.
+    ecrire('audience', '2026-08-25', [visite()]);
+    ecrire('audience', '2026-08-25', [visite({ chemin: '/' })], '_site');
+
+    const a = agreger({ racine, sourceId: [SOURCE, '_site'], nbJours: 30, aujourdhui: AUJOURDHUI });
+
+    expect(a.pagesVues).toBe(2);
+    expect(a.visiteurs).toBe(1);
+  });
+
+  it('accepte encore une source unique en chaîne', () => {
+    // La signature d'origine reste valable : les appels existants ne cassent pas.
+    ecrire('audience', '2026-08-25', [visite()]);
+    expect(lire().pagesVues).toBe(1);
+  });
+});
+
+describe('sourcesDisponibles', () => {
+  it('liste les dossiers des visites ET des clics, sans doublon', () => {
+    ecrire('audience', '2026-08-25', [visite()]);
+    ecrire('clicks', '2026-08-25', [clic()]);
+    ecrire('audience', '2026-08-25', [visite()], '_site');
+    ecrire('clicks', '2026-08-25', [clic()], 'podcast-sans-visite');
+
+    expect(sourcesDisponibles(racine)).toEqual(['_site', 'podcast-sans-visite', SOURCE]);
+  });
+
+  it('rend une liste vide quand rien n’a encore été mesuré', () => {
+    expect(sourcesDisponibles(racine)).toEqual([]);
+  });
+});
+
+// ===== Les classements ====================================================
+describe('classements', () => {
+  it('classe les pages consultées, en écartant les erreurs', () => {
+    // Une page qui répond 404 n'est pas une page consultée.
+    ecrire('audience', '2026-08-25', [
+      visite({ chemin: '/populaire' }),
+      visite({ chemin: '/populaire' }),
+      visite({ chemin: '/rare' }),
+      visite({ chemin: '/disparue', statut: 404 }),
+    ]);
+    const a = lire();
+
+    expect(a.topPages[0]).toEqual({ cle: '/populaire', n: 2 });
+    expect(a.topPages.map((p) => p.cle)).not.toContain('/disparue');
+  });
+
+  it('classe les 404 : ce sont les liens périmés qui circulent', () => {
+    ecrire('audience', '2026-08-25', [
+      visite({ chemin: '/fiche-fusionnee', statut: 404 }),
+      visite({ chemin: '/fiche-fusionnee', statut: 404 }),
+    ]);
+
+    expect(lire().erreurs404[0]).toEqual({ cle: '/fiche-fusionnee', n: 2 });
+  });
+
+  it('compte les 404 des robots aussi', () => {
+    // Un lien mort reste un lien mort, même découvert par un moteur.
+    ecrire('audience', '2026-08-25', [visite({ chemin: '/x', statut: 404, robot: true })]);
+
+    expect(lire().erreurs404[0]).toEqual({ cle: '/x', n: 1 });
+  });
+
+  it('classe les provenances et ignore les valeurs absentes', () => {
+    ecrire('audience', '2026-08-25', [
+      visite({ provenance: 'www.google.com' }),
+      visite({ provenance: 'www.google.com' }),
+      visite({ provenance: null }),
+    ]);
+    const a = lire();
+
+    expect(a.provenances).toEqual([{ cle: 'www.google.com', n: 2 }]);
+  });
+
+  it('classe les plateformes cliquées', () => {
+    // La mesure qui dit si le parti pris éthique fonctionne.
+    ecrire('clicks', '2026-08-25', [
+      clic({ category: 'bandcamp' }),
+      clic({ category: 'bandcamp' }),
+      clic({ category: 'tmdb' }),
+    ]);
+
+    expect(lire().plateformes[0]).toEqual({ cle: 'bandcamp', n: 2 });
+  });
+});
+
+// ===== Le pays ============================================================
+describe('pays', () => {
+  it('signale l’indisponibilité quand aucune visite n’en porte', () => {
+    // L'hébergeur ne pose peut-être aucun en-tête de géolocalisation : le
+    // tableau de bord doit le dire plutôt que d'afficher un vide ambigu.
+    ecrire('audience', '2026-08-25', [visite({ pays: null }), visite({ pays: null })]);
+    const a = lire();
+
+    expect(a.paysIndisponible).toBe(true);
+    expect(a.paysConnus).toEqual([]);
+  });
+
+  it('classe les pays dès qu’un seul est connu', () => {
+    ecrire('audience', '2026-08-25', [visite({ pays: 'FR' }), visite({ pays: null })]);
+    const a = lire();
+
+    expect(a.paysIndisponible).toBe(false);
+    expect(a.paysConnus).toEqual([{ cle: 'FR', n: 1 }]);
+  });
+});
+
+// ===== La fenêtre =========================================================
+describe('fenêtre temporelle', () => {
+  it('ignore ce qui précède la fenêtre demandée', () => {
+    ecrire('audience', '2026-07-01', [visite({ ts: '2026-07-01T10:00:00.000Z' })]);
+    ecrire('audience', '2026-08-25', [visite()]);
+    const a = lire(7);
+
+    expect(a.pagesVues).toBe(1);
+    expect(a.du).toBe('2026-08-25');
+  });
+
+  it('rend les jours dans l’ordre chronologique', () => {
+    ecrire('audience', '2026-08-23', [visite({ ts: '2026-08-23T10:00:00.000Z' })]);
+    ecrire('audience', '2026-08-25', [visite()]);
+
+    expect(lire().jours.map((j) => j.jour)).toEqual(['2026-08-23', '2026-08-25']);
+  });
+});
+
+// ===== Robustesse =========================================================
+describe('robustesse', () => {
+  it('ignore une ligne corrompue sans perdre les autres', () => {
+    // Une coupure au milieu d'une écriture ne doit pas rendre la journée
+    // illisible.
+    const dossier = path.join(racine, 'tools', 'output', 'audience', SOURCE);
+    mkdirSync(dossier, { recursive: true });
+    writeFileSync(
+      path.join(dossier, '2026-08-25.jsonl'),
+      `${JSON.stringify(visite())}\n{ ligne tronqu\n${JSON.stringify(visite({ chemin: '/b' }))}\n`,
+      'utf8',
+    );
+
+    expect(lire().pagesVues).toBe(2);
+  });
+
+  it('supporte des clics sans visites, et l’inverse', () => {
+    ecrire('clicks', '2026-08-25', [clic()]);
+    const a = lire();
+
+    expect(a.clics).toBe(1);
+    expect(a.pagesVues).toBe(0);
+  });
+
+  it('calcule une durée médiane, ou null', () => {
+    ecrire('audience', '2026-08-25', [
+      visite({ dureeMs: 10 }), visite({ dureeMs: 20 }), visite({ dureeMs: 90 }),
+    ]);
+    expect(lire().dureeMedianeMs).toBe(20);
+  });
+});
+
+// ===== Les lignes d'une autre nature (BORD B, 2026-12-01) ===================
+describe('une ligne qui porte une nature', () => {
+  const signal = (over: Record<string, unknown> = {}) => ({
+    ts: '2026-08-25T10:00:00.000Z', nature: 'signal', chemin: '/un-bon-moment/films',
+    hebergeur: false, visiteur: 'aaaaaaaaaaaa', revenant: null, aVuEpisode: null, aVuFiche: null, ...over,
+  });
+  const fin = (over: Record<string, unknown> = {}) => ({
+    ts: '2026-08-25T10:00:00.000Z', nature: 'fin', chemin: '/un-bon-moment/films',
+    tranche: '1-5min', interagi: true, visiteur: 'aaaaaaaaaaaa', ...over,
+  });
+  const jours = (avecLignesAutres: boolean) => {
+    const autres = avecLignesAutres
+      ? [fin(), fin({ visiteur: 'bbbbbbbbbbbb' }), { ...fin(), nature: 'inconnue' }]
+      : [];
+    ecrire('audience', '2026-08-24', [visite({ visiteur: 'cccccccccccc' }), ...autres]);
+    ecrire('audience', '2026-08-25', [visite(), signal(), signal({ chemin: '/a-propos' }), ...autres]);
+  };
+
+  it('seule une ligne sans nature est une visite : fin et natures inconnues sont ignorées', () => {
+    jours(false);
+    const sans = lire();
+    effacerLaRacine();
+    installerLaRacine();
+    jours(true);
+    const avec = lire();
+
+    expect(avec).toEqual(sans);
+    expect(avec.pagesVues).toBe(2);
+    expect(avec.jours.map((j) => j.signaux)).toEqual([0, 2]);
+  });
+
+  it('le résumé du bord est le même avec ou sans ligne de fin', () => {
+    const resume = () => {
+      const donnees = lire();
+      const lecture = { sources: [SOURCE], libelle: SOURCE, donnees, erreur: null };
+      return resumerBord({
+        sept: lecture, trente: lecture, signalements: [], pagesParClasse: [], maintenant: AUJOURDHUI,
+      });
+    };
+    jours(false);
+    const sans = resume();
+    effacerLaRacine();
+    installerLaRacine();
+    jours(true);
+
+    expect(resume()).toEqual(sans);
+  });
+});

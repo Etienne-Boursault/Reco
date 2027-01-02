@@ -1,0 +1,25 @@
+---
+import { lecteur } from '../../lib/catalog/reader';
+import { CACHE_REDIRECTION } from '../../server/redirections.mjs';
+import { donneesDeLIndexDeSource } from '../../lib/pages/galerie';
+import { pasTrouve } from '../../lib/pages/parametres';
+import SourceCatalog from '../../components/SourceCatalog.astro';
+
+// La source est vérifiée avant le 301 du mono-source (PR05-D36) : une
+// adresse inconnue rend le 404.
+const donnees = await donneesDeLIndexDeSource(lecteur(Astro), Astro.params);
+if (donnees === null) return pasTrouve();
+const { source } = donnees;
+
+// Mode mono-source : quand le déploiement n'a qu'un seul podcast, la racine `/`
+// affiche déjà ce catalogue (cf. pages/index.astro). L'index de la source
+// (/${source.id}) redirige alors vers `/` pour éviter le contenu dupliqué —
+// les sous-pages (/${source.id}/episode/…) restent servies normalement.
+//
+// Un vrai 301, qui porte la durée de tout 301 (`03` § 8.1, PR05-D20).
+if (donnees.monoSource) {
+  return new Response(null, { status: 301, headers: { Location: '/', 'Cache-Control': CACHE_REDIRECTION } });
+}
+---
+
+<SourceCatalog source={source} />

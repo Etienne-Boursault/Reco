@@ -1,0 +1,8 @@
+{
+  "id": "vdp-0005",
+  "itemId": "musique-ressac",
+  "sourceRef": { "sourceId": "veillees-du-phare", "episodeGuid": "veillee-03" },
+  "status": "validated",
+  "kind": "reco",
+  "recommendedBy": "Maïwenn Toulec"
+}

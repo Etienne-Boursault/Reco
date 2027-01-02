@@ -1,0 +1,76 @@
+# Les scripts shell et le pack de déploiement tournent sur Linux (Pi) :
+# ils DOIVENT être stockés et extraits en LF (un CRLF casse le shebang
+# `#!/usr/bin/env bash^M`).
+*.sh text eol=lf
+deploy/** text eol=lf
+# Les vecteurs du JSON canonique sont vérifiés par leur SHA-256 : Git ne doit
+# jamais convertir leurs fins de ligne (PR03-D29, 15/11).
+src/lib/catalog/vecteurs-*.json -text
+# La base de test (PR-04a, revue 1, M3, F13) : l'exemple des identifiants est lu
+# par `--env-file` de Docker et par `.` sous sh, et les scripts d'initialisation
+# tournent dans le conteneur Linux : extraits en LF sous Windows aussi.
+tests/bdd/*.example text eol=lf
+tests/bdd/initdb/*.sql text eol=lf
+# Les fixtures croisées du publieur (PR-07v-3a, F1, F13) : comparées en octets par pytest et lues
+# par le TypeScript ; Git ne doit jamais convertir leurs fins de ligne.
+tests/fixtures/publieur/** -text
+# La fixture TLS de la relecture (PR-07b-1, F13) : certificats et clés de test, et leur
+# `generer.sh` ; Git ne doit jamais convertir leurs fins de ligne.
+tests/fixtures/tls/** -text
+# La table de l'interrupteur de l'écran « Publier » (PR-07b-2, PR07b-D4, F2, F13) : lue par
+# pytest, et par le TypeScript quand une règle TS lira l'interrupteur.
+tests/fixtures/interrupteur-ui.json -text
+# L'écoute du publieur (PR-07b-3, PR07b-D3, D23, F13) : les exemples du protocole, comparés à l'octet par le TypeScript et
+# que pytest lira (07b-6), et la table du jeton, jouée par TS et Python ; Git ne doit jamais convertir leurs fins de ligne.
+tests/fixtures/ecoute/** -text
+tests/fixtures/jeton-ecoute.json -text
+# La table des créateurs signalés (PR-SIGNALEMENTS, SIG-D6, F13) : jouée par TS et par Python, en LF partout.
+tests/fixtures/creator-flags-cas.json -text
+# La forme du nom d'une préparation (PR-07b-5a, PR07b-D38, F2) : jouée par TS (NOM-T) et par Python (NOM-PY, 07b-6).
+tests/fixtures/noms-preparation.json -text
+# La forme de la source de l'écoute (PR-07b-6, T1-7, F2) : jouée par TS (formeSource) et par Python (le client de l'écran).
+tests/fixtures/source-ecoute.json -text
+tests/fixtures/formulaire-publier/** -text
+# Les fixtures croisées de l'amorçage (PR-IMPORT, F1, F13) : écrites par les outils Python, comparées en
+# octets par pytest et lues par le TypeScript ; Git ne doit jamais convertir leurs fins de ligne.
+tests/fixtures/amorcage/** -text
+# Le blocage écrit par la réconciliation (PR-IMPORT C2b, F1, F13), lu par `blocages.test.ts`.
+tests/fixtures/reconciliation/** -text
+# Les lignes de `verif-copie` écrites par `verifier-copie.ts` (PR-SAUVEGARDE, tour 1, T1-8, F1, F13), comparées en octets par `verifierCopie.test.ts`
+# et lues par les tests Python de l'hôte ; le blocage de la restauration, lu par `blocages.test.ts`.
+tests/fixtures/sauvegarde/** -text
+# Les registres du publieur lus par le `/bord` (BV-4a, T5, F1, F13) : écrits par `registresBord.test.ts`, comparés à l'octet
+# par lui et lus par `tests/test_bord_publication.py` ; Git ne doit jamais convertir leurs fins de ligne.
+tests/fixtures/bord/registres-publieur.json -text
+# Le résumé écrit par la chaîne (BV-4a, T9, F1, F13) : écrit par `tests/test_bord_resume.py`, comparé à l'octet par lui
+# et lu par `resumeChaine.test.ts` ; Git ne doit jamais convertir ses fins de ligne.
+tests/fixtures/bord/resume-chaine.json -text
+# Les résumés avec clics et avec bloc `reseaux` (BV-4b-1, F13) : même règle, écrits par `test_bord_resume.py` et
+# `test_bord_resume_reseaux.py`, comparés à l'octet ; une extraction sous Windows les passait en CRLF.
+tests/fixtures/bord/resume-chaine-clics.json -text
+tests/fixtures/bord/resume-chaine-reseaux.json -text
+# Le bloc « infra » et les empreintes des clics, écrits par le code du site (`_cas_infra.ts`, `_empreintes_clics.ts`)
+# et comparés à l'octet par `casInfra.test.ts` et `empreinteClic.test.ts` : même règle (F13, 31/12/2026).
+tests/fixtures/bord/cas-infra.json -text
+tests/fixtures/bord/empreintes-clics.json -text
+# Le résumé avec bloc `sorties` (BV-4b-2, T2, F13) : écrit par `test_bord_sorties.py`, comparé à l'octet.
+tests/fixtures/bord/resume-chaine-sorties.json -text
+# Le même avec un `sorties.json` ancien (BV-4b-2, revue du tour 1, constat 4, F13) : vu rouge au seul passage de l'Acer, extrait en CRLF.
+tests/fixtures/bord/resume-chaine-sorties-ancien.json -text
+# Les fixtures des sources d'ISBN (T1 des liens, F13) : réponses de la BnF et de Google lues en octets, en LF partout.
+tests/fixtures/liens/livres/** -text
+# La carte de relecture, interrupteur coupé (PR-VOIX D, F13) : comparée à l'octet par `test_review_voix.py`, en LF partout.
+tests/fixtures/voix/** -text
+# Les pages Ticketac (PR 5 des liens, F13) : les tests y remplacent des morceaux de plusieurs lignes ; une copie
+# fraîche sous Windows les passait en CRLF et faisait échouer la collecte (vu le 16/12 sur une archive du commit).
+tests/fixtures/liens/ticketac/** -text
+# Les réponses de MusicBrainz (PR 6 des liens, F13) : lues en octets par les tests de `qobuz_musicbrainz`, en LF partout.
+tests/fixtures/liens/musicbrainz/** -text
+# Le corpus d'exemple et sa vignette (PR sans données, tranche 1, F13) : Git ne doit jamais convertir leurs fins de ligne.
+tests/fixtures/corpus-exemple/** -text
+tests/fixtures/vignettes-exemple/** -text
+# Les fixtures scellées des codecs (PR sans données, tranche 6b, F13) : écrites en LF par le script, comparées au texte.
+tests/fixtures/cross-stack/** -text
+# Les données d'outils (PR sans données, revue, F8, F13) : envoyées à l'hôte par `tar`, et `donnees-outils.sh remettre`
+# refuse un retour chariot : extraites en LF sous Windows aussi.
+tools/data/** text eol=lf

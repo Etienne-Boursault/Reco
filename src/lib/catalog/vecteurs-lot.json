@@ -1,0 +1,26 @@
+[
+  {
+    "id": "L01",
+    "genre": "lot",
+    "sujet": "un lot de deux changements, sans événement",
+    "entree": "{\"v\": 1, \"type\": \"lot\", \"modele\": 1, \"source\": \"essai\", \"base\": {\"numero\": 1, \"empreinte\": \"65004934f9db06c5289c06c223cb1fa8a1091cd3f97f830500f3438cb4edd17c\"}, \"apres\": {\"numero\": 2, \"empreinte\": \"31f08e2358adead680cc44b8745acca5c0b6d6c32725ba0182c9b1088340f8d7\"}, \"changements\": [{\"table\": \"oeuvres\", \"op\": \"retirer\", \"cle\": \"00000002\"}, {\"table\": \"redirections\", \"op\": \"poser\", \"donnees\": {\"de\": \"00000002\", \"vers\": \"00000001\"}}], \"evenements\": [], \"resume\": {\"ajouts\": 1, \"modifications\": 0, \"retraits\": 1}}",
+    "sortie_hex": "7b226368616e67656d656e7473223a5b7b22636c65223a223030303030303032222c226f70223a2272657469726572222c227461626c65223a226f657576726573227d2c7b22646f6e6e656573223a7b226465223a223030303030303032222c2276657273223a223030303030303031227d2c226f70223a22706f736572222c227461626c65223a227265646972656374696f6e73227d5d2c226576656e656d656e7473223a5b5d7d",
+    "sha256": "2ba264d2d59c6acf00311603331cf325dc19f77a1a2e1d5555006e1865e11827"
+  },
+  {
+    "id": "L02",
+    "genre": "lot",
+    "sujet": "le même lot, avec deux événements",
+    "entree": "{\"v\": 1, \"type\": \"lot\", \"modele\": 1, \"source\": \"essai\", \"base\": {\"numero\": 1, \"empreinte\": \"65004934f9db06c5289c06c223cb1fa8a1091cd3f97f830500f3438cb4edd17c\"}, \"apres\": {\"numero\": 2, \"empreinte\": \"31f08e2358adead680cc44b8745acca5c0b6d6c32725ba0182c9b1088340f8d7\"}, \"changements\": [{\"table\": \"oeuvres\", \"op\": \"retirer\", \"cle\": \"00000002\"}, {\"table\": \"redirections\", \"op\": \"poser\", \"donnees\": {\"de\": \"00000002\", \"vers\": \"00000001\"}}], \"evenements\": [{\"rang\": 0, \"type\": \"retirerEpisode\", \"guid\": \"e-1\"}, {\"rang\": 1, \"type\": \"fusionner\", \"id\": \"00000002\", \"vers\": \"00000001\"}], \"resume\": {\"ajouts\": 1, \"modifications\": 0, \"retraits\": 1}}",
+    "sortie_hex": "7b226368616e67656d656e7473223a5b7b22636c65223a223030303030303032222c226f70223a2272657469726572222c227461626c65223a226f657576726573227d2c7b22646f6e6e656573223a7b226465223a223030303030303032222c2276657273223a223030303030303031227d2c226f70223a22706f736572222c227461626c65223a227265646972656374696f6e73227d5d2c226576656e656d656e7473223a5b7b2267756964223a22652d31222c2272616e67223a302c2274797065223a2272657469726572457069736f6465227d2c7b226964223a223030303030303032222c2272616e67223a312c2274797065223a22667573696f6e6e6572222c2276657273223a223030303030303031227d5d7d",
+    "sha256": "0aa50f6116ed633bcefa3ebfdbcc51f25107f79a41a7d314ce6e9e7572a01c9f"
+  },
+  {
+    "id": "L03",
+    "genre": "lot",
+    "sujet": "un renvoi complet de deux lignes (première publication)",
+    "entree": "{\"v\": 1, \"type\": \"complet\", \"modele\": 1, \"source\": \"essai\", \"motif\": \"premiere\", \"base\": {\"numero\": 0, \"empreinte\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"apres\": {\"numero\": 1, \"empreinte\": \"3aa1b78027ec44fbe51b1504ffed948bf685ea09c1bcb6e7f40f6cd3026d6c7b\"}, \"lignes\": {\"sources\": [{\"id\": \"essai\", \"title\": \"Essai\"}], \"episodes\": [{\"guid\": \"e-1\", \"sourceId\": \"essai\", \"title\": \"Épisode 1\"}], \"oeuvres\": [], \"liens\": [], \"citations\": [], \"redirections\": []}}",
+    "sortie_hex": "7b226369746174696f6e73223a5b5d2c22657069736f646573223a5b7b2267756964223a22652d31222c22736f757263654964223a226573736169222c227469746c65223a22c3897069736f64652031227d5d2c226c69656e73223a5b5d2c226f657576726573223a5b5d2c227265646972656374696f6e73223a5b5d2c22736f7572636573223a5b7b226964223a226573736169222c227469746c65223a224573736169227d5d7d",
+    "sha256": "d75e70295bc737231d887c45d9cdd02fcf6100e9790571e8bba6e419d2f703a7"
+  }
+]

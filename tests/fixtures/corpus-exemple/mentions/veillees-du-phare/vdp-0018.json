@@ -1,0 +1,7 @@
+{
+  "id": "vdp-0018",
+  "itemId": "livre-herbier",
+  "sourceRef": { "sourceId": "veillees-du-phare", "episodeGuid": "veillee-08" },
+  "status": "discarded",
+  "kind": "citation"
+}

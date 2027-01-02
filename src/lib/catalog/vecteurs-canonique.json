@@ -1,0 +1,217 @@
+[
+  {
+    "id": "V01",
+    "genre": "valeur",
+    "sujet": "ordre simple",
+    "entree": "{\"b\":1,\"a\":2}",
+    "sortie_hex": "7b2261223a322c2262223a317d",
+    "sha256": "d3626ac30a87e6f7a6428233b3c68299976865fa5508e4267c5415c76af7a772"
+  },
+  {
+    "id": "V02",
+    "genre": "valeur",
+    "sujet": "ordre de « B », « a », « É », « é »",
+    "entree": "{\"\\u00e9\":1,\"\\u00c9\":2,\"a\":3,\"B\":4}",
+    "sortie_hex": "7b2242223a342c2261223a332c22c389223a322c22c3a9223a317d",
+    "sha256": "216d0e95637b2262cc8435d992589a8f79d068fc8d8c0eafb67508c9aecc2138"
+  },
+  {
+    "id": "V03",
+    "genre": "valeur",
+    "sujet": "unités UTF-16 contre points de code (« ﬁ » contre un émoji)",
+    "entree": "{\"\\ufb01\":1,\"\\ud83d\\ude00\":2}",
+    "sortie_hex": "7b22f09f9880223a322c22efac81223a317d",
+    "sha256": "14dc6c14e11d686bbd1332452e5c8dc999ac1479def9c87e945308b1b27d469b"
+  },
+  {
+    "id": "V04",
+    "genre": "valeur",
+    "sujet": "é composé et décomposé : aucune normalisation",
+    "entree": "[\"\\u00e9\",\"e\\u0301\"]",
+    "sortie_hex": "5b22c3a9222c2265cc81225d",
+    "sha256": "4f9aefe2a56dde33aa0522021cb5e8692f35b700043dbee664b3611e2b92f724"
+  },
+  {
+    "id": "V05",
+    "genre": "valeur",
+    "sujet": "émoji en valeur (paire de substitution)",
+    "entree": "\"\\ud83d\\ude00\"",
+    "sortie_hex": "22f09f988022",
+    "sha256": "7a0c50b92434b015545fe93ab723db2d4b2cdd14a441405624a9ce8be29f1d5a"
+  },
+  {
+    "id": "V06",
+    "genre": "valeur",
+    "sujet": "substitution isolée en valeur",
+    "entree": "\"\\ud800\"",
+    "erreur": "CHAINE_INVALIDE"
+  },
+  {
+    "id": "V07",
+    "genre": "valeur",
+    "sujet": "substitution isolée en clé",
+    "entree": "{\"\\udc00\":1}",
+    "erreur": "CHAINE_INVALIDE"
+  },
+  {
+    "id": "V08",
+    "genre": "valeur",
+    "sujet": "échappements, DEL et U+2028",
+    "entree": "\"\\u0000\\u001f\\b\\f\\n\\r\\t\\\"\\\\/\\u007f\\u2028\"",
+    "sortie_hex": "225c75303030305c75303031665c625c665c6e5c725c745c225c5c2f7fe280a822",
+    "sha256": "3aa9986b74ea5d9b194a6cb650eb75410b27e8c742bfc6655d0cdda0b5b9cc76"
+  },
+  {
+    "id": "V09",
+    "genre": "valeur",
+    "sujet": "bornes entières",
+    "entree": "[0,-1,9007199254740991,-9007199254740991]",
+    "sortie_hex": "5b302c2d312c393030373139393235343734303939312c2d393030373139393235343734303939315d",
+    "sha256": "d1f4b91349edc7ebd49ff1de73304f618c38a7456b5e36df82573d372466fff6"
+  },
+  {
+    "id": "V10",
+    "genre": "valeur",
+    "sujet": "zéro négatif",
+    "entree": "-0",
+    "sortie_hex": "30",
+    "sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9"
+  },
+  {
+    "id": "V11",
+    "genre": "valeur",
+    "sujet": "entier hors plage",
+    "entree": "9007199254740992",
+    "erreur": "NOMBRE_HORS_PLAGE"
+  },
+  {
+    "id": "V12",
+    "genre": "valeur",
+    "sujet": "nombre à virgule",
+    "entree": "1.5",
+    "erreur": "NOMBRE_NON_ENTIER"
+  },
+  {
+    "id": "V13",
+    "genre": "valeur",
+    "sujet": "profondeur 32",
+    "entree": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+    "sortie_hex": "5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d",
+    "sha256": "0a1731009840e8e7ccd8b1af7a7c61381043f415ae20dfad21a86d7f9f317edb"
+  },
+  {
+    "id": "V14",
+    "genre": "valeur",
+    "sujet": "profondeur 33",
+    "entree": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+    "erreur": "PROFONDEUR"
+  },
+  {
+    "id": "V15",
+    "genre": "valeur",
+    "sujet": "objet, liste et chaîne vides",
+    "entree": "{\"a\":[],\"b\":{},\"c\":\"\"}",
+    "sortie_hex": "7b2261223a5b5d2c2262223a7b7d2c2263223a22227d",
+    "sha256": "12db860d7676bcec84a4ea9fa9a3e39e8931c41b10d064b23ced53f06e15caae"
+  },
+  {
+    "id": "V16",
+    "genre": "valeur",
+    "sujet": "littéraux",
+    "entree": "[true,false,null]",
+    "sortie_hex": "5b747275652c66616c73652c6e756c6c5d",
+    "sha256": "4d0f18de2133118249c26acc481838d4f6bb6bc1de882d99abbd19ae9397e8df"
+  },
+  {
+    "id": "C01",
+    "genre": "corps",
+    "sujet": "clé en double",
+    "entree": "{\"a\":1,\"a\":2}",
+    "erreur": "CORPS_NON_CANONIQUE"
+  },
+  {
+    "id": "C02",
+    "genre": "corps",
+    "sujet": "espace",
+    "entree": "{\"a\": 1}",
+    "erreur": "CORPS_NON_CANONIQUE"
+  },
+  {
+    "id": "C03",
+    "genre": "corps",
+    "sujet": "« 1.0 »",
+    "entree": "{\"a\":1.0}",
+    "erreur": "CORPS_NON_CANONIQUE"
+  },
+  {
+    "id": "C04",
+    "genre": "corps",
+    "sujet": "« -0 »",
+    "entree": "{\"a\":-0}",
+    "erreur": "CORPS_NON_CANONIQUE"
+  },
+  {
+    "id": "C05",
+    "genre": "corps",
+    "sujet": "« é » échappé",
+    "entree": "{\"a\":\"\\u00e9\"}",
+    "erreur": "CORPS_NON_CANONIQUE"
+  },
+  {
+    "id": "C06",
+    "genre": "corps",
+    "sujet": "« é » tel quel : canonique",
+    "entree": "{\"a\":\"é\"}",
+    "sortie_hex": "7b2261223a22c3a9227d",
+    "sha256": "b3a092a6af48807fa9482b2ee140105575daa26d5b24b3c0e60a7e2dee6683b1"
+  },
+  {
+    "id": "E00",
+    "genre": "empreinte",
+    "sujet": "catalogue vide",
+    "entree": "{}",
+    "empreinte": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "id": "E01",
+    "genre": "empreinte",
+    "sujet": "une source, un épisode, deux œuvres",
+    "entree": "{\"sources\": [{\"id\": \"essai\", \"title\": \"Essai\"}], \"episodes\": [{\"guid\": \"e-1\", \"sourceId\": \"essai\", \"title\": \"Épisode 1\"}], \"oeuvres\": [{\"id\": \"00000002\", \"title\": \"B\"}, {\"id\": \"00000001\", \"title\": \"A\"}]}",
+    "empreinte": "bd68383a4ff4503262262337582bd199e6dcf3b267c83871a8a490e3dcaf156c"
+  },
+  {
+    "id": "E02",
+    "genre": "empreinte",
+    "sujet": "une œuvre, deux liens Deezer, 111 puis 222",
+    "entree": "{\"oeuvres\": [{\"id\": \"00000001\", \"title\": \"A\"}], \"liens\": [{\"id\": \"a758cc0b1f567903\", \"oeuvreId\": \"00000001\", \"liste\": \"lien\", \"rang\": 0, \"url\": \"https://www.deezer.com/album/111\", \"label\": \"Deezer\", \"kind\": \"streaming\"}, {\"id\": \"024cf8d7d5443310\", \"oeuvreId\": \"00000001\", \"liste\": \"lien\", \"rang\": 1, \"url\": \"https://www.deezer.com/album/222\", \"label\": \"Deezer\", \"kind\": \"streaming\"}]}",
+    "empreinte": "50ef0fc27c1073f300b0891da69498b49384f31a1724809c67ad42c54cf27906"
+  },
+  {
+    "id": "E03",
+    "genre": "empreinte",
+    "sujet": "les mêmes, rangs échangés : 222 puis 111",
+    "entree": "{\"oeuvres\": [{\"id\": \"00000001\", \"title\": \"A\"}], \"liens\": [{\"id\": \"a758cc0b1f567903\", \"oeuvreId\": \"00000001\", \"liste\": \"lien\", \"rang\": 1, \"url\": \"https://www.deezer.com/album/111\", \"label\": \"Deezer\", \"kind\": \"streaming\"}, {\"id\": \"024cf8d7d5443310\", \"oeuvreId\": \"00000001\", \"liste\": \"lien\", \"rang\": 0, \"url\": \"https://www.deezer.com/album/222\", \"label\": \"Deezer\", \"kind\": \"streaming\"}]}",
+    "empreinte": "419e793278bfed0db2995d01b7b420b47554d76fbbb387f392e4e07d7c3457c7"
+  },
+  {
+    "id": "E04",
+    "genre": "empreinte",
+    "sujet": "le lien 222 rattaché à une autre œuvre",
+    "entree": "{\"oeuvres\": [{\"id\": \"00000001\", \"title\": \"A\"}, {\"id\": \"00000002\", \"title\": \"B\"}], \"liens\": [{\"id\": \"a758cc0b1f567903\", \"oeuvreId\": \"00000001\", \"liste\": \"lien\", \"rang\": 0, \"url\": \"https://www.deezer.com/album/111\", \"label\": \"Deezer\", \"kind\": \"streaming\"}, {\"id\": \"ca94ef667dce2d5a\", \"oeuvreId\": \"00000002\", \"liste\": \"lien\", \"rang\": 0, \"url\": \"https://www.deezer.com/album/222\", \"label\": \"Deezer\", \"kind\": \"streaming\"}]}",
+    "empreinte": "6beaba0d71116dfe94092695766dfaaacdfd7e07fcc8319db59d43c784358f01"
+  },
+  {
+    "id": "K01",
+    "genre": "cle",
+    "sujet": "lien sans région",
+    "entree": "{\"oeuvreId\": \"00000001\", \"liste\": \"lien\", \"rang\": 0, \"url\": \"https://www.deezer.com/album/111\", \"label\": \"Deezer\", \"kind\": \"streaming\"}",
+    "cle": "a758cc0b1f567903"
+  },
+  {
+    "id": "K02",
+    "genre": "cle",
+    "sujet": "diffuseur avec région",
+    "entree": "{\"oeuvreId\": \"00000001\", \"liste\": \"diffuseur\", \"rang\": 0, \"url\": \"https://www.netflix.com/title/1\", \"name\": \"Netflix\", \"region\": \"BE\"}",
+    "cle": "e688b4e24249d3da"
+  }
+]

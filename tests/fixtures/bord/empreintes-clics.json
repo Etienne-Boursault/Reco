@@ -1,0 +1,168 @@
+{
+  "empreintes": [
+    {
+      "nom": "guid ordinaire",
+      "type": "youtube-fait",
+      "cible": "episode-42",
+      "empreinte": "a3311606691a34ec"
+    },
+    {
+      "nom": "adresse",
+      "type": "retirer-lien",
+      "cible": "https://example.org/a",
+      "empreinte": "1224682c3b5760fb"
+    },
+    {
+      "nom": "s\u00e9parateur : a + bc",
+      "type": "a",
+      "cible": "bc",
+      "empreinte": "40bb547d936bbd31"
+    },
+    {
+      "nom": "s\u00e9parateur : ab + c",
+      "type": "ab",
+      "cible": "c",
+      "empreinte": "6c032e631d39a14d"
+    },
+    {
+      "nom": "cible vide",
+      "type": "youtube-fait",
+      "cible": "",
+      "empreinte": "2b493d6da69038da"
+    },
+    {
+      "nom": "accents",
+      "type": "youtube-fait",
+      "cible": "\u00e9pisode \u00ab \u00e9 \u00bb \u00e0 la une",
+      "empreinte": "83027f055ffcec1c"
+    },
+    {
+      "nom": "emoji (paire de substitution)",
+      "type": "youtube-fait",
+      "cible": "\ud83d\ude00 \u00e9pisode",
+      "empreinte": "058e06d1d6858491"
+    },
+    {
+      "nom": "cible longue",
+      "type": "retirer-lien",
+      "cible": "https://example.org/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "empreinte": "684ba3cef9da1f7f"
+    }
+  ],
+  "cibles": [
+    {
+      "nom": "guid ordinaire",
+      "type": "youtube-fait",
+      "cible": "episode-42",
+      "valide": true
+    },
+    {
+      "nom": "guid de 120 unit\u00e9s",
+      "type": "youtube-fait",
+      "cible": "gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg",
+      "valide": true
+    },
+    {
+      "nom": "guid de 121 unit\u00e9s",
+      "type": "youtube-fait",
+      "cible": "ggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg",
+      "valide": false
+    },
+    {
+      "nom": "guid de 60 emoji (120 unit\u00e9s UTF-16)",
+      "type": "youtube-fait",
+      "cible": "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00",
+      "valide": true
+    },
+    {
+      "nom": "guid de 61 emoji (122 unit\u00e9s UTF-16)",
+      "type": "youtube-fait",
+      "cible": "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00",
+      "valide": false
+    },
+    {
+      "nom": "guid vide",
+      "type": "youtube-fait",
+      "cible": "",
+      "valide": false
+    },
+    {
+      "nom": "guid avec caract\u00e8re de contr\u00f4le",
+      "type": "youtube-fait",
+      "cible": "a\u0001b",
+      "valide": false
+    },
+    {
+      "nom": "guid avec DEL",
+      "type": "youtube-fait",
+      "cible": "a\u007fb",
+      "valide": false
+    },
+    {
+      "nom": "adresse https",
+      "type": "retirer-lien",
+      "cible": "https://example.org/a",
+      "valide": true
+    },
+    {
+      "nom": "adresse http",
+      "type": "retirer-lien",
+      "cible": "http://example.org/a",
+      "valide": true
+    },
+    {
+      "nom": "adresse en majuscules",
+      "type": "retirer-lien",
+      "cible": "HTTPS://EXAMPLE.ORG/A",
+      "valide": true
+    },
+    {
+      "nom": "adresse ftp",
+      "type": "retirer-lien",
+      "cible": "ftp://example.org/a",
+      "valide": false
+    },
+    {
+      "nom": "adresse sans sch\u00e9ma",
+      "type": "retirer-lien",
+      "cible": "example.org/a",
+      "valide": false
+    },
+    {
+      "nom": "adresse javascript",
+      "type": "retirer-lien",
+      "cible": "javascript:alert(1)",
+      "valide": false
+    },
+    {
+      "nom": "sch\u00e9ma seul",
+      "type": "retirer-lien",
+      "cible": "https://",
+      "valide": false
+    },
+    {
+      "nom": "adresse de 500 unit\u00e9s",
+      "type": "retirer-lien",
+      "cible": "https://example.org/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valide": true
+    },
+    {
+      "nom": "adresse de 501 unit\u00e9s",
+      "type": "retirer-lien",
+      "cible": "https://example.org/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valide": false
+    },
+    {
+      "nom": "adresse avec caract\u00e8re de contr\u00f4le",
+      "type": "retirer-lien",
+      "cible": "https://example.org/a\u0001",
+      "valide": false
+    },
+    {
+      "nom": "type inconnu",
+      "type": "autre",
+      "cible": "x",
+      "valide": false
+    }
+  ]
+}

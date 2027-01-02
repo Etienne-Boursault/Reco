@@ -1,0 +1,86 @@
+{
+  "variable": "RECO_PUBLICATION_ECOUTE_SOURCE",
+  "regle": "la forme d'une source : minuscules et chiffres, séparés par des tirets seuls, 1 à 64 caractères (FORMATS.source, formeSource) ; jugée par l'écoute et par le client de l'écran sans appeler l'écoute (PR07b-6, T1-7, F2)",
+  "cas": [
+    {
+      "nom": "une source simple",
+      "source": "un",
+      "valide": true
+    },
+    {
+      "nom": "minuscules et chiffres",
+      "source": "venus2",
+      "valide": true
+    },
+    {
+      "nom": "avec des tirets",
+      "source": "venus-prod-2",
+      "valide": true
+    },
+    {
+      "nom": "64 caractères",
+      "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valide": true
+    },
+    {
+      "nom": "65 caractères",
+      "source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valide": false
+    },
+    {
+      "nom": "vide",
+      "source": "",
+      "valide": false
+    },
+    {
+      "nom": "une majuscule",
+      "source": "Un",
+      "valide": false
+    },
+    {
+      "nom": "un espace final",
+      "source": "un ",
+      "valide": false
+    },
+    {
+      "nom": "une fin de ligne finale",
+      "source": "un\n",
+      "valide": false
+    },
+    {
+      "nom": "un tiret au début",
+      "source": "-un",
+      "valide": false
+    },
+    {
+      "nom": "un tiret à la fin",
+      "source": "un-",
+      "valide": false
+    },
+    {
+      "nom": "deux tirets de suite",
+      "source": "un--deux",
+      "valide": false
+    },
+    {
+      "nom": "un souligné",
+      "source": "un_deux",
+      "valide": false
+    },
+    {
+      "nom": "un point",
+      "source": "un.deux",
+      "valide": false
+    },
+    {
+      "nom": "un accent",
+      "source": "unè",
+      "valide": false
+    },
+    {
+      "nom": "une barre oblique",
+      "source": "un/deux",
+      "valide": false
+    }
+  ]
+}

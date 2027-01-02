@@ -1,0 +1,8 @@
+{
+  "id": "vdp-0003",
+  "itemId": "livre-herbier",
+  "sourceRef": { "sourceId": "veillees-du-phare", "episodeGuid": "veillee-02" },
+  "status": "validated",
+  "kind": "reco",
+  "recommendedBy": "Armel Quéré"
+}

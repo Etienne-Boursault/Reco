@@ -1,0 +1,1 @@
+{"v":1,"commande":"lever","code":2,"issue":"configuration","texte":"[publieur] RECO_PUBLICATION_VERROU ne vaut pas 1 : le lanceur n’a pas pris le verrou de publication/ (D4) ; rien n’est écrit","apres":{"c":null,"blocages":[],"envoiEnCours":false}}

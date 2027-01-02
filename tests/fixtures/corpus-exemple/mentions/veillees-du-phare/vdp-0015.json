@@ -1,0 +1,8 @@
+{
+  "id": "vdp-0015",
+  "itemId": "autre-boussole",
+  "sourceRef": { "sourceId": "veillees-du-phare", "episodeGuid": "veillee-08" },
+  "status": "validated",
+  "kind": "reco",
+  "recommendedBy": "Maïwenn Toulec"
+}

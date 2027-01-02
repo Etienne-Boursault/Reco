@@ -1,0 +1,41 @@
+{
+  "resultCount": 4,
+  "results": [
+    {
+      "wrapperType": "track",
+      "kind": "podcast",
+      "collectionId": 160879442,
+      "collectionName": "Les pieds sur terre",
+      "artistName": "France Culture",
+      "collectionViewUrl": "https://podcasts.apple.com/fr/podcast/les-pieds-sur-terre/id160879442?uo=4",
+      "country": "FRA"
+    },
+    {
+      "wrapperType": "track",
+      "kind": "podcast",
+      "collectionId": 1650981540,
+      "collectionName": "Les Pieds sur terre : la sélection des auditeurs et auditrices",
+      "artistName": "France Culture",
+      "collectionViewUrl": "https://podcasts.apple.com/fr/podcast/les-pieds-sur-terre-la-s%C3%A9lection-des-auditeurs-et-auditrices/id1650981540?uo=4",
+      "country": "FRA"
+    },
+    {
+      "wrapperType": "track",
+      "kind": "podcast",
+      "collectionId": 1650981094,
+      "collectionName": "La vie sexuelle des Pieds sur terre",
+      "artistName": "France Culture",
+      "collectionViewUrl": "https://podcasts.apple.com/fr/podcast/la-vie-sexuelle-des-pieds-sur-terre/id1650981094?uo=4",
+      "country": "FRA"
+    },
+    {
+      "wrapperType": "track",
+      "kind": "podcast",
+      "collectionId": 1650982063,
+      "collectionName": "Les Pieds sur terre : changer le monde",
+      "artistName": "France Culture",
+      "collectionViewUrl": "https://podcasts.apple.com/fr/podcast/les-pieds-sur-terre-changer-le-monde/id1650982063?uo=4",
+      "country": "FRA"
+    }
+  ]
+}

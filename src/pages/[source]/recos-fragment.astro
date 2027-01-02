@@ -1,0 +1,40 @@
+---
+/**
+ * `/[source]/recos-fragment` — la vue « toutes les recos », SANS gabarit.
+ *
+ * `partial = true` : Astro émet ce fichier sans `<html>`, sans `<head>`, sans
+ * scripts — juste le balisage. C'est ce que l'onglet de l'accueil récupère au
+ * premier clic, pour l'injecter dans la page déjà chargée. Réutiliser
+ * `/[source]/recos` aurait fonctionné, mais aurait transféré un document
+ * complet dont on jette 90 % — styles et scripts sont déjà là.
+ *
+ * Les styles des cartes voyagent avec elles : Astro les met dans la feuille
+ * commune du site, pas en ligne dans le fragment. Le contenu injecté est donc
+ * mis en forme sans rien charger de plus.
+ *
+ * Dans la V2, le fragment porte le `p` de sa publication (`data-publication`
+ * sur son premier élément, `03` § 8.3, PR06-D21) : chargé sous `?p=`, il dit
+ * la publication qu'il sert, et le test « Cache » la compare à l'adresse.
+ */
+export const partial = true;
+
+import { lecteur, publicationDe } from '../../lib/catalog/reader';
+import { donneesDeSource, pasTrouve } from '../../lib/pages/parametres';
+
+import AllRecosView from '../../components/AllRecosView.astro';
+import { loadCatalogData } from '../../utils/sourceCatalogData';
+
+const donnees = await donneesDeSource(lecteur(Astro), Astro.params);
+if (donnees === null) return pasTrouve();
+const { source } = donnees;
+const { recos, epByGuid, types, oeuvres } = await loadCatalogData(lecteur(Astro), source.id);
+---
+
+<AllRecosView
+  sourceId={source.id}
+  recos={recos}
+  epByGuid={epByGuid}
+  types={types}
+  oeuvres={oeuvres}
+  publication={publicationDe(Astro)}
+/>

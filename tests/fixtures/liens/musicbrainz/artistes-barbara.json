@@ -1,0 +1,8 @@
+{
+  "count": 2,
+  "offset": 0,
+  "artists": [
+    {"id": "eeeeeeee-eeee-4eee-8eee-000000000001", "score": 100, "type": "Person", "name": "Barbara", "sort-name": "Barbara", "disambiguation": "chanteuse française"},
+    {"id": "eeeeeeee-eeee-4eee-8eee-000000000002", "score": 100, "type": "Person", "name": "Barbara", "sort-name": "Barbara", "disambiguation": "autre chanteuse"}
+  ]
+}

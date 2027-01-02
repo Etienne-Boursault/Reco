@@ -1,0 +1,44 @@
+# syntax=docker/dockerfile:1.6
+#
+# Reco V2 : l'image `site`, le serveur du site d'essai seul (PR-ATELIER, plan du 25/11/2026, tranche B1b ; ATELIER-D9).
+# Garde : tests/test_atelier_images.py (CMP-11). Même contexte et même `NODE_EMPREINTE` que `Dockerfile.chaine` :
+#
+#   docker build -f deploy/venus-v2/Dockerfile.node --target service|essais \
+#     --build-arg NODE_EMPREINTE=sha256:… --build-arg SITE_URL=<adresse du site d'essai> --build-arg VERSION=<version> \
+#     -t reco-v2-site:<version> .
+#
+# `SITE_URL` : l'adresse du site d'essai, donnée à la construction ; l'étage `construction` refuse de construire sans elle.
+ARG NODE_EMPREINTE
+
+# Les dépendances de développement et le code : les tests Linux du lanceur se jouent ici (PR07v H8, § 9.2). L'utilisateur
+# `node` (uid 1000), pas root : un test de droits de fichier n'y a pas le même sens.
+FROM node:24.11.1-slim@${NODE_EMPREINTE} AS essais
+RUN mkdir /app && chown 1000:1000 /app
+WORKDIR /app
+USER 1000:1000
+COPY --chown=1000:1000 package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY --chown=1000:1000 . .
+
+FROM essais AS construction
+ARG SITE_URL
+ENV SITE_URL=${SITE_URL}
+# Le refus est ici : `astro.config.mjs` ne l'exige que sous NODE_ENV=production ou CI=true, que cet étage ne pose pas.
+RUN test -n "$SITE_URL" && npm run build
+# Le `buildId` du site (`buildIdDe`, src/server/catalogue/routes.mjs) ; vide jusqu'au 31/12/2026 : seul le déploiement de l'hébergeur
+# écrivait ce fichier. Après le build, pour qu'une nouvelle version d'un code inchangé ne le refasse pas ; mal formée, elle refuse.
+ARG VERSION
+RUN printf '%s\n' "$VERSION" | grep -Ex '[0-9a-f]{12}' > dist/client/version.txt
+
+# Le code est dans l'image, jamais monté (D9). Le `site` du compose n'a pas de `command` : c'est ce `CMD` qui lance le
+# serveur (`server.mjs`, comme `npm start` sans `.env` : l'environnement vient du compose).
+FROM node:24.11.1-slim@${NODE_EMPREINTE} AS service
+ENV NODE_ENV=production
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --no-audit --no-fund
+COPY --from=construction /app/dist ./dist
+COPY server.mjs ./
+COPY src ./src
+USER 1000:1000
+CMD ["node", "./server.mjs"]

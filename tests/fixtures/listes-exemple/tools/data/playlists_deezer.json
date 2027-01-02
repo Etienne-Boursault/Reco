@@ -1,0 +1,8 @@
+{
+  "compte": "exemple",
+  "playlists": {
+    "Toutes les recos musicales": { "id": 9000, "titres": [1, 2, 3, 4, 5] },
+    "Saison 1": { "id": 9001, "titres": [1, 2] },
+    "Saison 2": { "id": 9002, "titres": [3, 4, 5] }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "description": "Les adresses distinctes du corpus et ce qu’en disent les règles des liens du TS (plan 2c § 8). Une valeur absente vaut sa valeur par défaut : l’adresse elle-même pour canoniser, cleAdresse, formeFixe et cleSure, false pour estRecherche, vide pour natures et libelles. Écrit par scripts/fidelite-liens.ts ; Python doit rendre les mêmes lignes (tests/test_liens_cas.py).",
+  "commit": "f5b2bfbc",
+  "adresses": [
+    {"url":"https://boutique.example.org/album/brisants","plateforme":"boutique.example.org","libelles":[["Boutique des Goélands","Boutique des Goélands"]]},
+    {"url":"https://boutique.example.org/album/refuse","plateforme":"boutique.example.org","libelles":[["Boutique refusée","Boutique refusée"]]}
+  ]
+}

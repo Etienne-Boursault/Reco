@@ -1,0 +1,6 @@
+# Modèle de env/base.env : les identifiants de la base du site d'essai. Des noms seuls (CMP-12) :
+# Étienne remplit lui-même le vrai fichier, en mode 600, jamais ici.
+MARIADB_DATABASE=
+MARIADB_USER=
+MARIADB_PASSWORD=
+MARIADB_RANDOM_ROOT_PASSWORD=

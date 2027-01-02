@@ -1,0 +1,79 @@
+{
+  "description": "Table de cas de la règle d'accord des ISBN (PR 4b des liens, ISBN-MULTI A, 14/12/2026), écrite à la main : chaque attendu est en dur. Jouée par tests/test_isbn_accord.py (Python) et, en T2, par accordIsbn.test.ts (TS). Une copie (carte ou fiche) est { isbn, isbns } : isbn est un ISBN-13 ou null, isbns un texte d'ISBN-13 séparés par une espace, ou null. Les chiffres sont de vrais ISBN-13 à clé juste : X = 9780306406157, Y = 9780470059029, Z = 9781861972712, W = 9780134685991.",
+  "lecture": {
+    "ensemble": "Pour chaque cas, l'ensemble d'ISBN de la copie, dans l'ordre : l'isbn d'abord, puis les mots de isbns qui n'y sont pas déjà. Les mots se séparent par n'importe quelle suite d'espaces ; un isbn ou un isbns vide, blanc ou null ne donne rien.",
+    "accord": "Pour chaque cas, l'accord entre l'ensemble de la carte et celui de la fiche. Valeurs : 'aucun' (pas d'écart), 'C2' (la carte a des ISBN, la fiche n'en a pas), 'C3' (les deux en ont, sans aucun ISBN commun). Le texte 'C2' et 'C3' est celui des écarts du catalogue.",
+    "reference": "ISBN-MULTI A, tour 1, R2. Pour chaque cas, une fiche et ses cartes dans l'ordre : pour chaque carte, vrai si elle est candidate à un écart d'ISBN (C2 ou C3). La référence est l'ensemble de la fiche, sinon celui de la première carte qui a des ISBN ; cette première carte reste candidate (elle donne le C2), une carte d'accord avec la référence ne l'est plus, une carte sans rien de commun avec elle l'est (C3). Une carte sans ISBN ne l'est jamais."
+  },
+  "ensemble": [
+    {"nom": "ni isbn ni isbns", "copie": {"isbn": null, "isbns": null}, "attendu": []},
+    {"nom": "chaînes vides", "copie": {"isbn": "", "isbns": ""}, "attendu": []},
+    {"nom": "isbns fait d'espaces seulement", "copie": {"isbn": null, "isbns": "   "}, "attendu": []},
+    {"nom": "isbn seul", "copie": {"isbn": "9780306406157", "isbns": null}, "attendu": ["9780306406157"]},
+    {"nom": "isbn et isbns qui le contient en tête", "copie": {"isbn": "9780306406157", "isbns": "9780306406157 9780470059029"}, "attendu": ["9780306406157", "9780470059029"]},
+    {"nom": "isbn absent de isbns : il passe devant", "copie": {"isbn": "9781861972712", "isbns": "9780306406157 9780470059029"}, "attendu": ["9781861972712", "9780306406157", "9780470059029"]},
+    {"nom": "isbns sans isbn (écrit à la main)", "copie": {"isbn": null, "isbns": "9780470059029 9780306406157"}, "attendu": ["9780470059029", "9780306406157"]},
+    {"nom": "espaces doubles, de tête et de fin", "copie": {"isbn": null, "isbns": "  9780306406157   9780470059029 "}, "attendu": ["9780306406157", "9780470059029"]},
+    {"nom": "doublon dans isbns", "copie": {"isbn": null, "isbns": "9780306406157 9780470059029 9780306406157"}, "attendu": ["9780306406157", "9780470059029"]},
+    {"nom": "isbn avec des espaces autour", "copie": {"isbn": " 9780306406157 ", "isbns": null}, "attendu": ["9780306406157"]}
+  ],
+  "accord": [
+    {"nom": "carte vide, fiche vide", "carte": {"isbn": null, "isbns": null}, "fiche": {"isbn": null, "isbns": null}, "attendu": "aucun"},
+    {"nom": "carte vide (chaînes vides), fiche vide", "carte": {"isbn": "", "isbns": ""}, "fiche": {"isbn": null, "isbns": null}, "attendu": "aucun"},
+    {"nom": "carte vide, fiche non vide : une carte sans ISBN ne dit rien", "carte": {"isbn": null, "isbns": null}, "fiche": {"isbn": "9780306406157", "isbns": null}, "attendu": "aucun"},
+    {"nom": "carte vide, fiche avec une liste", "carte": {"isbn": null, "isbns": null}, "fiche": {"isbn": "9780306406157", "isbns": "9780306406157 9780470059029"}, "attendu": "aucun"},
+    {"nom": "carte non vide, fiche vide", "carte": {"isbn": "9780306406157", "isbns": null}, "fiche": {"isbn": null, "isbns": null}, "attendu": "C2"},
+    {"nom": "carte avec isbns seul, fiche vide", "carte": {"isbn": null, "isbns": "9780306406157 9780470059029"}, "fiche": {"isbn": null, "isbns": null}, "attendu": "C2"},
+    {"nom": "même isbn des deux côtés", "carte": {"isbn": "9780306406157", "isbns": null}, "fiche": {"isbn": "9780306406157", "isbns": null}, "attendu": "aucun"},
+    {"nom": "un ISBN commun, ni le premier de l'un ni de l'autre", "carte": {"isbn": "9780306406157", "isbns": "9780306406157 9780470059029"}, "fiche": {"isbn": "9781861972712", "isbns": "9781861972712 9780470059029"}, "attendu": "aucun"},
+    {"nom": "carte « Y X », fiche « X »", "carte": {"isbn": "9780470059029", "isbns": "9780470059029 9780306406157"}, "fiche": {"isbn": "9780306406157", "isbns": null}, "attendu": "aucun"},
+    {"nom": "carte « Y », fiche « X Y » : le commun est le second de la fiche", "carte": {"isbn": "9780470059029", "isbns": null}, "fiche": {"isbn": "9780306406157", "isbns": "9780306406157 9780470059029"}, "attendu": "aucun"},
+    {"nom": "isbn de la carte, isbns seul sur la fiche", "carte": {"isbn": "9780470059029", "isbns": null}, "fiche": {"isbn": null, "isbns": "9780306406157 9780470059029"}, "attendu": "aucun"},
+    {"nom": "espaces doubles : le commun se trouve quand même", "carte": {"isbn": null, "isbns": "9780306406157  9780470059029"}, "fiche": {"isbn": null, "isbns": " 9780470059029 9781861972712"}, "attendu": "aucun"},
+    {"nom": "deux ISBN différents", "carte": {"isbn": "9780306406157", "isbns": null}, "fiche": {"isbn": "9780470059029", "isbns": null}, "attendu": "C3"},
+    {"nom": "deux listes disjointes", "carte": {"isbn": "9780306406157", "isbns": "9780306406157 9780470059029"}, "fiche": {"isbn": "9781861972712", "isbns": "9781861972712 9780134685991"}, "attendu": "C3"},
+    {"nom": "carte « Z », fiche « X Y »", "carte": {"isbn": "9781861972712", "isbns": null}, "fiche": {"isbn": "9780306406157", "isbns": "9780306406157 9780470059029"}, "attendu": "C3"},
+    {"nom": "carte avec une liste, fiche avec un isbn seul : un commun suffit", "carte": {"isbn": null, "isbns": "9780306406157 9780470059029"}, "fiche": {"isbn": "9780306406157", "isbns": null}, "attendu": "aucun"}
+  ],
+  "reference": [
+    {"nom": "fiche vide, deux éditions d'un même livre : la première carte donne le C2, la seconde est d'accord avec elle", "fiche": {"isbn": null, "isbns": null}, "cartes": [{"isbn": "9780306406157", "isbns": "9780306406157 9780470059029"}, {"isbn": "9780470059029", "isbns": "9780470059029 9780306406157"}], "attendu": [true, false]},
+    {"nom": "fiche vide, deux cartes sans rien de commun : toutes deux en écart (C3)", "fiche": {"isbn": null, "isbns": null}, "cartes": [{"isbn": "9780306406157", "isbns": null}, {"isbn": "9781861972712", "isbns": null}], "attendu": [true, true]},
+    {"nom": "fiche vide, deux cartes au même ISBN : la seconde est d'accord", "fiche": {"isbn": null, "isbns": null}, "cartes": [{"isbn": "9780306406157", "isbns": null}, {"isbn": "9780306406157", "isbns": null}], "attendu": [true, false]},
+    {"nom": "fiche vide, une carte sans ISBN d'abord : la référence est la première carte qui en a", "fiche": {"isbn": null, "isbns": null}, "cartes": [{"isbn": null, "isbns": null}, {"isbn": "9780306406157", "isbns": null}, {"isbn": "9780470059029", "isbns": "9780470059029 9780306406157"}], "attendu": [false, true, false]},
+    {"nom": "fiche vide, trois cartes : la troisième n'a rien de commun avec la première", "fiche": {"isbn": null, "isbns": null}, "cartes": [{"isbn": "9780306406157", "isbns": null}, {"isbn": "9780470059029", "isbns": "9780470059029 9780306406157"}, {"isbn": "9781861972712", "isbns": null}], "attendu": [true, false, true]},
+    {"nom": "fiche vide, aucune carte n'a d'ISBN : aucune en écart", "fiche": {"isbn": null, "isbns": null}, "cartes": [{"isbn": null, "isbns": null}, {"isbn": "", "isbns": "  "}], "attendu": [false, false]},
+    {"nom": "fiche avec un ISBN : la référence est la fiche, chaque carte se juge contre elle", "fiche": {"isbn": "9780306406157", "isbns": null}, "cartes": [{"isbn": "9780470059029", "isbns": "9780470059029 9780306406157"}, {"isbn": "9781861972712", "isbns": null}, {"isbn": null, "isbns": null}], "attendu": [false, true, false]},
+    {"nom": "fiche avec un ISBN : deux cartes sans rien de commun avec elle sont toutes deux en écart, même si elles s'accordent entre elles", "fiche": {"isbn": "9780306406157", "isbns": null}, "cartes": [{"isbn": "9781861972712", "isbns": null}, {"isbn": "9781861972712", "isbns": null}], "attendu": [true, true]}
+  ],
+  "suite": {
+    "lecture": "Règle de suite : un isbn changé ou effacé sur une copie emporte isbns. 'isbns' est le texte avant le changement, 'nouvel_isbn' le nouvel isbn de la copie (null : effacé). Attendu : le nouvel isbns (texte) ou null (effacé). Un nouvel isbn présent dans la liste passe en tête, les autres gardent leur ordre ; sinon la liste est effacée.",
+    "cas": [
+      {"nom": "isbn effacé", "isbns": "9780306406157 9780470059029", "nouvel_isbn": null, "attendu": null},
+      {"nom": "isbn remplacé par un autre de la liste : il passe en tête", "isbns": "9780306406157 9780470059029", "nouvel_isbn": "9780470059029", "attendu": "9780470059029 9780306406157"},
+      {"nom": "le troisième passe en tête, les autres gardent leur ordre", "isbns": "9780306406157 9780470059029 9781861972712", "nouvel_isbn": "9781861972712", "attendu": "9781861972712 9780306406157 9780470059029"},
+      {"nom": "isbn inchangé (déjà en tête) : la liste ne bouge pas", "isbns": "9780306406157 9780470059029", "nouvel_isbn": "9780306406157", "attendu": "9780306406157 9780470059029"},
+      {"nom": "nouvel isbn hors de la liste : la liste est effacée", "isbns": "9780306406157 9780470059029", "nouvel_isbn": "9781861972712", "attendu": null},
+      {"nom": "pas de liste, un nouvel isbn : rien à garder", "isbns": null, "nouvel_isbn": "9780306406157", "attendu": null},
+      {"nom": "pas de liste, isbn effacé", "isbns": null, "nouvel_isbn": null, "attendu": null}
+    ]
+  },
+  "forme": {
+    "lecture": "Contrôle de forme du texte isbns, avant toute écriture (Python seulement : l'écriture est un outil Python). 'valide' dit si le texte passe. Le texte est canonique : des ISBN-13 à clé juste, séparés par une seule espace, sans espace de tête ni de fin, sans doublon.",
+    "cas": [
+      {"nom": "un ISBN", "isbns": "9780306406157", "valide": true},
+      {"nom": "deux ISBN", "isbns": "9780306406157 9780470059029", "valide": true},
+      {"nom": "texte vide", "isbns": "", "valide": false},
+      {"nom": "espaces seulement", "isbns": "  ", "valide": false},
+      {"nom": "espace double", "isbns": "9780306406157  9780470059029", "valide": false},
+      {"nom": "espace de fin", "isbns": "9780306406157 ", "valide": false},
+      {"nom": "clé fausse", "isbns": "9780306406158", "valide": false},
+      {"nom": "un mot sur deux a une clé fausse", "isbns": "9780306406157 9780470059020", "valide": false},
+      {"nom": "ISBN-10", "isbns": "0306406152", "valide": false},
+      {"nom": "tirets", "isbns": "978-0-306-40615-7", "valide": false},
+      {"nom": "lettres", "isbns": "97803064061X7", "valide": false},
+      {"nom": "doublon", "isbns": "9780306406157 9780470059029 9780306406157", "valide": false},
+      {"nom": "pas un texte (nombre)", "isbns": 9780306406157, "valide": false},
+      {"nom": "pas un texte (liste)", "isbns": ["9780306406157"], "valide": false}
+    ]
+  }
+}

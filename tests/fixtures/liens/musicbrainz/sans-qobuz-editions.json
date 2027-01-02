@@ -1,0 +1,17 @@
+{
+  "release-count": 1,
+  "release-offset": 0,
+  "releases": [
+    {
+      "id": "66666666-6666-4666-8666-000000000001",
+      "title": "Civilisation",
+      "status": "Official",
+      "country": "FR",
+      "date": "2021-11-19",
+      "relations": [
+        {"type": "discogs", "target-type": "url", "url": {"resource": "https://www.discogs.com/release/3"}},
+        {"type": "streaming", "target-type": "url", "url": {"resource": "https://open.spotify.com/album/3"}}
+      ]
+    }
+  ]
+}

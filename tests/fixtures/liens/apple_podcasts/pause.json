@@ -1,0 +1,41 @@
+{
+  "resultCount": 4,
+  "results": [
+    {
+      "wrapperType": "track",
+      "kind": "podcast",
+      "collectionId": 1449979526,
+      "collectionName": "PAUSE - le podcast d’Alexandre Mars",
+      "artistName": "Alexandre Mars",
+      "collectionViewUrl": "https://podcasts.apple.com/fr/podcast/pause-le-podcast-dalexandre-mars/id1449979526?uo=4",
+      "country": "FRA"
+    },
+    {
+      "wrapperType": "track",
+      "kind": "podcast",
+      "collectionId": 1659325543,
+      "collectionName": "Pause Latte",
+      "artistName": "Jessica De Praeter",
+      "collectionViewUrl": "https://podcasts.apple.com/fr/podcast/pause-latte/id1659325543?uo=4",
+      "country": "FRA"
+    },
+    {
+      "wrapperType": "track",
+      "kind": "podcast",
+      "collectionId": 1089088546,
+      "collectionName": "La pause Fitness",
+      "artistName": "Fitnessmith",
+      "collectionViewUrl": "https://podcasts.apple.com/fr/podcast/la-pause-fitness/id1089088546?uo=4",
+      "country": "FRA"
+    },
+    {
+      "wrapperType": "track",
+      "kind": "podcast",
+      "collectionId": 1597745956,
+      "collectionName": "La Pause géopolitique",
+      "artistName": "Major-Prépa, Anne Battistoni",
+      "collectionViewUrl": "https://podcasts.apple.com/fr/podcast/la-pause-g%C3%A9opolitique/id1597745956?uo=4",
+      "country": "FRA"
+    }
+  ]
+}

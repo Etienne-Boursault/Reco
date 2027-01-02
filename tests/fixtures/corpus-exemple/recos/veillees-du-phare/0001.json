@@ -1,0 +1,14 @@
+{
+  "id": "vdp-0001",
+  "sourceId": "veillees-du-phare",
+  "episodeGuid": "veillee-01",
+  "title": "Les Marées de verre",
+  "types": ["film"],
+  "creator": "Ysolde Marchetti",
+  "year": 2019,
+  "status": "validated",
+  "kind": "reco",
+  "recommendedBy": "Odile Sarrasin",
+  "timestamp": "00:41:10",
+  "quote": "Regardez-le un soir de pluie."
+}

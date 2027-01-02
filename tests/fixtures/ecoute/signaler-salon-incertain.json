@@ -1,0 +1,1 @@
+{"v":1,"commande":"signaler","code":1,"issue":"incertaine","texte":"alerte connexion écrite dans alertes.jsonl ; l’envoi au salon n’est pas confirmé : elle a peut-être été reçue, la raison est au journal d’erreurs","apres":{"c":null,"blocages":[],"envoiEnCours":false}}

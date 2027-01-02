@@ -1,0 +1,68 @@
+{
+  "release-count": 6,
+  "release-offset": 0,
+  "releases": [
+    {
+      "id": "22222222-2222-4222-8222-000000000001",
+      "title": "Civilisation",
+      "status": "Official",
+      "country": "XW",
+      "date": "2021-11-19",
+      "relations": [
+        {"type": "discogs", "target-type": "url", "url": {"resource": "https://www.discogs.com/release/1"}},
+        {"type": "streaming", "target-type": "url", "url": {"resource": "https://www.qobuz.com/gb-en/album/civilisation-orelsan/0060075472911"}}
+      ]
+    },
+    {
+      "id": "22222222-2222-4222-8222-000000000002",
+      "title": "Civilisation (édition ultime)",
+      "status": "Official",
+      "country": "FR",
+      "date": "2021-12-10",
+      "relations": [
+        {"type": "streaming", "target-type": "url", "url": {"resource": "https://www.qobuz.com/fr-fr/album/civilisation-ultime-orelsan/0060075480022"}}
+      ]
+    },
+    {
+      "id": "22222222-2222-4222-8222-000000000003",
+      "title": "Civilisation (deluxe)",
+      "status": "Official",
+      "country": "FR",
+      "date": "2022-01-14",
+      "relations": [
+        {"type": "streaming", "target-type": "url", "url": {"resource": "https://www.qobuz.com/fr-fr/album/civilisation-deluxe-orelsan/0060075480033"}}
+      ]
+    },
+    {
+      "id": "22222222-2222-4222-8222-000000000004",
+      "title": "Civilisation",
+      "status": "Official",
+      "country": "FR",
+      "date": "2021-11-19",
+      "relations": [
+        {"type": "streaming", "target-type": "url", "url": {"resource": "https://music.apple.com/fr/album/civilisation/1"}}
+      ]
+    },
+    {
+      "id": "22222222-2222-4222-8222-000000000005",
+      "title": "Civilisation",
+      "status": "Promotion",
+      "country": "FR",
+      "date": "2021-11-01",
+      "relations": [
+        {"type": "streaming", "target-type": "url", "url": {"resource": "http://www.qobuz.com/fr-fr/album/civilisation-orelsan/0060075472900"}}
+      ]
+    },
+    {
+      "id": "22222222-2222-4222-8222-000000000006",
+      "title": "Civilisation",
+      "status": "Official",
+      "country": "XE",
+      "date": "2021-11-20",
+      "relations": [
+        {"type": "streaming", "target-type": "url", "url": {"resource": "https://open.qobuz.com/album/0060075472911"}},
+        {"type": "streaming", "target-type": "url", "url": {"resource": "https://play.qobuz.com/album/0060075472911"}}
+      ]
+    }
+  ]
+}

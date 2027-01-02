@@ -1,0 +1,12 @@
+{
+  "compte": "exemple",
+  "listes": {
+    "film": { "id": 1, "traitees": [], "url": "https://www.senscritique.com/liste/veillees_films/1", "ajoutees": ["les-marees", "la-lanterne", "le-phare"] },
+    "serie": { "id": 2, "traitees": [], "url": "https://www.senscritique.com/liste/veillees_series/2", "ajoutees": ["la-cale"] },
+    "livre": { "id": 3, "traitees": [], "url": "https://www.senscritique.com/liste/veillees_livres/3", "ajoutees": ["l-herbier"] },
+    "bd": { "id": 4, "traitees": [], "url": "https://www.senscritique.com/liste/veillees_bd/4", "ajoutees": ["la-gouttiere"] }
+  },
+  "evoquees": {
+    "film": { "id": 5, "traitees": [], "url": "https://www.senscritique.com/liste/veillees_films_evoques/5", "ajoutees": ["la-boussole", "le-bigorneau"] }
+  }
+}

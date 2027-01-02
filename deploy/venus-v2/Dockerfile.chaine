@@ -1,0 +1,62 @@
+# syntax=docker/dockerfile:1.6
+#
+# Reco V2 : les images `chaine` et `publieur` (PR-ATELIER, plan du 25/11/2026, tranche B1b ; ATELIER-D9). Garde :
+# tests/test_atelier_images.py (CMP-11). Le contexte est le dépôt tiré d'un commit (`git archive`), jamais le dossier de
+# travail : aucun `.env` ni donnée réelle n'y entre.
+#
+#   docker build -f deploy/venus-v2/Dockerfile.chaine --target chaine|publieur \
+#     --build-arg BASE=<l'image de la V1 en service> --build-arg NODE_EMPREINTE=sha256:… -t reco-v2-<étage>:<version> .
+#
+# `BASE` : l'image de la V1 (Whisper, ffmpeg, deno et Python y sont déjà ; on ne la reconstruit pas). `NODE_EMPREINTE` :
+# l'empreinte de `node:24.11.1-slim`, donnée à la construction (elle n'est écrite nulle part dans le dépôt) ; sans elle,
+# `FROM node:…@` échoue au lieu de tirer un Node non épinglé. `Dockerfile.node` lit la même valeur.
+ARG BASE
+ARG NODE_EMPREINTE
+
+FROM node:24.11.1-slim@${NODE_EMPREINTE} AS noeud
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --no-audit --no-fund
+
+# Le code de la V2 sur l'image de la V1. `/ecoute` : le volume nommé de la socket reprend ce propriétaire à sa première
+# création ; sans lui, l'écoute (uid 1000) ne peut pas y créer la socket. `/v1` : le même geste, pour une autre raison :
+# c'est le parent des deux montages du clone de la V1 (`/v1/src/content`, `/v1/.git`) ; absent de l'image, Docker le crée
+# au nom de root, et git, qui contrôle le propriétaire de la racine de l'arbre, refuse alors ce dépôt (« detected dubious ownership in
+# repository at '/v1' », amorçage en production, 26/11/2026). `pip install` ne fait rien quand les versions
+# sont celles de la V1 ; `pip check` échoue si elles se contredisent.
+#
+# Tesseract (PR-BANDEAUX, B3b ; demande d'Étienne du 30/11/2026 : lire les bandeaux affichés à l'écran) : le premier paquet
+# système ajouté à l'image de la chaîne. Sa ligne passe avant `COPY . /app`, pour que la couche ne soit pas refaite à chaque
+# commit ; `publieur` en hérite.
+FROM ${BASE} AS chaine
+USER root
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-fra tesseract-ocr-eng \
+ && rm -rf /var/lib/apt/lists/*
+# Obscura 0.2.6 (PR 6b, T4, 26/12/2026 ; accord d'Étienne du 13/12 pour cette archive) : le navigateur sans tête qui lit les
+# pages Qobuz (`qobuz_obscura.py`, mode `serve`). L'archive de la version, jamais une variante `stealth` ni `no-render`, est
+# vérifiée par sa somme SHA-256 avant d'être ouverte ; `test -x` fait échouer la construction, et non la chaîne, si
+# l'archive n'a pas la forme attendue. Avant `COPY . /app` : la couche n'est pas refaite à chaque commit.
+# `RECO_OBSCURA` donne au code le binaire (hors du PATH) ; le garde-fou `RECO_QOBUZ_PAGES` reste dans l'environnement (`env/chaine.env`).
+RUN python3 -c "import urllib.request; urllib.request.urlretrieve('https://github.com/h4ckf0r0day/obscura/releases/download/v0.2.6/obscura-x86_64-linux.tar.gz', '/tmp/obscura.tar.gz')" \
+ && echo "eed986e478c5ec5439f531f2d7fb6b0e36a356f1df7a6c44a8e8fd4f2486bd76  /tmp/obscura.tar.gz" | sha256sum -c - \
+ && mkdir /opt/obscura \
+ && tar -xzf /tmp/obscura.tar.gz -C /opt/obscura \
+ && rm /tmp/obscura.tar.gz \
+ && test -x /opt/obscura/obscura \
+ && test -x /opt/obscura/obscura-worker
+ENV RECO_OBSCURA=/opt/obscura/obscura
+COPY . /app
+RUN pip install -r /app/tools/requirements.txt && pip check \
+ && mkdir /ecoute /v1 && chown 1000:1000 /ecoute /v1
+WORKDIR /app/tools
+USER 1000:1000
+
+# Le même Python et le même `tools/` que la chaîne, plus Node : le publieur lance `tools/importer_publication.py` par
+# `python3` (PR07v-D233 : un seul `tools/output`). H16 : le binaire de Node tourne sur la Debian de l'image de la V1.
+FROM chaine AS publieur
+COPY --from=noeud /usr/local/bin/node /usr/local/bin/node
+COPY --from=noeud /app/node_modules /app/node_modules
+
+# L'image `voix` (PR-VOIX) a son propre fichier, `Dockerfile.voix` : BuildKit développe le `FROM` de chaque étage, et un étage
+# `python:3.12-slim@${PYTHON_VOIX_EMPREINTE}` ici ferait échouer `chaine` et `publieur` construits sans cette empreinte.

@@ -1,0 +1,131 @@
+---
+/**
+ * SiteFooter.astro — pied de page unifié réutilisé par toutes les pages
+ * publiques (P2-6). Évite la duplication et garantit la présence d'un
+ * landmark `<footer role="contentinfo">` accessible.
+ *
+ * Slot optionnel pour insérer du contenu spécifique avant la tagline (rarement
+ * utilisé : on garde un footer minimal pour la cohérence du kit).
+ */
+import { lecteur } from '../lib/catalog/reader';
+import { t } from '../i18n';
+import SupportLinks from './SupportLinks.astro';
+import MesureAudience from './MesureAudience.astro';
+import { siteConfig } from '../config/site';
+import { listesDeLaPage } from '../lib/listes/donnees';
+
+const catalogue = lecteur(Astro);
+
+interface Props {
+  /** Texte d'accroche du pied de page. Par défaut = string i18n. */
+  tagline?: string;
+}
+
+const { tagline = t('footer.tagline') } = Astro.props;
+
+// Liens « Soutenir » : lus depuis la source primaire (le kit est mono-source
+// par déploiement). Le pied de page est rendu à chaque requête : il lit les
+// sources de l'instantané capturé (des entrées calculées une fois par
+// instantané, PR04-D20), et les listes par `listesDeLaPage`, celles de la base
+// pour un site sur base (PR-LISTES L-7, 31/12/2026).
+const sources = await catalogue.collection('sources');
+const primary = sources.find((s) => s.data.enabled !== false) ?? sources[0];
+const support = primary?.data.support ?? [];
+// Comptes officiels du site (Instagram…), cf. `siteConfig.socials`.
+const socials = siteConfig.socials ?? [];
+// « Listes et playlists » : seulement si la source primaire en a (cf. `lib/listes`).
+const primaryId = primary?.id;
+const listes = listesDeLaPage(Astro, primaryId) ? `/${primaryId}/listes` : null;
+---
+
+<footer class="wrap site-footer" role="contentinfo">
+  <slot />
+  <SupportLinks links={support} />
+  <nav class="site-footer-nav" aria-label={t('footer.nav.label')}>
+    {/* Les statistiques étaient publiques et indexées, mais rien n'y menait
+       (audit d'interface du 2026-10-07). */}
+    <a href="/stats">{t('footer.stats')}</a>
+    {listes && (
+      <>
+        <span aria-hidden="true">·</span>
+        <a href={listes}>{t('footer.listes')}</a>
+      </>
+    )}
+    <span aria-hidden="true">·</span>
+    <a href="/a-propos">{t('footer.about')}</a>
+    <span aria-hidden="true">·</span>
+    <a href="/manifeste">{t('footer.manifesto')}</a>
+    <span aria-hidden="true">·</span>
+    <a href="/mentions-legales">{t('footer.legal')}</a>
+    {/* Trois 404 de visiteurs confirmés cherchaient une page de contact
+       (décision « A » du 2026-12-13). */}
+    <span aria-hidden="true">·</span>
+    <a href="/contact">{t('footer.contact')}</a>
+  </nav>
+  {/* Les comptes du projet sur une ligne à part (décision PL-3 du
+     2026-11-02) : mêlés aux pages du site, six réseaux noyaient « À propos »
+     et « Mentions légales ». */}
+  {socials.length > 0 && (
+    <nav class="site-footer-nav site-footer-follow" aria-label={t('footer.follow')}>
+      <span class="site-footer-follow-label">{t('footer.follow')}</span>
+      {socials.map((s, i) => (
+        <>
+          {i > 0 && <span aria-hidden="true">·</span>}
+          <a href={s.url} rel="me noopener" target="_blank">{s.label}</a>
+        </>
+      ))}
+    </nav>
+  )}
+  {/* Mesure d'audience : interrupteur et ligne de première visite (AU-2 B,
+     2026-11-27 ; reprise de la V1 par BV-1, 2026-12-07), sur chaque page. */}
+  <MesureAudience />
+  <p>{tagline}</p>
+</footer>
+
+<style>
+  .site-footer {
+    padding: 2rem 0 3rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+    border-top: 1px solid color-mix(in oklab, var(--text) 8%, transparent);
+    margin-top: 2rem;
+  }
+  .site-footer p {
+    margin: 0;
+  }
+  .site-footer-nav {
+    margin: 0 0 0.6rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: baseline;
+  }
+  .site-footer-nav a {
+    position: relative;
+    color: var(--text);
+    text-decoration: none;
+    border-bottom: 1px solid color-mix(in oklab, var(--text) 25%, transparent);
+  }
+  /* Zone tactile de 44 px sans déplacer le soulignement, porté par la
+     bordure : un pseudo-élément agrandit la cible autour du texte (23 px).
+     « Statistiques » est désormais le seul accès aux stats (second audit
+     d'interface du 2026-10-07). */
+  .site-footer-nav a::after {
+    content: '';
+    position: absolute;
+    inset: -11px -4px;
+  }
+  .site-footer-nav a:hover,
+  .site-footer-nav a:focus-visible {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+  .site-footer-nav span {
+    opacity: 0.4;
+  }
+  /* L'intitulé garde la couleur discrète du pied de page, sans le fondu des
+     séparateurs. */
+  .site-footer-nav .site-footer-follow-label {
+    opacity: 1;
+  }
+</style>

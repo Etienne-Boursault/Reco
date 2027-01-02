@@ -1,0 +1,32 @@
+{
+  "description": "Les constantes des règles des liens (02 § 4.3 à § 4.5, R-L2, R-L5, R-L6), seule source pour le TS (liens.ts, plateforme.ts, liensOeuvre.ts) et pour Python (tools/liens_regles.py) : O2-6, plan 2c, C11. Une valeur ajoutée ici demande son cas dans tests/fixtures/liens/cas.json (méta-test).",
+  "aliasPlateformes": {
+    "youtu.be": "youtube.com"
+  },
+  "prefixesHote": ["www.", "m."],
+  "segmentsRecherche": ["search", "recherche", "searchOnsite"],
+  "parametresRecherche": ["q", "query", "phrase", "term", "term[]", "text", "search_query", "s"],
+  "parametresRetires": {
+    "noms": ["hl", "si"],
+    "prefixes": ["utm_"]
+  },
+  "naturesAdresse": [
+    { "plateforme": "youtube.com", "nom": "YouTube", "chemin": "^/(?:@[^/]+|channel/[^/]+|c/[^/]+|user/[^/]+)(?:/.*)?$", "nature": "chaîne" },
+    { "plateforme": "youtube.com", "nom": "YouTube", "chemin": "^/(?!(?:watch|playlist|results|shorts|embed|live|feed|hashtag|redirect|attribution_link|t|v)/?$)[A-Za-z0-9_.-]+/?$", "nature": "chaîne" },
+    { "plateforme": "youtube.com", "nom": "YouTube", "chemin": "^/playlist/?$", "nature": "playlist" },
+    { "plateforme": "music.youtube.com", "nom": "YouTube Music", "chemin": "^/channel/[^/]+/?$", "nature": "chaîne" },
+    { "plateforme": "deezer.com", "nom": "Deezer", "chemin": "^(?:/[a-z]{2}(?:-[a-z]{2})?)?/artist/\\d+/?$", "nature": "page artiste" },
+    { "plateforme": "open.spotify.com", "nom": "Spotify", "chemin": "^(?:/intl-[a-z]{2})?/artist/[A-Za-z0-9]+/?$", "nature": "page artiste" },
+    { "plateforme": "music.apple.com", "nom": "Apple Music", "chemin": "^/[a-z]{2}/artist/", "nature": "page artiste" },
+    { "plateforme": "qobuz.com", "nom": "Qobuz", "chemin": "^/[a-z]{2}-[a-z]{2}/interpreter/", "nature": "page artiste" },
+    { "plateforme": "themoviedb.org", "nom": "TMDB", "chemin": "^/(?:movie|tv)/\\d+[^/]*/watch/?$", "nature": "où regarder" },
+    { "plateforme": "themoviedb.org", "nom": "TMDB", "chemin": "^/person/\\d+", "nature": "filmographie" },
+    { "plateforme": "allocine.fr", "nom": "AlloCiné", "chemin": "/(?:streaming|telecharger-vod|vod)/?$", "nature": "où regarder" }
+  ],
+  "kinds": ["buy", "borrow", "streaming", "info", "official", "social"],
+  "ethiques": ["indie", "neutral", "avoid"],
+  "defautsLien": {
+    "kind": "info",
+    "ethics": "neutral"
+  }
+}

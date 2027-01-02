@@ -1,0 +1,21 @@
+
+    <li class="row done" data-reco-id="ubm-002" data-signals="1">
+      <div class="hd"><span class="type"><span class="type-emoji" title="Livre" aria-label="Livre">📖</span></span><b>Solo</b><span class="hd-meta"><span class="tc off">⏱ 01:02:03</span><span class="conf solo" title="Trouvée par claude uniquement">claude</span></span><span class="st">validée</span><details class="more"><summary title="Plus d’actions" aria-label="Plus d’actions">⋯</summary><div class="more-panel"><label class="merge-select" title="Sélectionner pour fusion manuelle"><input type="checkbox" data-merge-select value="ubm-002"> Sélectionner pour fusion</label><a class="btn-edit" href="/ep?guid=ep-001&edit=ubm-002">✎ Éditer</a><form method="post" action="/delete-reco" class="delete-form"><input type="hidden" name="id" value="ubm-002"><button type="submit" class="btn-delete" onclick="return confirm('Supprimer définitivement cette reco ?')" title="Supprimer définitivement (irréversible)">🗑 Supprimer</button></form></div></details></div>
+      <div class="verif" role="note"><b class="verif-h">À vérifier</b><ul><li class="verif-timestamp-out">Le minutage dépasse la fin de l&#x27;épisode.</li></ul></div>
+      <p class="q">« Un livre formidable. »</p>
+      <div class="context"><span class="ctx">Avant la reco.</span> <span class="ctx">Juste avant.</span> <span class="ctx">Voici Mortel.</span> <span class="ctx">Après.</span></div>
+      <div class="liens liens-vide"><span class="liens-h">Liens</span><span class="liens-rien">aucun pour l’instant</span></div>
+      
+      <form method="post" action="/save">
+        <input type="hidden" name="id" value="ubm-002">
+        <div class="who"><span class="who-label">Qui recommande ?</span><label class="who-name"><input type="checkbox" name="who" value="Kyan" checked> Kyan</label><label class="who-name"><input type="checkbox" name="who" value="Navo"> Navo</label><label class="who-name"><input type="checkbox" name="who" value="Charlie Tartempion"> Charlie Tartempion</label>
+          <input type="text" name="other" placeholder="autre nom…" value="" aria-label="Autre nom">
+        </div>
+        <div class="decide">
+          <button type="submit" name="action" value="validate" class="ok">Valider <kbd>V</kbd></button>
+          <button type="submit" name="action" value="citation" class="citation-btn" title="Citation : œuvre évoquée mais pas recommandée">Seulement évoquée <kbd>C</kbd></button>
+          <button type="submit" name="action" value="discard" class="discard">Pas une reco <kbd>D</kbd></button>
+          <button type="submit" name="action" value="guest-work" class="guestwork-btn" title="Auto-promo d'un·e invité·e ou d'un host : reste comptée comme reco, mais présentée à part sur la page épisode">⭐ Leur œuvre</button>
+        </div>
+      </form>
+    </li>

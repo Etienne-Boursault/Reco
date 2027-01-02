@@ -1,0 +1,3 @@
+# Modèle de env/ecoute.env : l'écoute du publieur, en plus de env/publieur.env. Des noms seuls.
+# L'écran « Publier » : 1 l'ouvre (I2), absente ou 0 le ferme. Jamais de port : l'écoute passe par une socket (S-2).
+RECO_PUBLICATION_UI=

@@ -1,0 +1,30 @@
+# syntax=docker/dockerfile:1.6
+#
+# Reco V2 : l'image `voix` (PR-VOIX, tranche B, 15/12/2026 ; plan § 3 ; revue de PR-VOIX, constat 2 : l'étage vivait dans
+# `Dockerfile.chaine`). Garde : tests/test_atelier_images.py (CMP-11). Le contexte est le dépôt tiré d'un commit (`git archive`).
+#
+#   docker build -f deploy/venus-v2/Dockerfile.voix --target voix \
+#     --build-arg PYTHON_VOIX_EMPREINTE=sha256:… -t reco-v2-voix:<version> .
+#
+# Un fichier à part : BuildKit développe le `FROM` de chaque étage d'un Dockerfile, même d'un étage que la cible n'utilise pas.
+# Dans `Dockerfile.chaine`, construire `chaine` ou `publieur` sans `PYTHON_VOIX_EMPREINTE` donnait `FROM python:3.12-slim@`, et
+# construire `voix` sans `BASE` donnait un `FROM` vide. Ici, chaque construction ne lit que ses propres arguments.
+#
+# Le calcul de la voix seul a torch. torch 2.5.1 n'a pas de paquet pour le Python 3.14 de la V1 : l'image part de
+# `python:3.12-slim`, épinglé par empreinte (`PYTHON_VOIX_EMPREINTE`, donnée à la construction comme `NODE_EMPREINTE`, jamais
+# écrite dans le dépôt ; sans elle, `FROM python:…@` échoue au lieu de tirer un Python non épinglé).
+# Les dépendances (torch CPU, environ 2 Go en tout) s'installent AVANT `COPY . /app` : une nouvelle version du code n'ajoute que sa
+# couche. Le dépôt d'index de torch (CPU seul, sans les bibliothèques CUDA) est donné ici, pas dans `requirements-voix.txt`, que
+# `pip-audit` lit tel quel. Les `ENV` sont ceux de l'image de la V1 (le modèle vit dans /cache/voix, hors du dépôt).
+ARG PYTHON_VOIX_EMPREINTE
+
+FROM python:3.12-slim@${PYTHON_VOIX_EMPREINTE} AS voix
+COPY tools/requirements.txt tools/requirements-voix.txt /tmp/req/
+RUN PIP_NO_CACHE_DIR=1 pip install --extra-index-url https://download.pytorch.org/whl/cpu \
+      -r /tmp/req/requirements.txt -r /tmp/req/requirements-voix.txt \
+ && pip check && rm -rf /tmp/req
+ENV PYTHONPATH=/app:/app/tools HOME=/cache XDG_CACHE_HOME=/cache HF_HOME=/cache/huggingface
+COPY . /app
+RUN mkdir /ecoute /v1 && chown 1000:1000 /ecoute /v1
+WORKDIR /app/tools
+USER 1000:1000

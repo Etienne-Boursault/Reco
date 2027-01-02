@@ -1,0 +1,67 @@
+# Reco — orchestration locale des outils Python (relecture, pipeline).
+# Cf. docs/adr/0037-docker-compose-deployment.md
+# « SD-Q2 A » (1/1/2027) : plus de service pour le site, qui lit une base (deploy/venus-v2/).
+#
+# Usage (RECO_SOURCE=<slug de la source> dans `.env`, cf. .env.example) :
+#   docker compose up                    # review_server
+#   docker compose --profile pipeline run --rm reco-pipeline
+#   docker compose down                   # arrêt propre
+#   docker compose down -v                # + volumes (reset caches)
+
+services:
+  reco-review:
+    build:
+      context: .
+    image: reco:dev
+    container_name: reco-review
+    ports:
+      - "8000:8000"
+    volumes:
+      # Données éditables (recos JSON) — synchro host ↔ conteneur.
+      - ./src/content:/app/src/content
+      # Caches/outputs persistés entre runs (re-générables mais coûteux).
+      - ./tools/output:/app/tools/output
+      # Données lues par les outils, hors de l'image (.dockerignore).
+      - ./tools/data:/app/tools/data:ro
+    environment:
+      RECO_QUIET: ${RECO_QUIET:-}
+      RECO_SOURCE: ${RECO_SOURCE:?mettre le slug de la source dans .env}
+      # Enrichments (P1.7, P2.17) — optionnels.
+      TMDB_API_KEY: ${TMDB_API_KEY:-}
+      SPOTIFY_CLIENT_ID: ${SPOTIFY_CLIENT_ID:-}
+      SPOTIFY_CLIENT_SECRET: ${SPOTIFY_CLIENT_SECRET:-}
+      # Reports (P2.16) — optionnels.
+      REPORTS_SECRET: ${REPORTS_SECRET:-}
+      REPORTS_REQUIRE_SECRET: ${REPORTS_REQUIRE_SECRET:-}
+      REPORTS_IP_SALT: ${REPORTS_IP_SALT:-}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+    command: ["review"]
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import socket,sys; s=socket.socket(); s.settimeout(3); sys.exit(0) if s.connect_ex(('127.0.0.1',8000))==0 else sys.exit(1)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  # Pipeline opt-in (profile). `docker compose --profile pipeline run --rm reco-pipeline`
+  reco-pipeline:
+    image: reco:dev
+    container_name: reco-pipeline
+    profiles: ["pipeline"]
+    depends_on:
+      - reco-review
+    volumes:
+      - ./src/content:/app/src/content
+      - ./tools/output:/app/tools/output
+      - ./tools/data:/app/tools/data:ro
+    environment:
+      RECO_SOURCE: ${RECO_SOURCE:?mettre le slug de la source dans .env}
+      TMDB_API_KEY: ${TMDB_API_KEY:-}
+      SPOTIFY_CLIENT_ID: ${SPOTIFY_CLIENT_ID:-}
+      SPOTIFY_CLIENT_SECRET: ${SPOTIFY_CLIENT_SECRET:-}
+    command: ["pipeline", "${RECO_SOURCE:?mettre le slug de la source dans .env}"]

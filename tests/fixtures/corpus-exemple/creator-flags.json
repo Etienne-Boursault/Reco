@@ -1,0 +1,16 @@
+{
+  "flags": [
+    {
+      "names": ["Les Goélands polis"],
+      "situation": "Situation inventée pour l’exemple : ce groupe imaginaire aurait été condamné pour tapage nocturne sur la jetée.",
+      "source": "https://example.org/signalements/goelands",
+      "severity": "condamnation"
+    },
+    {
+      "names": ["Solveig Trémaudan"],
+      "situation": "Situation inventée pour l’exemple : cette autrice imaginaire serait mise en cause pour un herbier emprunté.",
+      "source": "https://example.org/signalements/herbier",
+      "severity": "accusation"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "compte": "exemple",
+  "prefixe_nom": "Les veillées du phare",
+  "playlists": {
+    "Toutes les recos musicales": { "id": "exempleT", "titres": ["t1", "t2", "t3", "t4", "t5"] },
+    "Saison 2": { "id": "exemple2", "titres": ["t3", "t4", "t5"] },
+    "Saison 1": { "id": "exemple1", "titres": ["t1", "t2"] }
+  }
+}

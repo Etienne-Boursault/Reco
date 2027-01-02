@@ -1,0 +1,11 @@
+{
+  "id": "vdp-0003",
+  "sourceId": "veillees-du-phare",
+  "episodeGuid": "veillee-02",
+  "title": "L’Herbier des absents",
+  "types": ["livre"],
+  "creator": "Solveig Trémaudan",
+  "status": "validated",
+  "kind": "reco",
+  "recommendedBy": "Armel Quéré"
+}

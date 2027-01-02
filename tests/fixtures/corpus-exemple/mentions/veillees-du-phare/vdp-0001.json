@@ -1,0 +1,9 @@
+{
+  "id": "vdp-0001",
+  "itemId": "film-marees",
+  "sourceRef": { "sourceId": "veillees-du-phare", "episodeGuid": "veillee-01", "timestamp": "00:41:10" },
+  "status": "validated",
+  "kind": "reco",
+  "recommendedBy": "Odile Sarrasin",
+  "quote": "Regardez-le un soir de pluie."
+}

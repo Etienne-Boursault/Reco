@@ -1,0 +1,386 @@
+---
+/**
+ * /mentions-legales — éditeur, hébergeur, données personnelles, crédits.
+ *
+ * POURQUOI CETTE PAGE
+ * -------------------
+ * Le 2026-10-22, le tableau d'audience montrait `/mentions-legales` demandée
+ * quatorze fois en un mois, et répondant 404. La loi (LCEN) les exige de tout
+ * site, et le RGPD exige d'informer de ce qui est mesuré.
+ *
+ * CE QUI LA REND JUSTE
+ * --------------------
+ * Chaque durée annoncée ici est appliquée par `src/server/retention.mjs`, et
+ * chaque donnée décrite correspond à ce qu'écrivent `src/lib/audience/`,
+ * `src/lib/tracking/` et `src/lib/reports/`. Modifier l'un sans l'autre rend
+ * la page mensongère.
+ *
+ * LA MESURE D'AUDIENCE (AU-2 B, 2026-11-27)
+ * -----------------------------------------
+ * La section « données personnelles » décrit, champ par champ, la ligne de
+ * visite et la ligne de signal (`derive.mjs`, `signal.mjs`), la ligne de clic
+ * (`tracking/handler.ts`), la table des hébergeurs (`hebergeurs.mjs`), l'entrée
+ * unique du navigateur et sa durée (`mesureNavigateur.ts` : clé `CLE`, 13 mois
+ * sans prolongation), le refus, GPC et DNT (`interfaceMesure.ts`,
+ * `signalVue.ts`). L'empreinte d'un jour est un PSEUDONYME : avec le sel et une
+ * adresse IP, on la recalcule. Le refus coupe ce que le navigateur envoie, pas
+ * la ligne de visite du serveur (C2b). Le test `test_mentions_legales` lit les
+ * clés des lignes dans le code : un champ ajouté sans mot ici le fait échouer.
+ *
+ * LA MARQUE DE RECHARGEMENT (PR-SANS-DONNEES, tranche 12, 2026-12-31)
+ * -------------------------------------------------------------------
+ * Hors mesure : `publication.ts` écrit dans `sessionStorage` une marque par
+ * publication (`CLE_RECHARGE`), pour ne recharger la page qu'une fois. Le refus
+ * de la mesure n'y touche pas.
+ *
+ * L'éditeur est un particulier qui a choisi l'anonymat que la LCEN permet aux
+ * éditeurs non professionnels : son identité est connue de l'hébergeur, et
+ * n'est pas publiée ici (arbitrage du 2026-10-22).
+ */
+import Layout from '../layouts/Layout.astro';
+import { t } from '../i18n';
+import { siteConfig } from '../config/site';
+import { MOIS_COORDONNEES, MOIS_MESURES } from '../server/retention.mjs';
+import { CLE, MOIS_DE_VIE } from '../utils/mesureNavigateur';
+import { CLE_RECHARGE } from '../utils/publication';
+
+const contact = siteConfig.contactEmail;
+const MISE_A_JOUR = '31 décembre 2026';
+---
+
+<Layout title={t('legal.title')} description={t('legal.subtitle')}>
+  <header class="hero wrap" role="banner">
+    <p class="kicker">{siteConfig.siteName}</p>
+    <h1>{t('legal.title')}</h1>
+    <p class="lede">{t('legal.subtitle')}</p>
+  </header>
+
+  <main id="main" tabindex="-1" class="wrap prose">
+    <section aria-labelledby="editeur">
+      <h2 id="editeur">Éditeur</h2>
+      <p>
+        {siteConfig.siteName} est un site personnel et non commercial, édité
+        par un particulier. Comme la loi pour la confiance dans l’économie
+        numérique le permet aux éditeurs non professionnels, son identité n’est
+        pas publiée : elle a été communiquée à l’hébergeur.
+      </p>
+      {contact && (
+        <p>Contact, y compris pour le directeur de la publication : <a href={`mailto:${contact}`}>{contact}</a>.</p>
+      )}
+      <p>
+        C’est un site de fan, <strong>non officiel</strong> : il n’a aucun lien
+        avec les podcasts dont il recense les recommandations, ni avec leurs
+        auteurs ou leurs producteurs.
+      </p>
+    </section>
+
+    <section aria-labelledby="hebergeur">
+      <h2 id="hebergeur">Hébergeur</h2>
+      <address>
+        Infomaniak Network SA<br />
+        Rue Eugène Marziano 25<br />
+        1227 Les Acacias (GE), Suisse<br />
+        <a href="tel:+41228203541">+41 22 820 35 41</a> ·
+        <a href="https://www.infomaniak.com/fr/cgv/mentions-legales" rel="noopener">infomaniak.com</a>
+      </address>
+    </section>
+
+    <section aria-labelledby="donnees">
+      <h2 id="donnees">Données personnelles</h2>
+      <p>
+        <strong>Aucun cookie, aucune publicité, aucun service de statistiques
+        extérieur.</strong> Le site garde une seule entrée dans le stockage
+        local de votre navigateur et, parfois, une marque passagère dans
+        l’onglet ouvert ; les deux sont décrites plus bas. Le responsable de
+        traitement est l’éditeur, joignable à l’adresse ci-dessus.
+      </p>
+
+      <h3>Mesure de fréquentation : ce que le serveur note</h3>
+      <p>
+        Pour chaque page servie, le serveur écrit une ligne : l’adresse de la
+        page, l’heure arrondie à l’heure, le code de réponse, le temps de
+        réponse, si le visiteur ressemble à un robot, si la page a seulement été
+        préchargée, le type d’appareil (téléphone, tablette ou ordinateur), le
+        système d’exploitation (iOS, Android, Windows, Mac, Linux ou autre), la
+        langue du navigateur sur deux lettres, le domaine du site d’où vous
+        venez, le pays, et un oui/non : l’adresse IP est-elle celle d’un
+        hébergeur (centre de données ou VPN) ? La ligne porte aussi une
+        empreinte, valable une seule journée. L’appareil et le système sont
+        déduits sur le serveur de l’agent utilisateur de votre navigateur,
+        qui n’est pas écrit : seule la catégorie l’est. Par défaut, la plupart des
+        iPad se présentent comme des Mac et comptent comme tels : la catégorie
+        tablette est surtout faite de tablettes Android.
+      </p>
+      <p>
+        Cette empreinte est calculée à partir de votre adresse IP, d’un secret
+        et de la date. Elle permet de compter les visiteurs d’un jour sans les
+        suivre d’un jour à l’autre. C’est un pseudonyme, pas une donnée
+        anonyme : l’éditeur ne peut relier vos visites d’une même journée que
+        s’il connaît votre adresse IP. L’adresse IP elle-même n’est jamais
+        enregistrée, et le pays est déduit sur le serveur, sans interroger aucun
+        service extérieur.
+      </p>
+      <p>
+        Pour savoir si une adresse est celle d’un hébergeur, le serveur la
+        compare à une table embarquée : rien n’est envoyé à un tiers. Seul le
+        oui/non est écrit.
+      </p>
+
+      <h3>Le signal « page vue »</h3>
+      <p>
+        Une fois la page affichée, votre navigateur envoie au site un petit
+        signal « page vue ». Il sert à distinguer un navigateur d’un robot. Il
+        porte l’adresse de la page et trois réponses oui/non : êtes-vous déjà
+        venu un autre jour ? Avez-vous vu une page d’épisode le jour même ?
+        Avez-vous vu une fiche d’œuvre le jour même ? Le serveur en fait une
+        ligne : l’heure arrondie, l’adresse de la page, le oui/non d’hébergeur,
+        l’empreinte du jour et ces trois réponses. Le tableau d’audience n’en
+        tire que des parts, jamais le parcours d’une personne.
+      </p>
+
+      <h3>Le signal de fin de visite</h3>
+      <p>
+        Quand vous quittez la page des yeux (autre onglet, autre application,
+        écran verrouillé), votre navigateur envoie un second petit signal, une
+        seule fois par page affichée. Il porte l’adresse de la page et deux
+        informations : la tranche de temps pendant laquelle la page est restée
+        visible (moins de 10 secondes, de 10 secondes à 1 minute, de 1 à 5
+        minutes, plus de 5 minutes) et un oui/non : avez-vous cliqué, touché, utilisé
+        la molette ou tapé sur la page ? Un défilement que le navigateur fait
+        seul (retour sur une page, lien vers une ancre) ne compte pas. Le serveur en fait une ligne : l’heure arrondie,
+        l’adresse de la page, la tranche, le oui/non et l’empreinte du jour,
+        la même que pour la page vue. Cette empreinte ne dure toujours qu’une
+        journée et il n’y a aucun identifiant nouveau.
+      </p>
+      <p>
+        Le navigateur ne calcule et n’envoie jamais la durée exacte, seulement la
+        tranche, et ne note ni où vous touchez ni ce que vous tapez. Revenir sur
+        l’onglet n’envoie rien de plus. Ces lignes sont supprimées au bout de
+        {MOIS_MESURES} mois, comme les autres.
+      </p>
+
+      <h3>Ce qui est gardé dans votre navigateur</h3>
+      <p>
+        Le site écrit une seule entrée dans le stockage local de votre
+        navigateur, nommée <code>{CLE}</code>. Ce n’est pas un cookie. Elle garde
+        la date de votre première visite, les étapes vues le jour même (page
+        d’épisode, fiche d’œuvre) et l’état de la ligne d’information du pied
+        de page. Elle dure {MOIS_DE_VIE} mois au plus, sans prolongation : passé
+        ce délai, elle est effacée et repart à zéro.
+      </p>
+      <p>
+        Rien de cette entrée ne quitte votre navigateur. Seuls trois oui/non
+        (déjà venu, a vu un épisode, a vu une fiche le jour même)
+        accompagnent le signal « page vue » et le clic vers une plateforme.
+        Si votre navigateur ne peut rien garder, ces trois oui/non ne partent
+        pas : le signal ne porte alors que l’adresse de la page.
+      </p>
+      <p>
+        Si le site est mis à jour pendant que vous lisez une page, celle-ci peut
+        se recharger seule. Pour ne pas se recharger en boucle, elle laisse alors
+        dans l’onglet une marque, dont le nom commence
+        par <code>{CLE_RECHARGE}</code> et finit par la version du site que vous
+        lisiez. Cette marque ne dit rien de vous, n’est jamais envoyée au site, ne
+        sert pas à la mesure et disparaît quand vous fermez l’onglet.
+      </p>
+
+      <h3>Les clics vers une plateforme</h3>
+      <p>
+        Pour un clic vers une plateforme (librairie, service de streaming…), le
+        serveur écrit le lien suivi, le type de plateforme, le podcast et la
+        recommandation concernés, la page de départ, la date et l’heure, et les
+        trois oui/non quand le navigateur les connaît. Aucune adresse IP, aucun
+        identifiant. Pour le signal comme pour les clics, votre adresse IP sert
+        aussi un instant, en mémoire seulement et sans être écrite, à limiter
+        les envois répétés.
+      </p>
+
+      <h3>Refuser la mesure</h3>
+      <p>
+        Un clic suffit : « Désactiver » dans le pied de chaque page, ou
+        « Refuser » dans la ligne d’information de la première visite. Le
+        navigateur n’envoie alors plus rien (ni signal, ni signal de fin, ni
+        oui/non avec les clics) et l’entrée ne garde que votre refus, sans date ni étape. Vous
+        pouvez « Réactiver » plus tard. Si votre navigateur signale Global
+        Privacy Control ou Do Not Track, la mesure est désactivée d’office :
+        rien n’est envoyé et ce qui était gardé est effacé. Si votre navigateur
+        ne peut rien garder (navigation privée, stockage coupé), il ne peut pas
+        retenir un refus : ces deux réglages restent alors le moyen de refuser.
+      </p>
+      <p>
+        Un refus, Global Privacy Control et Do Not Track n’empêchent pas le
+        serveur de compter la page qu’il vous sert, comme pour une visite sans
+        JavaScript : la ligne décrite plus haut est écrite, sans signal, sans
+        signal de fin ni oui/non.
+      </p>
+
+      <h3>Pourquoi, et sur quel fondement</h3>
+      <p>
+        Ces mesures servent uniquement à savoir quelles pages sont lues et si le
+        site remplit son rôle : c’est l’intérêt légitime de l’éditeur. La CNIL
+        dispense de consentement la mesure d’audience limitée au site, dans ses
+        lignes directrices du 17 septembre 2020. C’est le cas ici : rien n’est
+        croisé avec d’autres données ni partagé avec un tiers. Les lignes du
+        serveur sont supprimées automatiquement au bout de {MOIS_MESURES} mois.
+      </p>
+
+      <h3>Signalements d’erreur</h3>
+      <p>
+        Le formulaire de signalement enregistre votre message et l’œuvre
+        concernée. Votre nom et votre e-mail sont facultatifs : ils servent
+        seulement à vous répondre ou à vous créditer si vous le demandez. Une
+        notification est envoyée à l’éditeur sur son propre serveur de
+        messagerie. Le nom et l’e-mail sont effacés automatiquement au bout de
+        {MOIS_COORDONNEES} mois, du signalement comme de cette notification ; le
+        signalement, lui, reste, car il retrace une
+        correction. Votre adresse IP sert un instant à limiter les envois
+        répétés, n’est conservée qu’en mémoire et sous forme d’empreinte.
+      </p>
+
+      <h3>Courriels</h3>
+      <p>Les messages envoyés à l’adresse de contact sont conservés le temps de l’échange.</p>
+
+      <h3>Contenus venant d’autres sites</h3>
+      <p>
+        Toutes les pages, images comprises, sont servies par le site lui-même :
+        afficher une page ne contacte aucun autre service. Le lecteur vidéo de
+        YouTube, en mode « sans cookie », ne se charge que si vous cliquez sur
+        « Écouter » : la politique de confidentialité de YouTube s’applique dès
+        lors. Les liens vers les plateformes vous font quitter le site.
+      </p>
+      <p>
+        L’hébergeur peut tenir ses propres journaux techniques, selon ses
+        conditions. Les données du site sont hébergées en Suisse, pays reconnu
+        par l’Union européenne comme offrant une protection adéquate.
+      </p>
+
+      <h3>Vos droits</h3>
+      <p>
+        Vous pouvez demander l’accès à vos données, leur rectification, leur
+        effacement ou vous opposer à leur traitement (article 21 du RGPD) en
+        écrivant à l’adresse de contact. Pour la mesure de fréquentation,
+        l’opposition se fait en un clic, sans rien écrire : « Désactiver » dans
+        le pied de chaque page. Les mesures ne contiennent ni nom ni adresse IP.
+        En cas de désaccord, vous pouvez saisir la <a href="https://www.cnil.fr/fr/plaintes" rel="noopener">CNIL</a>.
+      </p>
+    </section>
+
+    <section aria-labelledby="propriete">
+      <h2 id="propriete">Propriété intellectuelle</h2>
+      <p>
+        Les podcasts, leurs titres, leurs visuels et les œuvres citées
+        appartiennent à leurs auteurs et ayants droit. Le site n’en reproduit
+        que de courts extraits, pour indiquer d’où vient chaque recommandation,
+        et renvoie aux sources. Pour toute demande de retrait, écrivez à
+        l’adresse de contact.
+      </p>
+      <p>
+        Le code du site est publié sous licence MIT sur
+        <a href="https://github.com/Etienne-Boursault/Reco" rel="noopener">GitHub</a>.
+      </p>
+    </section>
+
+    <section aria-labelledby="credits">
+      <h2 id="credits">Crédits</h2>
+      <ul>
+        <li class="credit-logo">
+          <a href="https://www.themoviedb.org/" rel="noopener">
+            <img src="/credits/tmdb.svg" alt="TMDB" width="110" height="14" loading="lazy" />
+          </a>
+          Ce site utilise l’API de <a href="https://www.themoviedb.org/" rel="noopener">TMDB</a>,
+          sans être approuvé ni certifié par TMDB.
+        </li>
+        <li>
+          Plateformes de visionnage (« où regarder ») : données de
+          <a href="https://www.justwatch.com/fr" rel="noopener">JustWatch</a>, transmises par TMDB.
+        </li>
+        <li>
+          Géolocalisation par pays :
+          <a href="https://db-ip.com" rel="noopener">IP Geolocation by DB-IP</a>,
+          sous licence <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a>.
+        </li>
+        <li>
+          Repérage des hébergeurs :
+          <a href="https://github.com/X4BNet/lists_vpn" rel="noopener">X4BNet lists_vpn</a>
+          (licence MIT) et <a href="https://db-ip.com" rel="noopener">IP to ASN Lite</a> de
+          DB-IP, sous licence <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a>
+          (<a href="https://db-ip.com" rel="noopener">https://db-ip.com</a>).
+          Les adresses sont comparées à une table locale ; rien n’est envoyé à
+          ces services.
+        </li>
+      </ul>
+    </section>
+
+    <p class="maj">Dernière mise à jour : {MISE_A_JOUR}.</p>
+  </main>
+</Layout>
+
+<style>
+  .credit-logo img {
+    display: block;
+    margin-bottom: 0.35rem;
+  }
+  .hero {
+    padding: clamp(2.5rem, 7vw, 5rem) 0 clamp(1rem, 3vw, 2rem);
+  }
+  .kicker {
+    color: var(--accent);
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-size: 0.8rem;
+    margin: 0 0 0.6rem;
+  }
+  .hero h1 {
+    font-size: clamp(2.4rem, 6vw, 4.5rem);
+    margin: 0 0 0.8rem;
+  }
+  .lede {
+    max-width: 56ch;
+    color: var(--muted);
+    font-size: 1.05rem;
+    margin: 0;
+  }
+  .prose {
+    padding-bottom: 4rem;
+  }
+  /* Calé à gauche sous le titre (2026-12-13) : posée sur `.wrap`, la largeur
+     centrait le texte et le décalait vers la droite. */
+  .prose > * {
+    max-width: 70ch;
+  }
+  .prose section {
+    margin: 2.4rem 0;
+  }
+  .prose h2 {
+    font-size: clamp(1.4rem, 3vw, 1.9rem);
+    margin: 0 0 0.6rem;
+    border-bottom: 1px solid color-mix(in oklab, var(--text) 10%, transparent);
+    padding-bottom: 0.3rem;
+  }
+  .prose h3 {
+    font-size: 1.1rem;
+    margin: 1.6rem 0 0.4rem;
+  }
+  .prose p,
+  .prose li,
+  .prose address {
+    line-height: 1.6;
+  }
+  .prose address {
+    font-style: normal;
+  }
+  .prose a {
+    color: var(--accent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+  .prose a:hover,
+  .prose a:focus-visible {
+    text-decoration-thickness: 2px;
+  }
+  .maj {
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+</style>

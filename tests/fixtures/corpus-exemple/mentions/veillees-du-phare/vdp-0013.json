@@ -1,0 +1,8 @@
+{
+  "id": "vdp-0013",
+  "itemId": "chaine-loupiote",
+  "sourceRef": { "sourceId": "veillees-du-phare", "episodeGuid": "veillee-07" },
+  "status": "validated",
+  "kind": "reco",
+  "recommendedBy": "Maïwenn Toulec"
+}

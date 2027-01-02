@@ -1,0 +1,19 @@
+# Modèle de env/site.env : le serveur du site d'essai. Des noms seuls ; l'hôte et le port de la base viennent du compose.
+# Les mêmes nom, utilisateur et mot de passe que env/base.env.
+RECO_BDD_NOM=
+RECO_BDD_UTILISATEUR=
+RECO_BDD_MOT_DE_PASSE=
+# La partie publique de la clé de venus, et la clé qui remet (`nom=clé`).
+RECO_PUBLICATION_CLES=
+RECO_PUBLICATION_REMISE=
+# L'audience fine (BV-1) : toutes facultatives, valeurs à poser dans env/site.env seulement.
+# La clé de `/audience?cle=…` (secret, au moins 16 signes) et le sel de l'empreinte du jour (secret, au moins 16 signes).
+RECO_AUDIENCE_KEY=
+RECO_AUDIENCE_SALT=
+# Les adresses ou noms de l'éditeur à ne pas mesurer, séparés par des virgules (privée : jamais dans le compose versionné).
+RECO_AUDIENCE_EXCLURE=
+# Les proxys de confiance (séparés par des virgules ; privée) et le sel (secret, au moins 16 signes) de la limite de débit des clics.
+TRUSTED_PROXIES=
+TRACKING_IP_SALT=
+# RECO_CATALOGUE_FERME (facultative) : `1` ferme le catalogue (le serveur répond 503 ; la publication et `etat` répondent encore), `0`
+# l'ouvre. N'ajoutez la ligne que pour fermer : absente, le catalogue est ouvert ; présente mais vide, il est fermé.

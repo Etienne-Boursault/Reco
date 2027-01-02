@@ -1,0 +1,457 @@
+{
+  "kind": "youtube#searchListResponse",
+  "etag": "FmavCBgR7jPE4MibhR4tT4wjpWc",
+  "nextPageToken": "CAoQAA",
+  "regionCode": "NL",
+  "pageInfo": {
+    "totalResults": 1000000,
+    "resultsPerPage": 10
+  },
+  "items": [
+    {
+      "kind": "youtube#searchResult",
+      "etag": "LAikmAXOh_ATr2V3YvxXTQ_EOQY",
+      "id": {
+        "kind": "youtube#video",
+        "videoId": "ggAgLZ9CMU4"
+      },
+      "snippet": {
+        "publishedAt": "2023-04-08T12:30:18Z",
+        "channelId": "UCL9aTJb0ur4sovxcppAopEw",
+        "title": "48H pour Survivre à une invasion de Zombie (Ft. Michou, AmineMaTue et Matt)",
+        "description": "La suite du l'épisode 1 du bunker est enfin là ! On va devoir survivre pendant 48h à une invasion zombies.. Est-ce qu'on survivra ...",
+        "thumbnails": {
+          "default": {
+            "url": "https://i.ytimg.com/vi/ggAgLZ9CMU4/default.jpg",
+            "width": 120,
+            "height": 90
+          },
+          "medium": {
+            "url": "https://i.ytimg.com/vi/ggAgLZ9CMU4/mqdefault.jpg",
+            "width": 320,
+            "height": 180
+          },
+          "high": {
+            "url": "https://i.ytimg.com/vi/ggAgLZ9CMU4/hqdefault.jpg",
+            "width": 480,
+            "height": 360
+          },
+          "standard": {
+            "url": "https://i.ytimg.com/vi/ggAgLZ9CMU4/sddefault.jpg",
+            "width": 640,
+            "height": 480
+          },
+          "maxres": {
+            "url": "https://i.ytimg.com/vi/ggAgLZ9CMU4/maxresdefault.jpg",
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "channelTitle": "Inoxtag",
+        "liveBroadcastContent": "none",
+        "publishTime": "2023-04-08T12:30:18Z"
+      }
+    },
+    {
+      "kind": "youtube#searchResult",
+      "etag": "ZTrfLejG6UAXfgT1nMrWJ0j97QE",
+      "id": {
+        "kind": "youtube#video",
+        "videoId": "2wJuFzwBWkI"
+      },
+      "snippet": {
+        "publishedAt": "2026-10-31T13:30:36Z",
+        "channelId": "UCL9aTJb0ur4sovxcppAopEw",
+        "title": "48H POUR SURVIVRE À UN CRASH D&#39;AVION (ft Amine, Squeezie, Michou et JD)",
+        "description": "Revolut : Gagnez 20 € en utilisant votre carte et tentez de gagner 10 000 € par tirage au sort : https://get.revolut.com/z4lF/inox Ma ...",
+        "thumbnails": {
+          "default": {
+            "url": "https://i.ytimg.com/vi/2wJuFzwBWkI/default.jpg",
+            "width": 120,
+            "height": 90
+          },
+          "medium": {
+            "url": "https://i.ytimg.com/vi/2wJuFzwBWkI/mqdefault.jpg",
+            "width": 320,
+            "height": 180
+          },
+          "high": {
+            "url": "https://i.ytimg.com/vi/2wJuFzwBWkI/hqdefault.jpg",
+            "width": 480,
+            "height": 360
+          },
+          "standard": {
+            "url": "https://i.ytimg.com/vi/2wJuFzwBWkI/sddefault.jpg",
+            "width": 640,
+            "height": 480
+          },
+          "maxres": {
+            "url": "https://i.ytimg.com/vi/2wJuFzwBWkI/maxresdefault.jpg",
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "channelTitle": "Inoxtag",
+        "liveBroadcastContent": "none",
+        "publishTime": "2026-10-31T13:30:36Z"
+      }
+    },
+    {
+      "kind": "youtube#searchResult",
+      "etag": "iiiOzrtzkRzy8dVRZ5iHMIN_LdQ",
+      "id": {
+        "kind": "youtube#video",
+        "videoId": "ZCM-eMOJXiU"
+      },
+      "snippet": {
+        "publishedAt": "2024-03-09T13:30:12Z",
+        "channelId": "UCL9aTJb0ur4sovxcppAopEw",
+        "title": "48H pour sortir des BACKROOMS ! (Ft. Michou, Amine, Billy, LeGrandJD, Matt)",
+        "description": "L'épisode finale des 48H est enfin là, 48H pour survivre dans les Backroom. The Backrooms ( litt. « les arrière-salles ») est une ...",
+        "thumbnails": {
+          "default": {
+            "url": "https://i.ytimg.com/vi/ZCM-eMOJXiU/default.jpg",
+            "width": 120,
+            "height": 90
+          },
+          "medium": {
+            "url": "https://i.ytimg.com/vi/ZCM-eMOJXiU/mqdefault.jpg",
+            "width": 320,
+            "height": 180
+          },
+          "high": {
+            "url": "https://i.ytimg.com/vi/ZCM-eMOJXiU/hqdefault.jpg",
+            "width": 480,
+            "height": 360
+          },
+          "standard": {
+            "url": "https://i.ytimg.com/vi/ZCM-eMOJXiU/sddefault.jpg",
+            "width": 640,
+            "height": 480
+          },
+          "maxres": {
+            "url": "https://i.ytimg.com/vi/ZCM-eMOJXiU/maxresdefault.jpg",
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "channelTitle": "Inoxtag",
+        "liveBroadcastContent": "none",
+        "publishTime": "2024-03-09T13:30:12Z"
+      }
+    },
+    {
+      "kind": "youtube#searchResult",
+      "etag": "tgNOGZbTuGzMEEuFhKziTShucR8",
+      "id": {
+        "kind": "youtube#video",
+        "videoId": "_w10B6MyNuw"
+      },
+      "snippet": {
+        "publishedAt": "2022-09-10T12:30:12Z",
+        "channelId": "UCL9aTJb0ur4sovxcppAopEw",
+        "title": "48H pour sortir d’un Bunker ! (On a eu la peur de notre vie) Ft. Michou !",
+        "description": "On l'a enfin fait ! Reproduire le jeu « 60 seconds » dans la vraie vie. On va essayer de réussir ce challenge qui est de rester en vie ...",
+        "thumbnails": {
+          "default": {
+            "url": "https://i.ytimg.com/vi/_w10B6MyNuw/default.jpg",
+            "width": 120,
+            "height": 90
+          },
+          "medium": {
+            "url": "https://i.ytimg.com/vi/_w10B6MyNuw/mqdefault.jpg",
+            "width": 320,
+            "height": 180
+          },
+          "high": {
+            "url": "https://i.ytimg.com/vi/_w10B6MyNuw/hqdefault.jpg",
+            "width": 480,
+            "height": 360
+          },
+          "standard": {
+            "url": "https://i.ytimg.com/vi/_w10B6MyNuw/sddefault.jpg",
+            "width": 640,
+            "height": 480
+          },
+          "maxres": {
+            "url": "https://i.ytimg.com/vi/_w10B6MyNuw/maxresdefault.jpg",
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "channelTitle": "Inoxtag",
+        "liveBroadcastContent": "none",
+        "publishTime": "2022-09-10T12:30:12Z"
+      }
+    },
+    {
+      "kind": "youtube#searchResult",
+      "etag": "5mYSd8OkLEYOwvhvravajNPmPKs",
+      "id": {
+        "kind": "youtube#video",
+        "videoId": "-lJ9En6E9Z8"
+      },
+      "snippet": {
+        "publishedAt": "2023-10-28T13:06:10Z",
+        "channelId": "UCL9aTJb0ur4sovxcppAopEw",
+        "title": "Qui sera le dernier survivant ? (ft Amine, Michou et Matt)",
+        "description": "https://www.odoo.com/r/hucI Salut à tous! En ce mois d'Octobre et pour Halloween on a décidé de sortir une vidéo jeu de rôle qui ...",
+        "thumbnails": {
+          "default": {
+            "url": "https://i.ytimg.com/vi/-lJ9En6E9Z8/default.jpg",
+            "width": 120,
+            "height": 90
+          },
+          "medium": {
+            "url": "https://i.ytimg.com/vi/-lJ9En6E9Z8/mqdefault.jpg",
+            "width": 320,
+            "height": 180
+          },
+          "high": {
+            "url": "https://i.ytimg.com/vi/-lJ9En6E9Z8/hqdefault.jpg",
+            "width": 480,
+            "height": 360
+          },
+          "standard": {
+            "url": "https://i.ytimg.com/vi/-lJ9En6E9Z8/sddefault.jpg",
+            "width": 640,
+            "height": 480
+          },
+          "maxres": {
+            "url": "https://i.ytimg.com/vi/-lJ9En6E9Z8/maxresdefault.jpg",
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "channelTitle": "Inoxtag",
+        "liveBroadcastContent": "none",
+        "publishTime": "2023-10-28T13:06:10Z"
+      }
+    },
+    {
+      "kind": "youtube#searchResult",
+      "etag": "w3O76YopY_1f-2OBeNqAovwdEho",
+      "id": {
+        "kind": "youtube#video",
+        "videoId": "4FoylWoF1ns"
+      },
+      "snippet": {
+        "publishedAt": "2025-06-14T12:30:06Z",
+        "channelId": "UCL9aTJb0ur4sovxcppAopEw",
+        "title": "Qui sera le dernier survivant de La Secte (ft Michou, Byilhan et Anyme)",
+        "description": "Vous l'attendiez et il est enfin là, le deuxième épisode du dernier survivant ! On est parti sur un tout autre univers : celui d'une ...",
+        "thumbnails": {
+          "default": {
+            "url": "https://i.ytimg.com/vi/4FoylWoF1ns/default.jpg",
+            "width": 120,
+            "height": 90
+          },
+          "medium": {
+            "url": "https://i.ytimg.com/vi/4FoylWoF1ns/mqdefault.jpg",
+            "width": 320,
+            "height": 180
+          },
+          "high": {
+            "url": "https://i.ytimg.com/vi/4FoylWoF1ns/hqdefault.jpg",
+            "width": 480,
+            "height": 360
+          },
+          "standard": {
+            "url": "https://i.ytimg.com/vi/4FoylWoF1ns/sddefault.jpg",
+            "width": 640,
+            "height": 480
+          },
+          "maxres": {
+            "url": "https://i.ytimg.com/vi/4FoylWoF1ns/maxresdefault.jpg",
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "channelTitle": "Inoxtag",
+        "liveBroadcastContent": "none",
+        "publishTime": "2025-06-14T12:30:06Z"
+      }
+    },
+    {
+      "kind": "youtube#searchResult",
+      "etag": "HkEpBp3Y9q9vDDfNz6QseWq0NOk",
+      "id": {
+        "kind": "youtube#video",
+        "videoId": "V6NYa8wuBTk"
+      },
+      "snippet": {
+        "publishedAt": "2026-10-31T21:01:01Z",
+        "channelId": "UCzgV9OITouUvOrTXZCGkB_g",
+        "title": "|INOXTAG|  48H POUR SURVIVRE À UN CRASH D&#39;AVION (ft Amine, Squeezie, Michou et JD)",
+        "description": "inoxtag #24hours #squeezie #theforest.",
+        "thumbnails": {
+          "default": {
+            "url": "https://i.ytimg.com/vi/V6NYa8wuBTk/default.jpg",
+            "width": 120,
+            "height": 90
+          },
+          "medium": {
+            "url": "https://i.ytimg.com/vi/V6NYa8wuBTk/mqdefault.jpg",
+            "width": 320,
+            "height": 180
+          },
+          "high": {
+            "url": "https://i.ytimg.com/vi/V6NYa8wuBTk/hqdefault.jpg",
+            "width": 480,
+            "height": 360
+          },
+          "standard": {
+            "url": "https://i.ytimg.com/vi/V6NYa8wuBTk/sddefault.jpg",
+            "width": 640,
+            "height": 480
+          },
+          "maxres": {
+            "url": "https://i.ytimg.com/vi/V6NYa8wuBTk/maxresdefault.jpg",
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "channelTitle": "Izana",
+        "liveBroadcastContent": "none",
+        "publishTime": "2026-10-31T21:01:01Z"
+      }
+    },
+    {
+      "kind": "youtube#searchResult",
+      "etag": "eqzlgCq9bY66DkdUf5Ojjo92pTA",
+      "id": {
+        "kind": "youtube#video",
+        "videoId": "TkbNbL_0HCI"
+      },
+      "snippet": {
+        "publishedAt": "2026-09-12T12:30:17Z",
+        "channelId": "UCL9aTJb0ur4sovxcppAopEw",
+        "title": "24H POUR BRAQUER UNE BANQUE (Ft Djilsi, Billy, Byilhan, Cocotte et Nico)",
+        "description": "Téléchargez REVOLUT gratuitement avec mon lien https://get.revolut.com/z4lF/INOXtag pour gagner 20 € en utilisant votre ...",
+        "thumbnails": {
+          "default": {
+            "url": "https://i.ytimg.com/vi/TkbNbL_0HCI/default.jpg",
+            "width": 120,
+            "height": 90
+          },
+          "medium": {
+            "url": "https://i.ytimg.com/vi/TkbNbL_0HCI/mqdefault.jpg",
+            "width": 320,
+            "height": 180
+          },
+          "high": {
+            "url": "https://i.ytimg.com/vi/TkbNbL_0HCI/hqdefault.jpg",
+            "width": 480,
+            "height": 360
+          },
+          "standard": {
+            "url": "https://i.ytimg.com/vi/TkbNbL_0HCI/sddefault.jpg",
+            "width": 640,
+            "height": 480
+          },
+          "maxres": {
+            "url": "https://i.ytimg.com/vi/TkbNbL_0HCI/maxresdefault.jpg",
+            "width": 1280,
+            "height": 720
+          },
+          "qhd": {
+            "url": "https://i.ytimg.com/vi/TkbNbL_0HCI/qhddefault.jpg",
+            "width": 2560,
+            "height": 1440
+          }
+        },
+        "channelTitle": "Inoxtag",
+        "liveBroadcastContent": "none",
+        "publishTime": "2026-09-12T12:30:17Z"
+      }
+    },
+    {
+      "kind": "youtube#searchResult",
+      "etag": "AzzOI6q3eEfLyZ95bp04d2bN_L4",
+      "id": {
+        "kind": "youtube#video",
+        "videoId": "WPqxcylYb58"
+      },
+      "snippet": {
+        "publishedAt": "2024-03-23T13:30:13Z",
+        "channelId": "UCo6Z9cEI8Hf3nyrLUfDITtA",
+        "title": "On a reconstruit les Backroom dans la vraie vie ! (Making-of 48H) !",
+        "description": "Le making-of de l'épisode finale des 48H est enfin là, 48H pour survivre dans les Backroom. The Backrooms ( litt.",
+        "thumbnails": {
+          "default": {
+            "url": "https://i.ytimg.com/vi/WPqxcylYb58/default.jpg",
+            "width": 120,
+            "height": 90
+          },
+          "medium": {
+            "url": "https://i.ytimg.com/vi/WPqxcylYb58/mqdefault.jpg",
+            "width": 320,
+            "height": 180
+          },
+          "high": {
+            "url": "https://i.ytimg.com/vi/WPqxcylYb58/hqdefault.jpg",
+            "width": 480,
+            "height": 360
+          },
+          "standard": {
+            "url": "https://i.ytimg.com/vi/WPqxcylYb58/sddefault.jpg",
+            "width": 640,
+            "height": 480
+          },
+          "maxres": {
+            "url": "https://i.ytimg.com/vi/WPqxcylYb58/maxresdefault.jpg",
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "channelTitle": "Inoxtag 2.0",
+        "liveBroadcastContent": "none",
+        "publishTime": "2024-03-23T13:30:13Z"
+      }
+    },
+    {
+      "kind": "youtube#searchResult",
+      "etag": "N8zk_rXafpwx1zOop-Wpct0pgbE",
+      "id": {
+        "kind": "youtube#video",
+        "videoId": "_uVeb6_5gF8"
+      },
+      "snippet": {
+        "publishedAt": "2024-06-03T16:02:00Z",
+        "channelId": "UCAhaFPP6v3WCfK5Tjao0B7A",
+        "title": "On a passé 48h en ENFER... (Avec Michou, Zafeel, Hctuan)",
+        "description": "Si vous voulez commander les aliments Ultra Premium pour vos petits animaux (chiens et chats) ...",
+        "thumbnails": {
+          "default": {
+            "url": "https://i.ytimg.com/vi/_uVeb6_5gF8/default.jpg",
+            "width": 120,
+            "height": 90
+          },
+          "medium": {
+            "url": "https://i.ytimg.com/vi/_uVeb6_5gF8/mqdefault.jpg",
+            "width": 320,
+            "height": 180
+          },
+          "high": {
+            "url": "https://i.ytimg.com/vi/_uVeb6_5gF8/hqdefault.jpg",
+            "width": 480,
+            "height": 360
+          },
+          "standard": {
+            "url": "https://i.ytimg.com/vi/_uVeb6_5gF8/sddefault.jpg",
+            "width": 640,
+            "height": 480
+          },
+          "maxres": {
+            "url": "https://i.ytimg.com/vi/_uVeb6_5gF8/maxresdefault.jpg",
+            "width": 1280,
+            "height": 720
+          }
+        },
+        "channelTitle": "Mastu",
+        "liveBroadcastContent": "none",
+        "publishTime": "2024-06-03T16:02:00Z"
+      }
+    }
+  ]
+}

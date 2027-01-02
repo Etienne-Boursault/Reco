@@ -1,0 +1,49 @@
+{
+  "source": "un",
+  "deja-publies.json": "{\"guids\":[\"e1\",\"e2\",\"e3\",\"e4\",\"yt-v5\"],\"jusqua\":41,\"source\":\"un\",\"v\":1}\n",
+  "publications.jsonl": "{\"approbationId\":\"Axxxxxxxxxxxxxxxxxxx2A\",\"apres\":{\"empreinte\":\"3de946f793869aa3c9fb7a7fb5e487924f916c9e5f6dc4d1f58004f4c47561bc\",\"numero\":41},\"base\":{\"empreinte\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\"numero\":0},\"cleId\":\"venus-2026-12\",\"dureeMs\":0,\"envoiId\":\"Exxxxxxxxxxxxxxxxxxx1A\",\"le\":\"2026-12-01T09:00:00.000Z\",\"motif\":\"premiere\",\"numero\":41,\"resultat\":\"applique\",\"type\":\"complet\"}\n{\"approbationId\":\"Axxxxxxxxxxxxxxxxxxx4A\",\"apres\":{\"empreinte\":\"29b9098a75f554272acd54a0bb224385d4109f3e3cf6cd9b20662061b2f6d76c\",\"numero\":42},\"base\":{\"empreinte\":\"3de946f793869aa3c9fb7a7fb5e487924f916c9e5f6dc4d1f58004f4c47561bc\",\"numero\":41},\"cleId\":\"venus-2026-12\",\"dureeMs\":0,\"envoiId\":\"Exxxxxxxxxxxxxxxxxxx3A\",\"le\":\"2026-12-03T08:00:00.000Z\",\"motif\":\"publication\",\"numero\":42,\"resultat\":\"refuse\",\"type\":\"lot\"}\n{\"approbationId\":\"Axxxxxxxxxxxxxxxxxxx4A\",\"apres\":{\"empreinte\":\"29b9098a75f554272acd54a0bb224385d4109f3e3cf6cd9b20662061b2f6d76c\",\"numero\":42},\"base\":{\"empreinte\":\"3de946f793869aa3c9fb7a7fb5e487924f916c9e5f6dc4d1f58004f4c47561bc\",\"numero\":41},\"cleId\":\"venus-2026-12\",\"dureeMs\":0,\"envoiId\":\"Exxxxxxxxxxxxxxxxxxx3A\",\"le\":\"2026-12-03T08:30:00.000Z\",\"motif\":\"publication\",\"numero\":42,\"resultat\":\"applique\",\"type\":\"lot\"}\n{\"approbationId\":\"Axxxxxxxxxxxxxxxxxxx8A\",\"apres\":{\"empreinte\":\"c8f252a61c3be847a6b0fafbbbe06c27abb25750fb05b3310869f234faf3d05d\",\"numero\":43},\"base\":{\"empreinte\":\"29b9098a75f554272acd54a0bb224385d4109f3e3cf6cd9b20662061b2f6d76c\",\"numero\":42},\"cleId\":\"venus-2026-12\",\"dureeMs\":0,\"envoiId\":\"Exxxxxxxxxxxxxxxxxxx7A\",\"le\":\"2026-12-04T09:00:00.000Z\",\"motif\":\"publication\",\"numero\":43,\"resultat\":\"deja-applique\",\"type\":\"lot\"}\n{\"approbationId\":\"Axxxxxxxxxxxxxxxxxxx6A\",\"apres\":{\"empreinte\":\"01f3a0fa79fc38176ffffb5bf1099a26135c818d9a3008d3df2ce9011b692c7e\",\"numero\":44},\"base\":{\"empreinte\":\"c8f252a61c3be847a6b0fafbbbe06c27abb25750fb05b3310869f234faf3d05d\",\"numero\":43},\"cleId\":\"venus-2026-12\",\"dureeMs\":0,\"envoiId\":\"Exxxxxxxxxxxxxxxxxxx5A\",\"le\":\"2026-12-05T08:00:00.000Z\",\"motif\":\"publication\",\"numero\":44,\"resultat\":\"refuse\",\"type\":\"lot\"}\n{\"apres\":{\"empreinte\":\"9e160cc6ce0825222a532a19e9badd63b6c1ad269b601bb22c7511cf77fab810\",\"numero\":45},\"base\":{\"empreinte\":\"01f3a0fa79fc38176ffffb5bf1099a26135c818d9a3008d3df2ce9011b692c7e\",\"numero\":44},\"cleId\":\"venus-2026-12\",\"dureeMs\":0,\"envoiId\":\"Exxxxxxxxxxxxxxxxxxx9A\",\"le\":\"2026-12-06T08:00:00.000Z\",\"motif\":\"remise\",\"numero\":45,\"resultat\":\"abandonnee\",\"type\":\"complet\"}\n",
+  "exports": {
+    "41": "H4sIAAAAAAAC/62VwWrcMBCGz92nCJOrNitpvQ3WC5RAjumlpQdZGm1EZXuRZJMQ/AC99pVK36tIzjouG4JZFnwYJP3/Nwz/4NB2XmH49AJWg4CuAQLxEWsE8QKqda0PqZJKYRNBwLWhFAhU+1TTXNddxKS9LssSCITOG6kwHTDGkh0+jUpjYBgIRBtduv7awLDCgw2tzg1oGdMxp5ytKV+z4oFSkb8bSuk3ILDvcpOYXENu/O6t6VfXP79Gxytk59rzRfb8XPvtIvvtufbFIvviTPvnuO53Swjjw2HVYtf7t4DJ2du/v9PVVT56PmAA8R2MdTX8OJFVp7JqgUydytQCmT6V6fdkzmIziXjJzK4od8boz1zdGiDgZIUOBNynNXE25BknERAYkXfHmXjZ7EFQAp1PiscYD0FsNviE9cHhjfGbFOf/gJXSpTG8Qn1b0iovxQRkC4HsA2AKuLJRRttm6GtcvsyWcBxyriLWk/dP26TSo2rfiUqIMnYBBPTS2RQ8/TGITyA+B1UXB20n0HYOUhcHFROomIP0pUHHZR1ZuwtMz6O2HtURp1O+eovWOQQCPaa/BUgYVv8AfcZQqlgGAAA=",
+    "42": "H4sIAAAAAAAC/7WVwWrcMBCGz92nCJOrNytpvRusFwiBHttLSw+yNNqIyPYiySYh+AF67SuVvleRnHVcNgRjtuDDMNL/f8MwI/umdRL9pxcwCji0NWQQHrBC4C8gG9s4HyMhJdYBOFxrQiCD8hBjkuKqDRi110VRQAa+dVpIjAlKabTDp0GpNfR9BsEEG4+/1tCv8Gh8o1IBSoSYZoTRNWFrmn8hhKfvhhDyDTI4tKlIjK4+FX7/VvSr6++fg+MV0qX2bJY9W2q/nWW/XWqfz7LPF9o/h3W3m0MYLi6H7OdC9tCvGmw79zbFYnL3z694dJVSz0f0wL+DNraCH2ey8lxWzpDJc5mcIVPnMvWezBqsRxErqN7lxU5rtWfyVkMGVpRogcPnuIvW+NTjKIIMBuT9qSdO1AfgJIPWRcVDCEfPNxt8wupo8Ua7TdyZf4ClVIXWrER1W5Aybd4IpDOB9ANg3CJpggimSdDXcbmbbPrQ5BQFrEbvR1PH0KFs3hkVH0RoPXDohDVx8NTHIDaC2BRUXhy0HUHbKUheHJSPoHwKUpcGnV6EgbX7r907PQwDa38BlkNlHMoTTsVZ7gwaaxEy6DD+/kBAv/oL6e2pJCkHAAA=",
+    "43": "H4sIAAAAAAAC/7WVwWrcMBCGz92nCJOrNytrvWvsFyiBHNNLSw+yNNqIyvYiySYh+AF67SuVvleRnHVcNgThbsCHQdL/f8MwM7ZtZzjaT8+gBJTQNZCAe8AaoXwG3urWWB8xzrFxUMK1JAQSqA4+JiGuO4dee10UBSRgOyMZR3+Qpqm3w8dRKSUMQwJOOe2vvzQwrPCobCtCAoI5f0wJTdeErtPsnpAyfDeEkK+QwKELSaJ3tSHx29ekX1x//xwdrzBdak+j7OlS+22U/XapfRZlny20f3LrfhdDGB8uh+xjIfv/gOSxkByGVYtdb15Hhc3e/vnlr67C0dMRLZTfQCpdw/czWXUuqyJk/FzGI2TiXCbekmmFzSSiRSp3WbGTUuwpzyUkoFmFGkq48wOvlQ019iJIYETenmpiWHOAkiTQGa94cO5oy80GH7E+aryRZuMH8x9gxUUhJa1Q5AWpwnhPwDQSmL4D9KPKlWNOtQH60i6fZ+tkLHKIHNaT9w/V+NAgb99oFeuY6yyU0DOtfOOJ90F0AtE5qLo4aDuBtnMQvzgom0DZHCQuDTqtnZG1+9DqnbbPyNp/OCufWPkFWAaFMshPOOHnpleotEZIoEf/PwcGw+ov2COij/oHAAA="
+  },
+  "attendu": {
+    "publies": [
+      "e1",
+      "e2",
+      "e3",
+      "e4",
+      "yt-v5",
+      "yt-v6",
+      "yt-v7"
+    ],
+    "confirmees": [
+      [
+        41,
+        "2026-12-01T09:00:00.000Z"
+      ],
+      [
+        42,
+        "2026-12-03T08:30:00.000Z"
+      ],
+      [
+        43,
+        "2026-12-04T09:00:00.000Z"
+      ]
+    ],
+    "nonConfirmees": [
+      {
+        "envoiId": "Exxxxxxxxxxxxxxxxxxx5A",
+        "numero": 44,
+        "resultat": "refuse",
+        "le": "2026-12-05T08:00:00.000Z"
+      },
+      {
+        "envoiId": "Exxxxxxxxxxxxxxxxxxx9A",
+        "numero": 45,
+        "resultat": "abandonnee",
+        "le": "2026-12-06T08:00:00.000Z"
+      }
+    ]
+  }
+}

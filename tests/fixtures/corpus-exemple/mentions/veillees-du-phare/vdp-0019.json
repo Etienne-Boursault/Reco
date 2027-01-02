@@ -1,0 +1,8 @@
+{
+  "id": "vdp-0019",
+  "itemId": "film-marees",
+  "sourceRef": { "sourceId": "veillees-du-phare", "episodeGuid": "veillee-10" },
+  "status": "validated",
+  "kind": "reco",
+  "recommendedBy": "Maïwenn Toulec"
+}

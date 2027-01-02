@@ -1,0 +1,8 @@
+{
+  "id": "vdp-0006",
+  "itemId": "album-brisants",
+  "sourceRef": { "sourceId": "veillees-du-phare", "episodeGuid": "veillee-03" },
+  "status": "validated",
+  "kind": "reco",
+  "recommendedBy": "Josselin Arbrun"
+}

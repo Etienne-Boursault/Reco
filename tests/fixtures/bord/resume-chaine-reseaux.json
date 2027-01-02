@@ -1,0 +1,301 @@
+{
+  "version": 1,
+  "genere": "2026-12-08T12:00:00+00:00",
+  "passages": {
+    "liste": [
+      {
+        "debut": "2026-12-08T09:00:00+01:00",
+        "fin": "2026-12-08T09:05:00+01:00",
+        "lancees": [
+          "consolider"
+        ],
+        "echecs": [
+          "consolider"
+        ]
+      },
+      {
+        "debut": "2026-12-08T08:00:00+01:00",
+        "fin": "2026-12-08T08:05:00+01:00",
+        "lancees": [
+          "consolider"
+        ],
+        "echecs": []
+      }
+    ],
+    "dernierSansErreur": {
+      "debut": "2026-12-08T08:00:00+01:00",
+      "fin": "2026-12-08T08:05:00+01:00"
+    },
+    "enCours": "2026-12-08T11:30:00+00:00"
+  },
+  "episode": {
+    "guid": "yt-ep12",
+    "titre": "S6-E12 Un épisode 😀",
+    "date": "2026-12-08T00:00:00+00:00",
+    "etatLu": true,
+    "fichesIllisibles": 0,
+    "attenteBandeaux": null,
+    "etapes": [
+      {
+        "cle": "detectee",
+        "libelle": "Détecté",
+        "etat": "fait",
+        "heure": null
+      },
+      {
+        "cle": "transcrite",
+        "libelle": "Transcrit",
+        "etat": "fait",
+        "heure": null
+      },
+      {
+        "cle": "extraite",
+        "libelle": "Extrait",
+        "etat": "fait",
+        "heure": null
+      },
+      {
+        "cle": "finalisee",
+        "libelle": "Finalisé",
+        "etat": "fait",
+        "heure": null
+      },
+      {
+        "cle": "relue",
+        "libelle": "Relu",
+        "etat": "a_venir",
+        "heure": null
+      },
+      {
+        "cle": "publiee",
+        "libelle": "Publié",
+        "etat": "fait",
+        "heure": null
+      }
+    ],
+    "enEchec": {
+      "liste": [],
+      "total": 0
+    }
+  },
+  "reseaux": {
+    "episodes": [
+      {
+        "guid": "yt-ep12",
+        "titre": "S6-E12 Un épisode 😀",
+        "commentaire": "🎙️ Les recos de l'épisode\n\n🎬 Mortel 😀",
+        "instagram": {
+          "etat": "fait",
+          "lien": "https://www.instagram.com/unebonnere.co/p/abc/",
+          "date": "2026-12-11T00:00:00+00:00"
+        },
+        "threads": {
+          "etat": "pas-enregistre",
+          "lien": null,
+          "date": null
+        },
+        "spotify": {
+          "etat": "fait",
+          "lien": null,
+          "date": "2026-12-11T00:00:00+00:00"
+        },
+        "deezer": {
+          "etat": "fait",
+          "lien": null,
+          "date": "2026-12-11T00:00:00+00:00"
+        },
+        "senscritique": {
+          "etat": "pas-enregistre",
+          "lien": null,
+          "date": null
+        },
+        "youtube": {
+          "etat": "a-faire",
+          "lien": null,
+          "date": null
+        }
+      },
+      {
+        "guid": "yt-ep11",
+        "titre": "S6-E11 Avant",
+        "commentaire": null,
+        "instagram": {
+          "etat": "pas-enregistre",
+          "lien": null,
+          "date": null
+        },
+        "threads": {
+          "etat": "fait",
+          "lien": "https://www.threads.com/@unebonnere.co/post/abc",
+          "date": null
+        },
+        "spotify": {
+          "etat": "pas-enregistre",
+          "lien": null,
+          "date": null
+        },
+        "deezer": {
+          "etat": "pas-enregistre",
+          "lien": null,
+          "date": null
+        },
+        "senscritique": {
+          "etat": "fait",
+          "lien": null,
+          "date": null
+        },
+        "youtube": {
+          "etat": "fait",
+          "lien": null,
+          "date": "2026-12-03T08:00:00+00:00"
+        }
+      }
+    ]
+  },
+  "afaire": {
+    "liste": [
+      {
+        "bloc": "relecture",
+        "texte": "relire S6-E12 Un épisode (1 reco)",
+        "guid": "yt-ep12",
+        "inconnu": false,
+        "note": false,
+        "href": null
+      },
+      {
+        "bloc": "liens",
+        "texte": "1 lien mort",
+        "guid": null,
+        "inconnu": false,
+        "note": false,
+        "href": null
+      },
+      {
+        "bloc": "reseaux",
+        "texte": "réseaux de S6-E12 Un épisode 😀 : YouTube",
+        "guid": "yt-ep12",
+        "inconnu": false,
+        "note": false,
+        "href": null
+      },
+      {
+        "bloc": "sorties",
+        "texte": "sorties : inconnu",
+        "guid": null,
+        "inconnu": true,
+        "note": false,
+        "href": null
+      }
+    ],
+    "total": 4
+  },
+  "liensMorts": {
+    "date": "2026-12-04",
+    "age": 4,
+    "ancien": false,
+    "morts": 1,
+    "nouveaux": 1,
+    "inconnus": 0,
+    "vivants": 3,
+    "liste": [
+      {
+        "url": "https://mort.example.org/a",
+        "reponse": "HTTP 404",
+        "retirable": false,
+        "raison": null,
+        "recos": {
+          "liste": [
+            {
+              "id": "ubm-0006",
+              "titre": "Mortel 😀"
+            },
+            {
+              "id": "ubm-9999",
+              "titre": null
+            }
+          ],
+          "total": 2
+        }
+      }
+    ]
+  },
+  "sorties": null,
+  "systeme": {
+    "github": {
+      "etat": "inconnu",
+      "lu": null,
+      "ci": null,
+      "deploiement": null
+    },
+    "couts": {
+      "semaine": {
+        "appels": 1,
+        "connu": [
+          {
+            "devise": "USD",
+            "montant": "1.500000"
+          }
+        ],
+        "inconnus": 0
+      },
+      "precedente": {
+        "appels": 0,
+        "connu": null,
+        "inconnus": 0
+      }
+    },
+    "modeles": {
+      "extraction": {
+        "nom": "claude-x",
+        "source": "env",
+        "date": null
+      },
+      "secours": {
+        "nom": "claude-opus-5-5"
+      }
+    }
+  },
+  "graphies": {
+    "total": 1,
+    "ecartees": 0,
+    "plusVues": [
+      {
+        "fausse": "Mortelle",
+        "juste": "Mortel",
+        "vu": 3
+      }
+    ]
+  },
+  "envoi": null,
+  "actions": {
+    "liste": [
+      {
+        "id": "5c5076125462cb62",
+        "etat": "appliquee",
+        "raison": null,
+        "pr": null
+      }
+    ],
+    "total": 1
+  },
+  "titres": {
+    "pages": [
+      {
+        "chemin": "/un-bon-moment/oeuvre/00080c17",
+        "titre": "Paranormal Activity"
+      },
+      {
+        "chemin": "/un-bon-moment/episode/yt-ep12",
+        "titre": "S6-E12 Un épisode 😀"
+      }
+    ],
+    "recos": [
+      {
+        "source": "un-bon-moment",
+        "id": "ubm-0006",
+        "titre": "Mortel 😀",
+        "page": "/un-bon-moment/report/ubm-0006"
+      }
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+# Modèle de env/relecture.env : ce que la relecture seule reçoit. Des noms seuls.
+# L'écran « Publier » : 1 l'ouvre (I2), absente ou 0 le ferme.
+RECO_PUBLICATION_UI=
+# L'empreinte du mot de passe de l'écran (S-7), jamais le mot de passe.
+RECO_PUBLICATION_MOT_DE_PASSE=
+# Facultative : d'autres noms d'hôte admis par la relecture, séparés par des virgules. Déjà admis sans elle : les adresses IP,
+# `localhost`, les noms en `.local`, l'hôte de `RECO_REVIEW_URL` et celui de `RECO_ECRAN_HOTE`. Tout autre nom reçoit un 403.
+RECO_REVIEW_HOTES=

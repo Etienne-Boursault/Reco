@@ -1,0 +1,189 @@
+---
+/**
+ * /[source]/stats — Statistiques publiques par source.
+ *
+ * Cf. ADR 0047. Variante filtrée de `/stats` (R-P3-31 : parité maintenue).
+ *
+ * Issues fixées : voir `/stats.astro` (M26-14, M26-16, M26-18, M26-20,
+ * R-P1-24, R-P2-28). Les chiffres sont calculés sur la publication servie
+ * (PR06-D5 ; `lib/pages/statistiques.ts`).
+ */
+import { lecteur } from '../../lib/catalog/reader';
+import { statistiquesDeLaPage } from '../../lib/pages/statistiques';
+import { donneesDeSource, pasTrouve } from '../../lib/pages/parametres';
+import Layout from '../../layouts/Layout.astro';
+import StatCard from '../../components/StatCard.astro';
+import TopList from '../../components/TopList.astro';
+import StatChart from '../../components/StatChart.astro';
+import StatsRecit from '../../components/StatsRecit.astro';
+import { t } from '../../i18n';
+import { siteConfig } from '../../config/site';
+// F-M-4 : mapping de type brut → libellé humain.
+import { TYPE_LABELS, TYPE_LABELS_PLURAL } from '../../utils/recoTypes';
+
+const catalogue = lecteur(Astro);
+
+const donnees = await donneesDeSource(catalogue, Astro.params);
+if (donnees === null) return pasTrouve();
+const { source } = donnees;
+const data = source.data;
+
+const {
+  snapshot,
+  generatedLocal,
+  topGuests,
+  topWorks: topWorksRaw,
+  distributionBars: distributionBarsRaw,
+  monthlyBars,
+  jsonLd,
+} = await statistiquesDeLaPage(catalogue, {
+  sourceId: source.id,
+  pageUrl: new URL(`/${source.id}/stats`, Astro.site).toString(),
+  datasetName: `${t('stats.title')} — ${data.title}`,
+  datasetDescription: t('stats.subtitle.source', { source: data.title }),
+  publisher: { name: siteConfig.siteName },
+});
+
+// F-M-4 : map labels bruts → libellés humains (parité avec /stats).
+const distributionBars = distributionBarsRaw.map((b) => ({
+  ...b,
+  label: TYPE_LABELS_PLURAL[b.label] ?? b.label,
+}));
+const topWorks = topWorksRaw.map((w) => ({
+  ...w,
+  sub: w.sub ? (TYPE_LABELS[w.sub] ?? w.sub) : w.sub,
+}));
+---
+
+<Layout
+  title={`${t('stats.title')} — ${data.title}`}
+  description={t('stats.subtitle.source', { source: data.title })}
+  theme={data.theme}
+  ogSlug={source.id}
+  jsonLd={jsonLd}
+>
+  <main id="main" tabindex="-1">
+    <p class="wrap retour">
+      <a class="back" href={`/${source.id}`}>
+        <span aria-hidden="true">←</span>
+        <span>{t('stats.back.source')} {data.title}</span>
+      </a>
+    </p>
+    {/* Le récit, restreint à cette source (cf. `/stats` et l'audit
+        d'interface du 2026-10-07). */}
+    <StatsRecit sourceId={source.id} />
+
+    <div class="wrap detail">
+    <h2 class="detail-titre">Les chiffres en détail</h2>
+    <p class="generated">{t('stats.generatedAt', { date: generatedLocal })}</p>
+    <section aria-labelledby="global">
+      <h3 id="global">{t('stats.heading.global')}</h3>
+      <div class="cards">
+        <StatCard value={snapshot.global.episodesCount} label={t('stats.card.episodes')} />
+        <StatCard value={snapshot.global.recommendationsCount} label={t('stats.card.recommendations')} />
+        <StatCard value={snapshot.global.uniqueWorksCount} label={t('stats.card.uniqueWorks')} />
+        <StatCard value={snapshot.global.uniqueGuestsCount} label={t('stats.card.uniqueGuests')} />
+      </div>
+    </section>
+
+    <section aria-labelledby="top-guests">
+      <h3 id="top-guests">{t('stats.heading.topGuests')}</h3>
+      <TopList
+        caption={t('stats.heading.topGuests')}
+        rows={topGuests}
+        countHeader={t('stats.col.mentions')}
+        emptyMessage={t('stats.empty.topGuests')}
+      />
+    </section>
+
+    <section aria-labelledby="top-works">
+      <h3 id="top-works">{t('stats.heading.topWorks')}</h3>
+      <TopList
+        caption={t('stats.heading.topWorks')}
+        rows={topWorks}
+        countHeader={t('stats.col.mentions')}
+        emptyMessage={t('stats.empty.topWorks')}
+      />
+    </section>
+
+    <section aria-labelledby="dist">
+      <h3 id="dist">{t('stats.heading.typeDistribution')}</h3>
+      <StatChart
+        title={t('stats.heading.typeDistribution')}
+        bars={distributionBars}
+        valueHeader={t('stats.col.mentions')}
+        emptyKey="stats.empty.typeDistribution"
+      />
+      <p class="note muted">{t('stats.typeDistribution.note')}</p>
+    </section>
+
+    <section aria-labelledby="monthly">
+      <h3 id="monthly">{t('stats.heading.monthly')}</h3>
+      {/* `libelles="aucun"` : soixante-dix mois s'entassaient sous les
+          barres au point d'etre illisibles. Les reperes d'annee suffisent a
+          se situer, et le tableau accessible garde chaque mois. */}
+      <StatChart
+        title={t('stats.heading.monthly')}
+        bars={monthlyBars}
+        libelles="aucun"
+        valueHeader={t('stats.col.episodes')}
+        emptyKey="stats.empty.monthly"
+      />
+    </section>
+
+    <p class="privacy muted">{t('stats.privacyNote')}</p>
+    </div>
+  </main>
+</Layout>
+
+<style>
+  .retour {
+    margin: clamp(1rem, 3vw, 1.5rem) auto 0;
+  }
+  .detail {
+    padding-top: clamp(3rem, 8vw, 5rem);
+  }
+  .lede {
+    color: var(--text);
+    max-width: 60ch;
+    margin: 0;
+  }
+  .detail-titre {
+    font-size: clamp(1.8rem, 4vw, 2.6rem);
+    margin: 0 0 0.4rem;
+  }
+  .back {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+  .back:hover { color: var(--accent); }
+  .generated {
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin: 0;
+  }
+  main { padding-bottom: 4rem; }
+  main section { margin: 2.2rem 0; }
+  main .detail h3 {
+    font-size: clamp(1.3rem, 3vw, 1.8rem);
+    margin: 0 0 1rem;
+  }
+  /* Deux cartes de front sur téléphone, comme sur /stats (audit d'interface
+     du 2026-10-07). */
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+    gap: 1rem;
+  }
+  .note {
+    font-size: 0.85rem;
+    margin: 0.4rem 0 0;
+  }
+  .privacy {
+    margin-top: 3rem;
+    font-size: 0.85rem;
+  }
+  .muted { color: var(--muted); }
+</style>

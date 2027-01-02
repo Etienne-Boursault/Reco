@@ -1,0 +1,14 @@
+{
+  "id": "veillees-du-phare",
+  "title": "Les Veillées du Phare",
+  "tagline": "Des recos inventées, pour les essais",
+  "recoPrefix": "vdp",
+  "hosts": ["Maïwenn Toulec", "Josselin Arbrun"],
+  "description": "Une émission qui n’existe pas : ses épisodes, ses invités et ses œuvres sont inventés.",
+  "rssUrl": "https://veillees.example.org/flux.xml",
+  "youtubeChannel": "https://videos.example.org/@veillees",
+  "website": "https://veillees.example.org/",
+  "theme": {
+    "colors": { "bg": "#0b1620", "surface": "#142433", "text": "#f2efe6", "muted": "#93a1ad", "accent": "#ffb454" }
+  }
+}

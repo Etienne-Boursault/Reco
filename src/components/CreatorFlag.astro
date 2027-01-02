@@ -1,0 +1,65 @@
+---
+/**
+ * CreatorFlag — badge ⚠️ + info-bulle sur la situation d'un créateur signalé
+ * (accusation / condamnation). Il affiche le champ `creatorFlag` publié avec
+ * l'œuvre (SIG-D1), calculé par le constructeur depuis le fichier curé, et rien
+ * d'autre : aucun nom n'est comparé ici (« SD-Q1 B », 1/1/2027). `flag` est
+ * obligatoire : un appelant qui l'oublie ne passe pas `astro check` (SIG-D9).
+ *
+ * Deux rendus :
+ *  - `interactive` (défaut) : <details> avec la source cliquable. À utiliser
+ *    hors d'un lien (page œuvre, RecoCard…).
+ *  - `interactive={false}` : simple <span title> non-interactif, valide à
+ *    l'intérieur d'une carte-lien (<a>) où un <details>/<a> serait illégal
+ *    (WorkCard, GalleryCard). La source se consulte en ouvrant la page œuvre.
+ */
+// La fiche d'œuvre ne rend aucune `RecoCard` : sans cet import, le ⚠️ y arrivait sans style.
+import '../styles/creator-flag.css';
+import type { CreatorFlagPublie } from '../lib/catalog/creatorFlags.ts';
+
+interface Props {
+  flag: CreatorFlagPublie | null;
+  interactive?: boolean;
+}
+const { flag, interactive = true } = Astro.props;
+const label =
+  flag?.severity === 'condamnation'
+    ? 'Créateur condamné — voir la situation'
+    : 'Créateur mis en cause — voir la situation';
+---
+
+{
+  flag && interactive && (
+    <details class="creator-flag" data-severity={flag.severity}>
+      <summary aria-label={label} title={label}>
+        <span aria-hidden="true">⚠️</span>
+      </summary>
+      <div class="creator-flag-panel" role="note">
+        <p class="creator-flag-sit">{flag.situation}</p>
+        {flag.source && (
+          <a
+            class="creator-flag-src"
+            href={flag.source}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Source ↗
+          </a>
+        )}
+      </div>
+    </details>
+  )
+}
+{
+  flag && !interactive && (
+    <span
+      class="creator-flag-dot"
+      data-severity={flag.severity}
+      role="img"
+      aria-label={`${label} : ${flag.situation}`}
+      title={`${label} : ${flag.situation}`}
+    >
+      ⚠️
+    </span>
+  )
+}

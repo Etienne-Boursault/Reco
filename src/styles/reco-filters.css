@@ -1,0 +1,165 @@
+/* Barre d'outils et filtres de la vue « toutes les recommandations ».
+
+   POURQUOI CES RÈGLES SONT ICI, ET NON DANS UN BLOC `<style>`
+   -----------------------------------------------------------
+   Astro SCOPE les styles d'un composant (`data-astro-cid-…`) : ils ne
+   s'appliquent qu'aux éléments écrits DANS ce composant. Or ce balisage a été
+   déplacé de `SourceCatalog` vers `AllRecosView` quand la vue est passée en
+   chargement à la demande — les styles, eux, étaient restés derrière. Les
+   règles scopées de `SourceCatalog` ne matchaient donc plus rien, et le
+   fragment injecté arrivait avec un champ de recherche au style natif du
+   navigateur, fond blanc compris (signalé le 2026-08-17).
+
+   Le scoping est structurellement incompatible avec du balisage injecté :
+   la page hôte doit porter des règles NON scopées pour du contenu qu'elle
+   n'a pas rendu elle-même. D'où ce fichier, importé des deux côtés.
+
+   Ces règles servent aussi la vue « par épisode », qui emploie la même barre
+   d'outils. Un composant qui voudrait s'en écarter le peut : une règle scopée
+   (`.search[data-astro-cid-…]`) l'emporte sur celles-ci par spécificité.
+*/
+.toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem;
+    align-items: center;
+    padding: 0.9rem 0;
+    margin-bottom: 1.4rem;
+    /* Fond OPAQUE. Il etait a 88 % : les vignettes d'episode, tres
+       contrastees, transparaissaient au travers en defilant — signale a la
+       relecture du 2026-08-18, « les vignettes passent legerement en dessous
+       de la toolbar ».
+
+       PAS DE `backdrop-filter` : il est devenu inutile ET nuisible.
+
+       Inutile, parce qu'un flou derriere un fond OPAQUE ne peut rien produire
+       de visible — je l'avais garde par prudence en rendant le fond opaque,
+       c'etait une propriete morte.
+
+       Nuisible, parce qu'il cree une racine de composition : la carte
+       survolee, pourtant en `z-index: 6` contre 5 pour la barre, restait
+       peinte DESSOUS. Signale a la relecture du 2026-08-19, qui pointait
+       exactement cette div. */
+    background: var(--bg);
+    border-bottom: 1px solid color-mix(in oklab, var(--text) 8%, transparent);
+  }
+
+  /* Le contenu s'ESTOMPE avant de passer sous la barre.
+
+     Deux etats ont ete essayes, aucun ne convenait :
+       — fond a 88 % : les vignettes d'episode, tres contrastees,
+         transparaissaient au travers ;
+       — fond opaque : le titre de la rangee suivante etait coupe net, comme
+         mange par la barre.
+
+     Ce degrade tient les deux bouts. Il prolonge la barre de 18 px vers le
+     bas, du fond vers le transparent : ce qui defile disparait
+     PROGRESSIVEMENT au lieu d'etre tranche, et rien ne transparait a travers
+     la barre elle-meme, qui reste opaque.
+
+     `pointer-events: none` : la bande ne doit intercepter ni un clic sur une
+     vignette, ni le survol qui la souleve. */
+  .toolbar::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: 18px;
+    background: linear-gradient(to bottom, var(--bg), transparent);
+    pointer-events: none;
+  }
+  /* La barre s'efface quand on parcourt les recos — cf. `barreFiltres.ts`.
+
+     Sur un large ecran elle prend une bande fine et rester colle est
+     confortable. Sur mobile, le champ et les seize puces s'empilent sur
+     quatre lignes et mangent pres de la moitie de la hauteur : il ne reste
+     presque rien pour lire. Signale a la relecture du 2026-08-18.
+
+     La regle est donc bornee au meme seuil que la grille a une colonne :
+     au-dessus, rien ne change. */
+  @media (max-width: 560px) {
+    .toolbar {
+      transition: transform 0.22s ease, opacity 0.22s ease;
+      will-change: transform;
+    }
+    .toolbar--masquee {
+      transform: translateY(-100%);
+      opacity: 0;
+      /* Escamotee, elle ne doit plus intercepter ni le doigt ni le clavier. */
+      pointer-events: none;
+    }
+  }
+
+  /* Une animation qui glisse hors champ peut gener : on respecte le reglage
+     systeme, la barre disparait alors sans transition. */
+  @media (prefers-reduced-motion: reduce) {
+    .toolbar {
+      transition: none;
+    }
+  }
+
+  /* P2-3 : on supprime les `.search:focus-visible` / `.link:focus-visible`
+     redondants — la règle globale `:where(...):focus-visible` (CSS contract)
+     prend en charge avec halo + outline-offset. */
+  .search {
+    flex: 1 1 240px;
+    min-width: 200px;
+    background: var(--surface);
+    border: 1px solid color-mix(in oklab, var(--text) 14%, transparent);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 0.6em 1em;
+    font: inherit;
+  }
+  /* M9 : placeholder color : on garantit le contraste minimal (3:1)
+     même sur fond --surface (les browsers appliquent souvent 50% opacity). */
+  .search::placeholder {
+    color: color-mix(in oklab, var(--text) 62%, transparent);
+    opacity: 1;
+  }
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+  .n {
+    opacity: 0.6;
+    font-size: 0.78em;
+  }
+  /* C7 : `.noresult` n'est PLUS clippé (`visually-hidden`) — il est vide
+     par défaut et reçoit du texte uniquement quand 0 résultat, ce qui
+     déclenche l'annonce `aria-live="polite"`. */
+  .noresult {
+    color: var(--muted);
+    padding: 2rem 0 4rem;
+    min-height: 1.5em;
+    margin: 0;
+  }
+
+/* Cartes égalisées RANGÉE PAR RANGÉE — retour partiel sur la demande du
+   2026-08-17 (audit d'interface du 2026-10-07).
+
+   La demande était : « toutes les cartes à la même hauteur ». Elle avait été
+   tenue au pied de la lettre par `grid-auto-rows: 1fr`, qui aligne TOUTES les
+   rangées sur la plus haute du corpus. Avec 1 259 cartes, la plus haute est
+   celle au titre de trois lignes et aux six liens : une carte de deux lignes
+   en héritait la hauteur, et montrait un grand vide entre son créateur et sa
+   ligne « Reco de … » (relevé sur « Before Sunrise »). Le même défaut avait
+   déjà fait retirer la règle sous 560 px le 2026-08-18.
+
+   Ce qui reste de la demande, et qui en était le but : deux cartes CÔTE À
+   CÔTE ont la même hauteur, et leurs pieds — ligne méta, icônes — s'alignent.
+   C'est le comportement par défaut d'une grille (`align-items: stretch`
+   égalise les cellules d'une même rangée), joint au `margin-top: auto` du
+   pied dans `reco-card.css`. Seul l'alignement d'une rangée sur l'autre est
+   abandonné, et avec lui le vide.
+
+   Pour revenir à l'égalisation totale : rétablir `grid-auto-rows: 1fr` ici
+   (et `auto` sous 560 px), ou annuler ce commit. */
+#reco-grid {
+  align-items: stretch;
+}

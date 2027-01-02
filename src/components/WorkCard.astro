@@ -1,0 +1,116 @@
+---
+/**
+ * WorkCard — vignette compacte pour les œuvres similaires (même créateur).
+ * Renvoie vers la page canonique `/<source>/oeuvre/<itemId>`.
+ */
+import { TYPE_LABELS } from '../utils/recoTypes';
+import { iconeDuType } from '../utils/iconesTypes';
+import type { ItemLike } from '../lib/work/aggregator';
+import CreatorFlag from './CreatorFlag.astro';
+
+interface Props {
+  sourceId: string;
+  item: ItemLike;
+  /**
+   * Remplace l'année à droite de la carte. La page « Listes et playlists » y
+   * met l'épisode qui a fait entrer l'œuvre dans la liste (« S6·E7 »).
+   */
+  detail?: string;
+}
+const { sourceId, item, detail } = Astro.props;
+
+const types = item.types ?? [];
+const typeEmojis = types.map((tp) => ({
+  icone: iconeDuType(tp),
+  label: TYPE_LABELS[tp] ?? tp,
+}));
+const typeTitle = typeEmojis.map((te) => te.label).join(', ');
+---
+
+<a class="wcard" href={`/${sourceId}/oeuvre/${item.id}`}>
+  <span class="wcard-type" aria-label={typeTitle}>
+    {typeEmojis.map((tp) => (
+      <span class="wcard-emoji" role="img" title={tp.label}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={tp.icone} /></svg>
+        <span class="visually-hidden">{tp.label}</span>
+      </span>
+    ))}
+  </span>
+  <span class="wcard-body">
+    <span class="wcard-title">{item.title}</span>
+    {item.creator && (
+      <span class="wcard-creator">
+        {item.creator}
+        <CreatorFlag flag={item.creatorFlag} interactive={false} />
+      </span>
+    )}
+  </span>
+  {detail ? <span class="wcard-year">{detail}</span> : item.year && <span class="wcard-year">{item.year}</span>}
+</a>
+
+<style>
+  .wcard {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.6rem 0.8rem;
+    background: var(--surface);
+    border: 1px solid color-mix(in oklab, var(--text) 8%, transparent);
+    border-radius: var(--radius);
+    color: var(--text);
+    text-decoration: none;
+    transition: border-color 0.16s ease, transform 0.16s ease;
+  }
+  /* Survol réservé aux vrais pointeurs, appui immédiat pour tous — cf. la
+     convention en tête de `global.css` (audit d'interface du 2026-10-07). */
+  @media (hover: hover) and (pointer: fine) {
+    .wcard:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+  }
+  .wcard:active {
+    transform: scale(0.98);
+    border-color: var(--accent);
+    transition-duration: 0.08s;
+  }
+  .wcard-type {
+    display: inline-flex;
+    gap: 0.2rem;
+    line-height: 1;
+    /* Icônes au trait dans l'accent, comme l'onglet « Par type » et les
+       galeries (audit d'interface du 2026-10-07, second passage). */
+    color: var(--accent);
+  }
+  .wcard-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  /* Titre en Bebas Neue capitales, comme sur les cartes de reco et de
+     galerie : une œuvre garde le même visage partout (audit d'interface du
+     2026-10-07). La police condensée laisse en prime passer plus de lettres
+     avant les points de suspension de cette ligne unique. */
+  .wcard-title {
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+    /* Assez haut pour l'accent des capitales (É, À) : la ligne coupe ce
+       qui dépasse, pour ses points de suspension. */
+    line-height: 1.35;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .wcard-creator {
+    color: var(--muted);
+    font-size: 0.82rem;
+  }
+  .wcard-year {
+    color: var(--muted);
+    font-size: 0.82rem;
+    font-variant-numeric: tabular-nums;
+  }
+</style>

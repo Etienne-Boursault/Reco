@@ -1,0 +1,422 @@
+/* Styles de la carte de recommandation (`RecoCard.astro`).
+
+   POURQUOI CES RÈGLES VIVENT DANS UN FICHIER, ET NON DANS LE COMPOSANT
+   --------------------------------------------------------------------
+   Astro ne met dans le bundle d'une page que les styles des composants qu'elle
+   REND. Depuis que la vue « toutes les recos » est chargée à la demande, le
+   catalogue ne rend plus aucune `RecoCard` : le bundler a donc élagué l'import
+   devenu inutile, et ces 248 lignes avec lui. Le fragment injecté au clic
+   arrivait alors SANS AUCUN STYLE — cartes sans fond, sans bordure, sans
+   grille (signalé le 2026-08-17).
+
+   Un import de fichier CSS est un EFFET DE BORD : Vite ne l'élague jamais,
+   contrairement à un composant importé mais non rendu. C'est ce qui rend la
+   présence de ces règles indépendante de ce que la page rend réellement.
+
+   Deux fichiers l'importent, et les deux sont nécessaires :
+     - `RecoCard.astro`      pour toute page qui rend des cartes ;
+     - `SourceCatalog.astro` pour la page qui en INJECTE au clic sans en
+                             rendre une seule au chargement.
+*/
+/* Le pictogramme de signalement est rendu PAR la carte : sa feuille suit
+   donc la sienne, et n'a pas à être déclarée deux fois ailleurs. */
+@import './creator-flag.css';
+
+  .card {
+    background: var(--surface);
+    border: 1px solid color-mix(in oklab, var(--text) 8%, transparent);
+    border-radius: var(--radius);
+    padding: 1.1rem 1.15rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    /* Mise en page différée pour les cartes hors écran : le catalogue en
+       affiche plus de 1200 d'un coup, et une page d'épisode plusieurs dizaines.
+       `contain-intrinsic-size` réserve la place — sans elle la page se
+       replierait et le CLS partirait. `auto` fait mémoriser au navigateur la
+       hauteur réelle après le premier rendu. */
+    content-visibility: auto;
+    contain-intrinsic-size: auto 260px;
+    transition:
+      transform 0.2s cubic-bezier(0.2, 0.7, 0.2, 1),
+      border-color 0.2s ease;
+  }
+  /* Survol réservé aux pointeurs qui survolent vraiment — cf. la convention
+     en tête de `global.css` (audit d'interface du 2026-10-07). Au doigt, la
+     carte restait soulevée et bordée d'accent après un simple toucher.
+     PAS d'`:active` sur la carte : ce n'est pas un lien, et `:active`
+     s'étend aux ancêtres de l'élément pressé — appuyer sur une icône de
+     plateforme ferait s'enfoncer la carte entière. L'appui se lit sur
+     l'icône elle-même (`.link:active`, plus bas). */
+  @media (hover: hover) and (pointer: fine) {
+    .card:hover {
+      transform: translateY(-4px);
+      border-color: var(--accent);
+      /* Au-dessus de la barre de filtres (z-index: 5) pendant le survol.
+
+         Meme cause que sur les vignettes d'episode : le soulevement de 4 px
+         fait disparaitre un peu plus la carte sous la barre collante. Le
+         z-index porte sur `.card` elle-meme, qui a `content-visibility: auto`
+         et forme donc un contexte d'empilement — le poser sur un enfant
+         resterait sans effet. */
+      position: relative;
+      z-index: 6;
+    }
+  }
+  /* Citation : œuvre simplement évoquée, pas recommandée. Visuel plus discret.
+     PAS d'`opacity` sur la carte : elle valait 0.7 et atténuait TOUT son texte,
+     ramenant le créateur, le badge et le lien de signalement à 3,4–3,7:1 —
+     sous le minimum WCAG AA de 4,5:1. Un seul réglage mettait ainsi 53
+     éléments en échec sur une page d'épisode (Lighthouse, 2026-08-16).
+     La distinction passe par la BORDURE en tirets, déjà présente et déjà
+     suffisante, plus un fond légèrement en retrait : le contraste du texte
+     reste entier, la hiérarchie visuelle aussi. */
+  .card.is-citation {
+    border-style: dashed;
+    background: color-mix(in oklab, var(--surface) 92%, var(--bg));
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .card.is-citation:hover {
+      background: var(--surface);
+    }
+  }
+  /* Story 4 — badge « œuvre d'invité » : accent ambre pour se distinguer du
+     badge citation (neutre) sans dépendre de l'accent variable de la source.
+     H1 : la teinte vient de `--guestwork` (dérivée du thème, cf. global.css)
+     pour tenir le contraste AA sur les thèmes clairs comme sombres. */
+  /* Étoile SEULE, sans pastille ni libellé : la ligne créateur retrouve sa
+     largeur, et le sens passe par l'info-bulle et le nom accessible.
+     `cursor: help` signale qu'un survol apporte l'explication. */
+  .guestwork-star {
+    flex: 0 0 auto;
+    font-size: 0.95em;
+    line-height: 1;
+    cursor: help;
+  }
+  .card-top {
+    display: flex;
+    /* CENTRÉ, et JAMAIS de retour à la ligne (retour utilisateur 2026-08-17).
+       Avant : `baseline` + `flex-wrap: wrap`. Deux défauts en découlaient —
+       l'icône paraissait posée quelques pixels trop bas sur un titre d'une
+       ligne, et un titre de deux lignes faisait basculer les emojis AU-DESSUS
+       du titre, si bien que les cartes n'avaient pas toutes la même structure.
+       Le titre se replie désormais À L'INTÉRIEUR de sa colonne (`min-width: 0`
+       plus bas), ce qui garde l'icône à sa gauche quelle que soit sa longueur. */
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+  }
+  .type {
+    display: inline-flex;
+    gap: 0.3rem;
+    line-height: 1;
+    /* Icônes au trait dans l'accent (harmonisées avec l'onglet « Par type »
+       et les galeries le 2026-10-07). Elles ne se compriment jamais : c'est
+       le titre qui se replie. */
+    color: var(--accent);
+    flex: 0 0 auto;
+  }
+  .type-emoji {
+    /* H6 : `cursor: help` indique qu'un tooltip (title) est dispo au hover.
+       L'info textuelle est aussi présente dans .visually-hidden pour AT. */
+    cursor: help;
+    display: inline-flex;
+    align-items: center;
+  }
+  /* Taille à la mesure du titre qu'elles précèdent (1,4 à 1,85 rem) : à
+     20 px, les icônes paraissaient trop discrètes à côté des grands titres
+     (retour de l'éditeur, 2026-10-07). */
+  .type-emoji svg {
+    width: 28px;
+    height: 28px;
+  }
+  @media (max-width: 560px) {
+    .type-emoji svg {
+      width: 24px;
+      height: 24px;
+    }
+  }
+  .title {
+    font-size: clamp(1.4rem, 2.4vw, 1.85rem);
+    /* Pas de `flex-grow` : le titre prend sa largeur naturelle pour que le
+       badge citation reste collé à sa suite. `flex-shrink` + `min-width: 0`
+       le laissent se replier sur plusieurs lignes (mobile, titres longs)
+       sans jamais pousser les emojis hors de la rangée. */
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+  /* Le titre mène à la fiche de l'œuvre (ajout après l'audit d'interface du
+     2026-10-07). Il garde l'allure d'un titre : pas de couleur de lien, pas de
+     soulignement au repos. Le soulignement au survol, réservé à la souris,
+     et l'accent à l'appui disent qu'il se clique ; le focus clavier reste
+     celui de la règle globale. */
+  .title-link {
+    color: inherit;
+    text-decoration: none;
+    text-underline-offset: 0.12em;
+    text-decoration-thickness: 0.06em;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .title-link:hover {
+      text-decoration: underline;
+    }
+  }
+  .title-link:active {
+    color: var(--accent);
+  }
+  .creator {
+    margin: 0;
+    color: var(--muted);
+    font-weight: 500;
+    /* Le badge « Leur œuvre » partage cette ligne (cf. template). `baseline`
+       pour que la pastille suive la ligne d'écriture du nom. */
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.15rem 0.4rem;
+  }
+  /* Le nom et sa pastille de signalement restent SOLIDAIRES : les regrouper
+     dans un span en fait UN SEUL item flex, donc le ⚠️ colle au nom au lieu
+     d'être écarté par le `gap` de la ligne. */
+  .creator-name {
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+  /* Sortie annoncée (R4 B, 27/11/2026) : même gris que `.meta`, le contraste
+     du site est déjà éprouvé. Texte seul, aucune couleur de rappel. */
+  .sortie {
+    margin: 0;
+    padding-top: 0.25rem;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--muted);
+  }
+  /* TEXTE COURANT, et non une rangée flex : en flex, « #8 » devenait un item
+     à part entière et se retrouvait seul sur sa ligne dès que le nom du
+     recommandeur était long. Le repli suit maintenant les mots. */
+  .meta {
+    margin: auto 0 0;
+    padding-top: 0.5rem;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  /* Le numéro d'épisode ne se détache jamais du dernier mot qui le précède :
+     l'espace insécable est posé DANS le balisage (cf. RecoCard), pas ici —
+     un un echappement hexadecimal en CSS s'affichait littéralement selon la façon
+     dont la feuille était minifiée. */
+  .ep {
+    white-space: nowrap;
+  }
+  .card-audio {
+    margin-top: 0.4rem;
+  }
+  /* Les icônes SE REPLIENT librement — forcer une rangée unique les faisait
+     déborder de la carte (retour utilisateur 2026-08-17, second passage).
+     Le pictogramme de signalement est le DERNIER élément de ce même
+     conteneur : il se cale ainsi à droite de la dernière rangée d'icônes, au
+     lieu d'occuper une ligne à lui seul. */
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    /* PAS de `margin-top: auto` ici : c'est `.meta` qui le porte. Avec les
+       deux, l'espace libre se partageait entre eux et la ligne « Reco de … »
+       flottait au milieu de la carte au lieu de coiffer les icônes
+       (retour utilisateur 2026-08-17). */
+    margin: 0;
+    padding-top: 0.4rem;
+  }
+  /* Bouton-icône rond : on affiche le logo de la plateforme. Surface doublée
+     (36→48px) pour plus de présence et de constance visuelle (retour
+     utilisateur 2026-07-29). */
+  .link {
+    position: relative; /* pour le badge ::after sur .avoid */
+    /* Ne se comprime PAS : dans une rangée `nowrap`, `flex-shrink` vaut 1 par
+       défaut et écraserait les pastilles en ovales dès cinq liens. */
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    text-decoration: none;
+    background: color-mix(in oklab, var(--text) 6%, transparent);
+    border: 1px solid color-mix(in oklab, var(--text) 14%, transparent);
+    transition:
+      transform 0.16s ease,
+      border-color 0.16s ease,
+      background 0.16s ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .link:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+      background: color-mix(in oklab, var(--accent) 18%, transparent);
+    }
+  }
+  /* Appui : l'icône s'enfonce dès le contact (80 ms), au lieu de ne réagir
+     qu'au survol — qui n'existe pas au doigt. Après le survol dans la
+     feuille : à la souris, cliquer « repose » l'icône soulevée. */
+  .link:active {
+    transform: scale(0.94);
+    border-color: var(--accent);
+    background: color-mix(in oklab, var(--accent) 18%, transparent);
+    transition-duration: 0.08s;
+  }
+  /* P2-3 : `.link:focus-visible` retiré, la règle globale dans global.css
+     (`:where(...):focus-visible`) gère désormais halo + outline-offset. */
+  /* Liseré doré pour les plateformes indépendantes. */
+  .link.indie {
+    border-color: color-mix(in oklab, var(--accent) 55%, transparent);
+  }
+  /* Plateforme à éviter (Amazon/Bolloré) : désaturée et marquée d'un « ! »
+     pour signaler que ce n'est pas notre premier choix.
+     PAS d'`opacity` : elle valait 0.5 et rabattait le texte du lien sous le
+     seuil de contraste WCAG AA — même défaut que celui corrigé sur les cartes
+     de citation (audit du 2026-08-16). Le signal reste porté par la
+     DÉSATURATION et par la pastille rouge, qui ne touchent ni l'une ni l'autre
+     à la lisibilité du texte. Marquer un lien comme déconseillé ne doit pas le
+     rendre illisible : le visiteur doit pouvoir le lire pour en décider. */
+  .link.avoid {
+    filter: grayscale(0.85);
+  }
+  .link.avoid::after {
+    content: '!';
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    background: #c84a4a;
+    color: #fff;
+    font-size: 0.65rem;
+    font-weight: 700;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .link.avoid:hover {
+      filter: none;
+    }
+  }
+  .link img {
+    width: 28px;
+    height: 28px;
+    border-radius: 4px;
+    display: block;
+  }
+  /* Symbole de repli (aucune favicon) : pictogramme selon la nature du lien,
+     centré dans le même rond que les favicons pour garder une rangée
+     homogène. */
+  .link-symbol {
+    font-size: 1.5rem;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  /* Lien SANS logo : pastille symbole + nom (audit d'interface du
+     2026-10-07, item #8). Le symbole seul ne disait que la nature du lien
+     (🛒, ▶️) : deux librairies sans logo affichaient deux caddies identiques.
+     Même hauteur que les pastilles rondes, pour garder une rangée alignée ;
+     le nom est borné et tronqué, l'info-bulle et le nom accessible le
+     portent en entier. */
+  .link.link--libelle {
+    width: auto;
+    max-width: 100%;
+    border-radius: 999px;
+    gap: 0.35rem;
+    padding: 0 0.85em 0 0.65em;
+  }
+  .link--libelle .link-symbol {
+    font-size: 1.15rem;
+  }
+  .link-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 11em;
+  }
+  /* Repli TEXTE : n'apparaît QUE si une favicon a échoué au chargement (le
+     span `.link-text` caché est révélé par la délégation `error` de
+     Layout.astro). Dans ce cas seulement, le bouton s'étire en pilule pour
+     laisser lire le nom. Le `:not([hidden])` évite d'étirer tous les boutons
+     à cause du span caché toujours présent à côté de l'`<img>`. */
+  .link:has(.link-text:not([hidden])) {
+    width: auto;
+    height: auto;
+    border-radius: 999px;
+    padding: 0.4em 0.8em;
+  }
+  .link-text {
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+  /* X3 — lien Signaler : très discret, en bas de card. */
+  /* Poussé à l'extrémité DROITE de la rangée où il atterrit — celle des
+     dernières icônes de liens, jamais une ligne à lui seul. */
+  .report-link {
+    margin-left: auto;
+    /* Une cible de 44 × 44 px autour d'un pictogramme de 13 px.
+
+       Le ⚠ est le SEUL accès au signalement, et il mesurait 13 × 24 px —
+       sous le minimum de 24 px exigé par WCAG 2.5.8, loin des 44 px qu'un
+       pouce atteint sans viser (audit d'interface du 2026-10-07). Le glyphe
+       garde sa taille, discret comme voulu : seule la zone sensible grandit.
+
+       La zone est un PSEUDO-ÉLÉMENT, pas une `min-width` sur le lien. Avec
+       44 px de large, le lien occupait 30 px de la rangée au lieu de 13 : sur
+       une carte à quatre icônes, il passait seul à la ligne, et l'égalisation
+       par rangée étirait alors toutes les cartes voisines (vu à la fusion des
+       lots de l'audit). Le pseudo-élément agrandit la cible sans rien
+       réserver dans la mise en page. Il déborde surtout vers la DROITE, dans
+       le rembourrage de la carte, pour empiéter le moins possible sur la
+       dernière icône de lien. */
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    text-decoration: none;
+    /* PAS d'`opacity` ici. Elle valait 0.7 et ramenait le contraste à 3,76:1,
+       sous le minimum de 4,5:1 exigé par WCAG AA pour du texte de cette taille
+       (Lighthouse, audit du 2026-08-16 : 61 occurrences sur une seule page
+       d'épisode). Discrétion et lisibilité se règlent par la COULEUR, pas par
+       la transparence — `--muted` est déjà en retrait de la couleur du texte. */
+  }
+  /* 13 + 13 + 18 = 44 px de large ; 24 + 2 × 10 = 44 px de haut.
+     18 px à droite et pas plus : la carte a `content-visibility: auto`, qui
+     ROGNE au bord de la carte tout ce qui en dépasse — y compris la zone
+     sensible. Le rembourrage droit de la carte (1.15rem) en laisse 18. */
+  .report-link::before {
+    content: '';
+    position: absolute;
+    top: -10px;
+    bottom: -10px;
+    left: -13px;
+    right: -18px;
+  }
+  /* Survol réservé à la souris, comme le reste des cartes (lot B de l'audit) :
+     au doigt, la teinte accent resterait collée après le toucher. */
+  @media (hover: hover) and (pointer: fine) {
+    .report-link:hover {
+      color: var(--accent);
+      text-decoration: underline;
+    }
+  }
+  .report-link:focus-visible,
+  .report-link:active {
+    color: var(--accent);
+  }
+  .report-link:focus-visible {
+    text-decoration: underline;
+  }

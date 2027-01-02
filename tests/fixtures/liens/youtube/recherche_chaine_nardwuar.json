@@ -1,0 +1,6 @@
+{"kind":"youtube#searchListResponse","items":[
+{"kind":"youtube#searchResult","id":{"kind":"youtube#channel","channelId":"UC8h8NJG9gacZ5lAJJvhD0fQ"},"snippet":{"channelId":"UC8h8NJG9gacZ5lAJJvhD0fQ","title":"NardwuarServiette","channelTitle":"NardwuarServiette"}},
+{"kind":"youtube#searchResult","id":{"kind":"youtube#channel","channelId":"UCFlfR4-6Enz9GO7b_i9FX-Q"},"snippet":{"channelId":"UCFlfR4-6Enz9GO7b_i9FX-Q","title":"Best of Nardwuar","channelTitle":"Best of Nardwuar"}},
+{"kind":"youtube#searchResult","id":{"kind":"youtube#channel","channelId":"UCs1Hpn_b1QTkhNCoJN9PvxQ"},"snippet":{"channelId":"UCs1Hpn_b1QTkhNCoJN9PvxQ","title":"Best Of Nardwuar","channelTitle":"Best Of Nardwuar"}},
+{"kind":"youtube#searchResult","id":{"kind":"youtube#channel","channelId":"UCp_B143fKovlenTozfSKVtw"},"snippet":{"channelId":"UCp_B143fKovlenTozfSKVtw","title":"Nardwuar","channelTitle":"Nardwuar"}}
+]}

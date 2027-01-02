@@ -1,0 +1,727 @@
+# Fork guide — adapter Reco à votre podcast
+
+Ce kit est conçu pour être dupliqué. Cette page liste les points
+d'adaptation et les filets de sécurité à exécuter avant de déployer.
+
+## 0. Démarrage rapide — wizard `reco init` (recommandé)
+
+Depuis P3.19 (ADR 0038), un wizard CLI génère `src/content/sources/<slug>.json`
+en posant quelques questions :
+
+```bash
+# Mode interactif (FR)
+npx reco init
+# ou (équivalent)
+node bin/reco init
+# ou (Python direct)
+python -m tools.reco_init
+
+# Mode non-interactif (CI, scripts) — flags requis : --slug, --name, --rss-url
+python -m tools.reco_init --ci \
+  --slug=mon-podcast --name="Mon Podcast" \
+  --rss-url=https://example.com/rss.xml \
+  --hosts="Alice,Bob" --accent=#ffd23f
+```
+
+Flags utiles : `--dry-run` (affiche le JSON sans écrire), `--force`
+(écrase un fichier existant), `--output-dir <path>` (autre que
+`src/content/sources`).
+
+Le wizard valide slug / URL / hex / prefix AVANT écriture et écrit
+atomiquement. Les champs optionnels du schéma (tagline, description,
+youtubeChannel, avoidBrands, extractionAnchorPatterns, etc.) sont à
+compléter manuellement après coup — voir §1 ci-dessous.
+
+## 1. Identité de la source (manuel ou complément du wizard)
+
+1. Créer `src/content/sources/<mon-slug>.json` en copiant
+   `tests/fixtures/corpus-exemple/sources/veillees-du-phare.json` (une source
+   inventée) comme base — OU laisser `reco init` (§0) le générer puis compléter.
+2. Renseigner : `id`, `title`, `tagline`, `hosts`, `description`,
+   `rssUrl`, `youtubeChannel`, `recoPrefix`.
+
+## 2. Couleurs (theme.colors)
+
+Le bloc `theme.colors` pilote toute l'identité visuelle (variables CSS
+injectées par `<Layout>`). Modifier les 6 valeurs hex :
+
+```json
+"theme": {
+  "colors": {
+    "bg":         "#0e0e10",
+    "surface":    "#17171c",
+    "text":       "#f6f4ee",
+    "muted":      "#9a99a3",
+    "accent":     "#ffd23f",
+    "accentText": "#0e0e10"
+  }
+}
+```
+
+⚠️ **Obligatoire** : faire tourner le check de contraste après modification.
+
+```bash
+npm run test:contrast -- --sources src/content/sources
+```
+
+La commande valide WCAG AA pour chaque source du dossier donné (cf. ADR 0030).
+Sans `--sources`, elle ne vérifie que le podcast inventé du dépôt : c'est ce que
+fait la CI, qui n'a pas vos données. À lancer chez vous avant de publier.
+
+## 3. Locale & i18n (optionnel)
+
+Si votre podcast est en anglais (ou autre) :
+
+1. Copier `src/i18n/fr.ts` en `src/i18n/<lang>.ts` (ex. `en.ts`).
+2. Traduire les valeurs.
+3. Enregistrer la locale dans `src/i18n/index.ts` (ajouter à l'objet
+   `locales`).
+4. Passer `lang="en"` au `<Layout>` (ou ajouter un champ optionnel
+   `lang` à la source et le lire dans les pages).
+
+Cf. ADR 0025.
+
+## 4. Validation a11y avant déploiement
+
+### Commandes obligatoires
+
+```bash
+# Pages du corpus d'exemple, écrites dans rendu/ (le build seul n'en écrit plus)
+npm run rendu
+
+# Scan HTML (skip-link, alt, headings, ARIA, etc.)
+npm run test:a11y
+
+# Contraste WCAG AA (palette par défaut + chaque source)
+npm run test:contrast
+
+# Tout en un :
+npm run test:a11y:all
+```
+
+Ces trois commandes tournent aussi en CI (`.github/workflows/a11y.yml`),
+mais elles doivent être vertes en local AVANT de pousser un fork.
+
+### Checklist Lighthouse (manuelle, recommandée par release majeure)
+
+Sur ces 3 pages, viser **score a11y ≥ 95** :
+
+- [ ] `/` (homepage des podcasts)
+- [ ] `/<slug>/` (catalogue d'une source)
+- [ ] `/<slug>/episode/<guid>/` (page épisode)
+
+Si le score descend < 90, ne pas merger (cf. ADR 0022).
+
+### Audit dynamique (optionnel mais conseillé)
+
+```bash
+# Sert les pages d'exemple écrites par `npm run rendu` (source `veillees-du-phare`)
+python -m http.server -d rendu 4321 &
+# Lance pa11y-ci
+npx pa11y-ci \
+  http://localhost:4321/ \
+  http://localhost:4321/<slug>/ \
+  http://localhost:4321/<slug>/episode/<guid>/
+```
+
+## 5. Note réglementaire EAA (2025+)
+
+La **European Accessibility Act** s'applique depuis juin 2025 à tous les
+sites B2C accessibles en Europe — y compris un kit duplicable comme
+celui-ci. WCAG 2.1 AA est le minimum légal. Le projet vise WCAG 2.1 AA
++ critère 2.5.8 de WCAG 2.2 (tactile ≥ 24×24 CSS px).
+
+Cf. ADR 0022 pour le détail des critères couverts.
+
+## 6. Liens utiles
+
+- ADR 0022 — Accessibilité WCAG AA
+- ADR 0030 — Design tokens & theming multi-source
+- ADR 0024 — CI quality gates
+- ADR 0025 — Stratégie i18n
+- `tests/a11y/check_a11y.mjs` — règles statiques
+- `tests/a11y/check_contrast.mjs` — règles contraste
+- `src/styles/tokens.ts` — palette SSOT
+- `src/i18n/fr.ts` — strings UI
+
+## 7. FAQ rapide
+
+**Q : J'ajoute une 4e couleur dans `theme.colors`. Que faire ?**
+A : Étendre `ThemeColors` dans `src/styles/tokens.ts` et le schema Zod
+dans `src/lib/catalog/schemas.ts`. Ajouter les cas de contraste pertinents
+dans `contrastCases`.
+
+**Q : Mon nouveau accent est sombre, le focus ring est invisible.**
+A : Le halo `box-shadow` du focus est dimensionné pour rester ≥ 3:1 sur
+n'importe quel fond grâce à `color-mix(in oklab, var(--bg) 80%, transparent)`.
+Si la palette inverse l'usage (bg clair, accent sombre), inverser le mix.
+Vérifier avec `npm run test:contrast` qui couvre ce cas.
+
+**Q : J'ai un texte qui contient des mots étrangers.**
+A : Wrapper-les dans `<span lang="en">…</span>` à la main. La détection
+automatique n'est pas en place (ADR 0022, limite assumée).
+
+## 8. Variables d'environnement
+
+### Obligatoires en production
+
+- `SITE_URL` (ex. `https://mon-podcast.fr`) — base URL du déploiement.
+  Fail-fast si absent en prod (P2.13).
+
+### Requises pour les signalements visiteurs (P2.16, ADR 0034)
+
+- `REPORTS_SECRET` (≥ 16 caractères aléatoires) — HMAC pour signer les
+  captcha tokens.
+- `REPORTS_REQUIRE_SECRET=1` — force la levée d'exception si
+  `REPORTS_SECRET` absent (mode strict opt-in).
+- `REPORTS_IP_SALT` (≥ 16 chars) — salt pour hash IP rate-limit.
+- `TRUSTED_PROXIES` (CSV d'IPs reverse proxy) — autorise la lecture de
+  `x-forwarded-for` côté handler.
+
+### Requises pour l'extraction des recommandations
+
+Le cœur du pipeline. Sans au moins l'une des deux, il n'y a rien à relire.
+
+- `ANTHROPIC_API_KEY` — extraction principale.
+- `OPENAI_API_KEY` — second modèle. Les recommandations trouvées par **les
+  deux** sont marquées ⭐ et remontent en tête de la pile de relecture ; c'est
+  tout l'intérêt de la double passe.
+
+Une seule des deux suffit pour démarrer : vous perdez le croisement, pas
+l'extraction. Et il existe une voie sans clé du tout — des agents pilotés au
+prompt, qui ont produit l'essentiel des corrections de ce corpus. Cf. §8 ter.
+
+### Requises pour les enrichissements (P2.17, P1.7, P1.8)
+
+- `TMDB_API_KEY` — clé v3 TMDB pour films/séries.
+- `SPOTIFY_CLIENT_ID` + `SPOTIFY_CLIENT_SECRET` — ⚠️ **actuellement
+  inutilisable** : le jeton s'obtient, puis tous les endpoints répondent 403
+  (voir [`pieges-et-echecs.md`](pieges-et-echecs.md)). N'en dépendez pas.
+  Sans abonnement, `RECO_SPOTIFY=0` coupe l'API sans retirer les identifiants.
+- `RECO_QUIET=1` — réduit la verbosité des CLIs (optionnel).
+
+### Mesure d'audience sans tracker tiers (`/audience`)
+
+Depuis AU-2 B (27/11/2026), le navigateur garde une entrée de stockage local
+(`reco.mesure`, 13 mois sans prolongation) et n'envoie que trois oui/non ; un refus en un
+clic dans le pied de page, GPC et DNT coupent l'envoi. Depuis le 1/12/2026 le navigateur
+envoie aussi, au premier passage de la page en arrière-plan, un signal de fin
+(`src/utils/finDeVisite.ts` : tranche de durée parmi quatre, jamais la durée exacte, et un
+oui/non « a interagi »), et la ligne de visite porte l'appareil (téléphone, tablette,
+ordinateur) et le système (ADR 0063). **Si vous forkez, adaptez vos
+mentions légales** : `src/pages/mentions-legales.astro` décrit chaque champ écrit et son
+test (`tests/about/test_mentions_legales.test.ts`) le relit contre le code. Crédits à
+conserver : X4BNet `lists_vpn` (MIT) et DB-IP IP to ASN Lite (CC BY 4.0, https://db-ip.com).
+
+À poser au **runtime** (chez Infomaniak : en préfixe de la commande
+d'exécution, l'hébergeur n'a pas d'écran de variables). Sans elles, la page
+répond 404 et la mesure ne distingue pas les visiteurs.
+
+- `RECO_AUDIENCE_KEY` (≥ 16 caractères) — ouvre `/audience?cle=…`, et les trois adresses
+  du tableau de bord (`GET /api/bord`, `POST /api/bord/resume`, `POST /bord/action`,
+  [ADR 0064](adr/0064-reception-du-bord.md)) : la clé y voyage dans l'en-tête `X-Reco-Cle`
+  ou dans le champ caché d'un formulaire, jamais dans l'adresse. Le site y écrit
+  `tools/output/bord-site/` : il doit pouvoir écrire sous `tools/output/`. Les pages
+  `/bord?cle=…` (cinq onglets, [ADR 0065](adr/0065-pages-du-bord-dans-la-v2.md)) vivent dans
+  `src/routes/bord/[...onglet].astro`, `src/components/bord/`, `src/lib/bord/` (`onglets.mjs`,
+  `lecture.ts`, `lecture-clics.ts`, `fiches-signalements.ts`, `presentation-audience.ts`) et
+  `src/styles/bord.css` ; elles lisent le résumé envoyé par la chaîne, pas votre catalogue.
+- `RECO_AUDIENCE_SALT` (≥ 16 caractères) — sale l'empreinte quotidienne du
+  visiteur ; l'adresse IP n'est jamais écrite.
+- `RECO_SOURCES` (CSV de slugs) — rattache chaque chemin à sa source.
+- `RECO_AUDIENCE_EXCLURE` (CSV de noms d'hôte et d'adresses IP) — adresses à ne
+  pas mesurer (les vôtres). Les noms sont résolus au démarrage puis toutes les
+  5 minutes ; une requête venue d'une adresse listée n'écrit ni visite, ni
+  signal, ni clic. Les plages (`203.0.113.0/24`) ne sont pas prises en charge :
+  une entrée avec `/` est refusée et signalée dans le journal. Vide ou absente :
+  rien n'est exclu.
+
+Les fichiers de mesure sont supprimés au bout de 13 mois par le serveur
+(`src/server/retention.mjs`, ADR 0052).
+
+### Modèle d'extraction (chaîne venus)
+
+- `RECO_MODELE_EXTRACTION` — modèle utilisé par la chaîne (défaut :
+  `claude-opus-5`). À changer **après** un passage au banc d'essai
+  (`tools/banc_modeles.py`), qui compare un modèle à vos épisodes déjà relus :
+  un autre modèle change ce que la chaîne trouve.
+- `RECO_MODELE_SECOURS` — modèle de repli quand le fournisseur ne connaît plus
+  le modèle configuré (défaut : `claude-opus-5-5` ; `aucun` le coupe).
+
+L'étape `veiller-modeles` prévient chaque semaine d'un modèle disparu, d'un
+retrait annoncé par le fournisseur ou d'un plus récent dans la même famille.
+Procédure : `deploy/venus/README.md`.
+
+### Métriques du pipeline (actives par défaut)
+
+Chaque exécution (transcription, extraction, finalisation…) et chaque décision
+de relecture est mesurée dans `tools/output/telemetry/reco_metrics.sqlite`,
+hors du catalogue : rien à commiter. Contrat et limites :
+[`workflow-metrics.md`](workflow-metrics.md), ADR 0054.
+
+- `RECO_METRICS_ENABLED` — `0` coupe la mesure (défaut : active).
+- `RECO_METRICS_DB` — autre emplacement pour la base.
+- `RECO_METRICS_STRICT` — `1` : une mesure impossible à écrire arrête
+  l'exécution (calibrations) ; sinon elle est comptée perdue, jamais en zéro.
+- `RECO_METRICS_JOURNAL=delete` — si `tools/output` est sur un disque réseau.
+- `RECO_RUN_INTENT` — raison d'une exécution lancée à la main
+  (`experiment`, `source_migration`…), comme l'option `--intent` des CLI.
+
+Lire les mesures : `python tools/metrics_report.py coverage|cohort|summary|export
+--source <votre-source>`. Le coût des appels suit `tools/telemetry/tarifs.json`
+(tarifs datés) : à compléter pour un fournisseur ou un modèle qui n'y est pas,
+sinon le coût reste inconnu.
+
+### Commentaire YouTube des recos (chaîne venus, optionnel)
+
+Inerte par défaut. Procédure complète dans `deploy/venus/README.md`.
+
+- `RECO_YT_COMMENTAIRES=1` — active l'étape.
+- `RECO_YT_CLIENT_ID`, `RECO_YT_CLIENT_SECRET`, `RECO_YT_REFRESH_TOKEN` —
+  obtenus une fois avec `tools/youtube_autoriser.py` (écran de consentement
+  Google **publié**, sinon le jeton expire en 7 jours).
+- `RECO_YT_COMMENTAIRES_DEPUIS` (AAAA-MM-JJ) — seuls les épisodes sortis
+  depuis cette date sont commentés.
+
+### Mentions légales — à réécrire pour votre instance
+
+`src/pages/mentions-legales.astro` décrit **cette** instance : éditeur
+anonyme, hébergement Infomaniak, données mesurées. Remplacez l'éditeur et
+l'hébergeur par les vôtres. Les durées de conservation, elles, viennent de
+`src/server/retention.mjs` : changez-les là, la page suit. Toute ressource
+tierce ajoutée (image, police, script) doit y être déclarée — par défaut,
+afficher une page ne contacte aucun autre service (ADR 0052).
+
+`src/pages/contact.astro` (lié dans le pied de page) lit l'adresse dans
+`siteConfig.contactEmail` et précise que le site n'est pas celui du podcast :
+gardez cette phrase, sinon les messages destinés à l'émission arrivent chez vous.
+
+## 8 bis. Ce que ça demande vraiment
+
+Chiffres relevés sur l'instance de référence — **110 épisodes, 165 heures
+d'audio**, qui ont produit 3 017 mentions candidates, ramenées à 1 217
+publiées après relecture.
+
+### Temps machine
+
+| Étape | Ordre de grandeur |
+|---|---|
+| Transcription, CPU | ~10 min par heure d'audio |
+| Transcription, GPU CUDA | ~1 min par heure d'audio |
+| Transcription, Mac (mlx, Apple Silicon) | 5 à 12 × le temps réel |
+| Transcription, vieux GPU 4 Go | ~1,9 × le temps réel |
+
+Pour 165 heures d'audio, comptez une nuit sur GPU correct, plusieurs jours sur
+CPU. C'est l'étape la plus longue et **elle ne se parallélise pas** sur une
+seule machine : un GPU de 4 Go n'accueille qu'un seul modèle à la fois.
+
+### Temps humain — le vrai coût
+
+**La relecture domine tout le reste.** 3 017 mentions candidates ont dû être
+examinées une par une pour en publier 1 217 : plus de la moitié sont écartées
+(mentions instrumentales, doublons, faux positifs). Aucun modèle ne fait ce tri
+à votre place de façon fiable — c'est un travail éditorial, pas technique.
+
+Prévoyez cette étape dans votre planning avant de lancer quoi que ce soit. Un
+podcast de 100 épisodes, c'est plusieurs semaines de relecture par intermittence.
+
+### Coût monétaire
+
+**Il n'a pas été mesuré sur ce projet**, et nous préférons ne pas avancer un
+chiffre inventé. Pour l'estimer avant de vous lancer :
+
+1. transcrivez **un** épisode représentatif ;
+2. lancez l'extraction dessus, relevez les tokens consommés sur les tableaux de
+   bord Anthropic et OpenAI ;
+3. multipliez par votre nombre d'épisodes, et par deux si vous gardez la double
+   passe.
+
+La transcription, elle, est gratuite : Whisper tourne en local.
+
+## 8 ter. L'autre voie : des agents plutôt que des clés d'API
+
+`extract_recos.py` appelle les API d'Anthropic et d'OpenAI, et facture au
+token. Ce n'est pas la seule manière de faire, ni celle qui a produit le plus
+de travail sur ce projet.
+
+**Une grande partie du corpus a été corrigée par des agents pilotés au prompt**
+— Claude Code en l'occurrence — plutôt que par des appels programmatiques :
+attribution des recommandations, pose de 1 998 liens, réconciliation des types,
+fusion des doublons, audit de cohérence. Aucune clé d'API n'a servi à ça.
+
+### Quand chaque voie convient
+
+| | API programmatique | Agents au prompt |
+|---|---|---|
+| **Bon pour** | le volume répétitif : extraire N épisodes avec le même prompt | le travail de jugement : arbitrer un doublon, vérifier une attribution, décider d'un type |
+| **Coût** | au token, proportionnel au volume | l'abonnement, quel que soit le volume |
+| **Rythme** | non surveillé, parallélisable à l'infini | quelqu'un doit lire les rapports et arbitrer |
+| **Traçabilité** | le code dit ce qui a été fait | il faut exiger des rapports, sinon rien ne reste |
+
+Les deux se combinent : l'API défriche en masse, les agents reprennent ce qui
+demande un arbitrage.
+
+### Trois règles apprises à nos dépens
+
+**Aucun agent n'écrit dans le corpus.** Ils rendent des candidats sourcés, et
+la vérification a lieu avant écriture. Sur une seule campagne — vingt-trois
+agents en parallèle — cette règle a intercepté un lien Deezer menant à un autre
+podcast de la même animatrice, et un jeu télévisé canadien de 1974 sur le point
+d'être posé sur une série de stand-up française, au seul motif d'un titre
+identique.
+
+**Une consigne est un vœu ; un garde-fou refuse.** Ce qui doit être vrai se
+met dans le code, pas dans le prompt. Le plafond de six liens par carte est
+appliqué à l'écriture : aucune fiche ne le dépasse. Ce qui n'était que demandé
+a régulièrement été contourné.
+
+**Faites-les douter à voix haute.** Chaque incertitude va dans un champ dédié
+(`agentReview.flags` + `agentReview.note`), relu ensuite en une passe groupée.
+Un agent qui tranche seul une attribution incertaine produit une erreur
+silencieuse ; un agent qui la signale produit une décision à prendre.
+
+### Ce que ça donne quand ça marche
+
+La vérification ne fait pas que rattraper les agents — elle corrige aussi
+l'éditeur. Un lien que j'avais rejeté était en réalité bon : l'émission avait
+été renommée, et un agent l'a prouvé avec l'identifiant Apple déjà présent
+dans le corpus.
+
+Et ils trouvent ce qu'on ne cherchait pas : le mur anti-robot d'IMDb, une
+sortie réseau non française qui faussait les vérifications, un `channelId`
+YouTube qui désignait une chaîne recommandée et non celle consultée. Trois
+pièges d'outillage établis avec témoin, qu'aucune passe automatique n'aurait
+signalés.
+
+### Écrire la politique AVANT de déléguer
+
+Les décisions éditoriales ne s'improvisent pas agent par agent. Sur ce projet,
+dix règles ont été fixées après un test à l'aveugle — l'agent d'un côté,
+l'éditeur de l'autre, sur les mêmes épisodes — puis comparées. Par exemple :
+une mention instrumentale (un indice de jeu, une comparaison en passant) est
+écartée ; l'auto-promotion d'un invité est retenue, c'est une recommandation
+de fait ; une attribution incertaine laisse le champ **vide** plutôt que de
+deviner.
+
+Sans cette politique écrite, deux agents rendent deux corpus incohérents, et
+le désaccord ne se voit qu'au moment de publier.
+
+## 9. Modules Phase 2
+
+### Signalements visiteurs (P2.16, ADR 0034)
+
+- Endpoint `/api/report` : rendu par le serveur Node (cf. §10), sans variable
+  à poser.
+- Si le POST échoue : le `ReportForm` détecte le 405 (ou network error) et
+  révèle un bouton "Envoyer par email" qui construit un `mailto:`
+  pré-rempli vers `siteConfig.contactEmail` (à configurer dans
+  `src/config/site.ts`). Un fallback `<noscript>` est aussi exposé.
+
+### Recherche client-side (P2.9, ADR 0035)
+
+- `/search.json` (~471 KB pour une source de 2651 items) est rendu à la
+  demande, sur la publication servie.
+- MiniSearch BM25 côté client, palette `Cmd+K` / `Ctrl+K` / `/` montée
+  globalement par `<SearchPalette />` dans `Layout.astro` (P0-1).
+- Critère de bascule : si `search.json` dépasse 5 MB, splitter par
+  source ou basculer sur Algolia DocSearch.
+
+### Galeries (P2.10, ADR 0031)
+
+- Routes auto-générées : `/[source]/films`, `/livres`, `/musique`,
+  `/series`, `/invite/[name]`.
+- ItemList JSON-LD émis. A11y WCAG AA validée.
+
+### Page œuvre canonique (P2.11, ADR 0032)
+
+- Routes `/[source]/oeuvre/[itemId]` (2622 par source `un-bon-moment`).
+- ADR 0032 §Critères liait le `noindex` des items mono-mention à la durée
+  du build : sans objet depuis le 31/12/2026, le build n'écrit plus de page.
+
+### Embeddings sémantiques (P2.15, ADR 0033)
+
+- `tools/embeddings/` (package) + CLI `tools/embed_items.py`.
+- Dépend de `fastembed` (lazy-import, ~80 MB modèle BGE-small).
+- DB séparée `tools/output/embeddings/embeddings.sqlite` (~6 MB pour
+  2651 items).
+- Multi-source via `--source all`.
+
+### Embed audio extrait (P2.12, ADR 0036)
+
+- YouTube `nocookie` iframe lazy-reveal au clic (RGPD-safe : aucune
+  requête tierce avant interaction).
+- Composant `<AudioExcerpt />` câblé automatiquement dans
+  `MentionsTimeline.astro`.
+- Prop `audio` optionnelle dans `<RecoCard />` (slot opt-in).
+
+## 10. Le serveur Node — pages à la demande et signalements
+
+Un seul mode depuis le 31/12/2026 : les pages se rendent **à la demande**, par
+un serveur Node. Un hébergeur de fichiers statiques ne suffit plus.
+
+```bash
+SITE_URL=https://mon-podcast.fr npm run build
+RECO_CATALOGUE_SOURCE=base RECO_SOURCES=<slug> npm start
+```
+
+`RECO_CATALOGUE_SOURCE` ne vaut que `base` : sans elle, ou avec une autre valeur,
+le serveur répond 503. Le catalogue vient d'une base MariaDB (`RECO_BDD_HOTE`,
+`RECO_BDD_PORT`, `RECO_BDD_NOM`, `RECO_BDD_UTILISATEUR`, `RECO_BDD_MOT_DE_PASSE`),
+que remplit une publication : tant qu'aucune n'est arrivée, les pages répondent 503.
+
+Sans base, `npm run rendu` construit le site et écrit les pages du corpus d'exemple
+dans `rendu/` ; `python -m http.server -d rendu 8000` les montre.
+
+Puis définir `REPORTS_SECRET`, `REPORTS_IP_SALT` et `TRUSTED_PROXIES` (cf. §8)
+côté hébergeur.
+
+### Deux choix à ne pas défaire
+
+**`mode: 'middleware'`, pas `'standalone'`.** En standalone, Astro démarre son
+propre serveur HTTP et plus rien ne peut s'insérer devant — or `@astrojs/node`
+ne compresse pas. Mesuré sur l'instance de référence : **2 599 Ko envoyés à
+chaque visiteur au lieu de 199**. En middleware, l'entrée exporte un
+gestionnaire que `server.mjs` monte derrière sa propre couche de compression.
+C'est `server.mjs` que lance `npm start`.
+
+**C'est le build qui fixe le rendu à la demande.** Le crochet `astro:route:setup`
+de `src/server/catalogue/routesDuBuild.mjs` met `prerender = false` sur les
+routes (§17) : n'ajoutez pas de `export const prerender = true`, il serait
+ignoré.
+
+### Repli e-mail
+
+1. Définir `siteConfig.contactEmail` dans `src/config/site.ts`.
+2. Le `ReportForm` active automatiquement le bouton « Envoyer par e-mail » si
+   le POST échoue ou s'il n'y a pas de JS.
+
+## 11. Pipelines multi-source
+
+Les CLIs Python ci-dessous supportent `--source all` (boucle sur vos sources,
+`src/content/sources/*.json`, que le dépôt ne porte pas) :
+
+```bash
+python -m tools.build_cache         --source all   # cache SQLite + FTS5
+python -m tools.embed_items         --source all   # embeddings BGE
+python -m tools.refresh_enrichment  --source all   # TMDB / Music
+python -m tools.lint_dataset        --source all   # audit dataset
+python -m tools.audit_tmdb          --source all   # audit enrichments
+python -m tools.audit_yt_acast      --source all   # audit match YT/Acast
+```
+
+Cf. ADR 0001 (sources SSOT) pour la structure des fichiers source.
+
+## 12. Docker — démarrage en une commande
+
+Cf. ADR 0037. Le kit livre un `docker-compose.yml` à la racine pour les outils Python
+(relecture, pipeline), pour qui préfère ne pas installer Python 3.12 + toolchain C++ en local.
+Depuis le 1/1/2027 (« SD-Q2 A »), l'image ne construit ni ne sert le site (cf. `README.md`,
+« Cloud »).
+
+### Quickstart
+
+```bash
+cp .env.example .env          # RECO_SOURCE=<slug> obligatoire ; clés (TMDB_API_KEY…) optionnelles
+docker compose up             # construit l'image, lance review_server (8000)
+```
+
+Ou via `make` si dispo :
+
+```bash
+make build && make up         # idem
+make ps                       # statut
+make logs                     # tail
+make down                     # arrêt
+```
+
+### Services
+
+| Service | Port | Rôle |
+|---------|------|------|
+| `reco-review` | 8000 | `review_server.py` — relecture locale des recos |
+| `reco-pipeline` | — | pipeline (build_cache + lints + audits), profile opt-in |
+
+### Pipeline (job ponctuel)
+
+```bash
+docker compose --profile pipeline run --rm reco-pipeline
+# ou : make pipeline
+```
+
+### Volumes persistés
+
+- `./src/content` ↔ `/app/src/content` : recos JSON (éditables à chaud).
+- `./tools/output` ↔ `/app/tools/output` : caches SQLite, embeddings,
+  audits — re-générables mais coûteux. **Ne pas effacer** sauf si tu veux
+  repartir d'une base vide.
+- `./tools/data` ↔ `/app/tools/data` (lecture seule) : tables et états lus par les outils,
+  hors de l'image.
+
+### Secrets
+
+Docker Compose lit le `.env` de la racine et ne passe au conteneur que les
+variables que `docker-compose.yml` nomme (`environment:`). Il n'est jamais copié
+dans l'image : le `.dockerignore` exclut `.env`, `tools/.env`, `.env.*` (sauf
+`.env.example`).
+
+### Limites connues
+
+- Image runtime ~600 MB (slim + venv pipeline). À monitorer si on ajoute
+  `torch`/CUDA un jour.
+- Le conteneur tourne sous l'utilisateur `reco` (uid 999), pas en root : sous
+  Linux, les dossiers montés en écriture (`src/content`, `tools/output`) doivent
+  être inscriptibles par cet utilisateur.
+
+## 13. Poll RSS hebdomadaire + notification (P3.23, ADR 0042)
+
+Depuis le 1/1/2027, le dépôt ne livre plus de tâche planifiée GitHub pour
+cela : sur le serveur, c'est la chaîne de traitement qui détecte les nouveaux
+épisodes (cf. `deploy/venus-v2/`). `tools/poll_rss.py` reste disponible pour
+qui veut une notification sans la chaîne : lance-le depuis ta propre tâche
+planifiée (cron, planificateur de tâches).
+
+### Tester (sans rien envoyer)
+
+```bash
+python tools/poll_rss.py --source <slug> --dry-run --notify none --json
+```
+
+Le `--dry-run` parse le flux et affiche les nouveautés sans rien écrire
+ni notifier. Le `--json` produit un résumé parseable. La source se lit dans
+`src/content/sources/<slug>.json` (cf. §1).
+
+### Notifier
+
+Les identifiants se donnent par variables d'environnement, et le canal par
+`--notify` :
+
+- **Discord** : webhook entrant (Paramètres du serveur → Intégrations →
+  Webhooks), variable `RECO_DISCORD_WEBHOOK`, `--notify discord`.
+- **Slack** : webhook entrant créé sur api.slack.com/apps, variable
+  `RECO_SLACK_WEBHOOK`, `--notify slack`.
+- **E-mail** : `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`,
+  `SMTP_FROM`, `SMTP_TO`, `--notify email`.
+- **Matrix** : `RECO_MATRIX_HOMESERVER`, `RECO_MATRIX_ROOM`,
+  `RECO_MATRIX_TOKEN`, `--notify matrix`.
+
+### Comment ça marche
+
+- Le fichier d'état `tools/output/rss/<source>/state.json` (hors de Git) garde
+  `seenGuids` (LRU borné à 10 000) + `lastEtag`/`lastModified` pour
+  envoyer du conditional GET. Il doit donc survivre d'un passage à l'autre.
+- Idempotent : relancer sans nouveauté = aucune notification.
+- Premier passage sur un podcast à 300+ épisodes : `--limit-new=5` limite les
+  notifications ; les 295 autres sont quand même marqués vus.
+
+## 14. Méta-mode opt-in (P4 item #24, ADR 0045)
+
+Le « méta-site » (annuaire de podcasts Reco façon source-internet.fr)
+n'est PAS un mode forké — c'est un build opt-in du kit qui agrège
+plusieurs registres publics `/.well-known/reco-registry.json`. Si tu
+forkes pour publier UN podcast, ignore cette section.
+
+### Variables d'environnement
+
+| Variable | Rôle | Défaut |
+|----------|------|--------|
+| `META_MODE` | `1` active le build du méta-site et expose `/meta/*` | `0` (off) |
+| `META_REGISTRIES_FILE` | Chemin du fichier listant les registres à crawler | `tools/meta/registries.txt` |
+| `META_BUILD_OUTPUT` | Dossier où sont écrits les snapshots agrégés | `tools/output/meta/` |
+
+### Comportement
+
+- `META_MODE=0` (défaut) : les routes `/meta/*` ne sont pas générées,
+  zéro impact sur le fork classique. La frontière est documentée en
+  ADR 0028 (boundary fork-vs-meta).
+- `META_MODE=1` : crawl + build du sitemap d'annuaire + cartes podcast.
+  Toutes les pages sont taguées `noindex` côté podcast indexé (le
+  méta-site lui-même reste indexable).
+- `/.well-known/reco-registry.json` est servi par chaque fork (kit
+  exposeur) : pas besoin de `META_MODE` côté fork. Seul l'agrégateur
+  active le mode.
+
+## 15. Tracking clics sortants (P4 item #25, ADR 0046)
+
+Mesure agrégée et anonyme des clics sortants vers TMDB, Spotify, IMDB,
+YouTube, librairies indépendantes. Aucun cookie, aucun tiers — beacon
+posté vers `/api/click` (SSR opt-in). Depuis AU-2 B (27/11/2026) le clic porte
+trois oui/non (déjà venu, a vu un épisode, a vu une fiche le jour même), tirés de
+l'entrée `reco.mesure` du navigateur, et aucun identifiant ; `Sec-GPC: 1` et
+`DNT: 1` donnent un 204 sans écriture.
+
+### Variables d'environnement
+
+| Variable | Rôle | Requis |
+|----------|------|--------|
+| `TRACKING_IP_SALT` (≥ 16 chars) | Salt HMAC pour hash IP (rate-limit) | oui |
+| `TRUSTED_PROXIES` (CSV d'IPs) | Reverse proxies autorisés à fournir `x-forwarded-for` | si derrière CDN |
+
+### Activation
+
+1. `/api/click` est rendu par le serveur Node, comme `/api/report` (cf. §10).
+2. Si le serveur ne répond pas : le beacon échoue silencieusement, le clic suit
+   son cours normal (UX intacte).
+3. Côté script global (`Layout.astro`) : le tracking est désactivé
+   automatiquement sur les pages `noindex` (admin, manifeste, `/meta/*`)
+   et quand `navigator.globalPrivacyControl === true`.
+
+### Cold-start serverless (caveat)
+
+Le rate-limit (cf. ADR 0046) utilise un cache mémoire process-local.
+Sur Vercel/Netlify functions, chaque cold-start réinitialise ce cache —
+un attaquant qui force des cold-starts peut contourner la limite. Pour
+un usage anti-spam basique c'est acceptable ; pour un durcissement,
+brancher Redis/KV (TODO documenté ADR 0046).
+
+### Agrégation
+
+```bash
+python -m tools.aggregate_clicks --window 7d
+# émet tools/output/clicks/agg-YYYY-WW.json
+```
+
+Le sidecar JSON est repris par `/stats` (cf. §16) — pas de lecture
+directe en page.
+
+## 16. Stats publiques globales (P4 item #26, ADR 0047)
+
+Page `/stats` (globale, tous podcasts agrégés) + `/[source]/stats`
+(par source). Calculées par le serveur sur la publication servie, aucun JS
+visiteur.
+
+### Build
+
+```bash
+# Une source
+python -m tools.build_stats --source un-bon-moment
+# Toutes les sources (= page /stats globale)
+python -m tools.build_stats --source all
+```
+
+Sortie : `tools/output/stats/<source>.json` + `global.json`. Les pages ne les
+lisent pas : elles calculent leurs chiffres sur la publication servie.
+
+### Variables d'environnement
+
+Aucune. Les stats sont calculées depuis le contenu local
+(`src/content/`) + le cache SQLite (`tools/output/cache/`). Pas de
+clé API requise.
+
+### Comportement
+
+- Rendues à la demande, cf. §17 ci-dessous.
+
+## 17. Ce que le build écrit, et ce qu'il rend à la demande
+
+Toute route est rendue à la demande : le crochet `astro:route:setup` de
+`src/server/catalogue/routesDuBuild.mjs` l'impose, quoi que la page exporte.
+Deux exceptions, écrites au build :
+
+| Route | Raison |
+|-------|--------|
+| `src/pages/robots.txt.ts` | un fichier fixe |
+| `src/pages/meta/*` | le méta-site, qui n'écrit rien (`META_MODE=1` fait refuser le build) |
+
+Une nouvelle route n'a donc rien à déclarer. Le build échoue s'il écrit dans
+`dist/client` un fichier hors de la liste fermée (`listeFermee.mjs`).
+

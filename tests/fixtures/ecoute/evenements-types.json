@@ -1,0 +1,1 @@
+[{"rang":0,"type":"retirerEpisode","guid":"e1"},{"rang":1,"type":"retablirEpisode","guid":"e2"},{"rang":2,"type":"emettre","id":"o1","cles":[["tmdb","42"],["isbn","9"]]},{"rang":3,"type":"fusionner","id":"o2","vers":"o3"},{"rang":4,"type":"scinder","id":"o4","depuis":"o5"},{"rang":5,"type":"supprimer","id":"o6"}]

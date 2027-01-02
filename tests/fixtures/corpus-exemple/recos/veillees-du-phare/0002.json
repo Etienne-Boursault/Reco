@@ -1,0 +1,12 @@
+{
+  "id": "vdp-0002",
+  "sourceId": "veillees-du-phare",
+  "episodeGuid": "veillee-01",
+  "title": "La Lanterne à rebours",
+  "types": ["serie"],
+  "creator": "Anatole Kervennec",
+  "year": 2021,
+  "status": "validated",
+  "kind": "reco",
+  "recommendedBy": "Maïwenn Toulec"
+}

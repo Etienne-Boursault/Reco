@@ -1,0 +1,406 @@
+# Reco V2 : l'atelier (PR-ATELIER, plan du 25/11/2026, tranche B1a). Garde : tests/test_atelier_compose.py.
+#
+# ATELIER-D2 : le dépôt ne porte que des variables, jamais leurs valeurs. Chaque chemin d'hôte et chaque port est une
+# variable obligatoire `${RECO_V2_…:?}` (une variable vide fait échouer le compose, aucune valeur par défaut), lue
+# dans le `.env` d'interpolation de l'installation. Les secrets sont dans `env/<service>.env` (modèles : `env/*.exemple`).
+# La V1 reste identique (§ 2.1) : nom de projet à part, aucun nom de conteneur, rien de la V1 monté en écriture.
+#
+# Les services d'étape (`etape`, `etape-publieur`, `sonde-v1`) et `publication` ne se lancent que par
+# `docker compose run --rm` (profil `outils`) : jamais gardés vivants, car le verrou de la V1 est un fichier monté et
+# un conteneur resté vivant garderait l'ancien inode si /tmp était vidé (T1-14). Les trois premiers passent par
+# `entree.sh`, qui prend L3 et L1 (ATELIER-D3, D4). `ecoute` est fermée (profil `ecran`) jusqu'à I2 (§ 9.2).
+name: reco-v2
+
+x-chaine: &chaine
+  image: "reco-v2-chaine:${RECO_V2_VERSION:?}"
+  user: "1000:1000"
+  # Le réseau de l'hôte est la convention : un port publié par Docker contournerait UFW, et la relecture voit la vraie
+  # adresse du client (ATELIER-D10).
+  network_mode: host
+  working_dir: /app/tools
+
+x-publieur: &publieur
+  image: "reco-v2-publieur:${RECO_V2_VERSION:?}"
+  user: "1000:1000"
+  network_mode: host
+  working_dir: /app
+
+x-entree: &entree ["sh", "/app/deploy/venus-v2/entree.sh"]
+
+# La garde d'écriture (M-05, D5) et le dossier du publieur, absolu partout (N-3 : sans lui, le blocage de récupération
+# est invisible de la chaîne et de la relecture).
+x-garde: &garde
+  RECO_GARDE_ECRITURE: "1"
+  RECO_PUBLICATION_DOSSIER: /publication
+
+# Ce que lisent les commandes du publieur (`src/publieur/configuration.ts`). La clé de venus et sa phrase vivent hors de
+# la sauvegarde nocturne (D23). Les valeurs secrètes (identifiant de la clé, jeton Matrix) sont dans `env/publieur.env`.
+# `RECO_V2_ADRESSE_SITE` est l'adresse où joindre le site, un seul réglage pour le publieur, le /bord et les liens (1/1/2027) : celle du
+# service `site` pendant l'essai (`http://127.0.0.1:<port>`), celle du site public au jour J. Une origine seule, sans chemin.
+x-publieur-env: &env-publieur
+  <<: *garde
+  RECO_PUBLICATION_URL: "${RECO_V2_ADRESSE_SITE:?}"
+  RECO_PUBLICATION_CLE_FICHIER: /cle/cle-venus
+  RECO_PUBLICATION_PHRASE_FICHIER: /cle/phrase-venus
+  RECO_PUBLICATION_CONTENU: /app/src/content
+  RECO_ARBITRAGES: /arbitrages
+
+x-montages:
+  # Les données de la V2 : `editorial/` est le `src/content` de l'application, `output/` son `tools/output` (PRIMP-D18).
+  editorial: &m-editorial "${RECO_V2_RACINE:?}/editorial:/app/src/content"
+  output: &m-output "${RECO_V2_RACINE:?}/output:/app/tools/output"
+  vignettes: &m-vignettes "${RECO_V2_RACINE:?}/vignettes:/app/public/vignettes"
+  # Le dossier du publieur : en écriture pour lui, en lecture seule pour qui n'en lit que les blocages (N-3).
+  publication: &m-publication "${RECO_V2_RACINE:?}/publication:/publication"
+  publication-lecture: &m-publication-lecture "${RECO_V2_RACINE:?}/publication:/publication:ro"
+  arbitrages: &m-arbitrages "${RECO_V2_RACINE:?}/arbitrages:/arbitrages:ro"
+  cache: &m-cache "${RECO_V2_CACHE:?}:/cache"
+  # D23 : un dossier hors de `~/docker`, ce que `deployer-v2.sh` vérifie (DEP-5), donc hors de ce que l'archive nocturne emporte (elle couvre `~/docker`, `04` § 2.2) ; monté dans le publieur seul.
+  cle: &m-cle "${RECO_V2_CLE_DOSSIER:?}:/cle:ro"
+  # D3 : L2 et L3 sont deux fichiers de ce dossier.
+  verrous: &m-verrous "${RECO_V2_RACINE:?}/verrous:/verrous"
+  # Du clone de la V1, seuls ce qui sert (remarque 30) : jamais le clone entier, qui exposerait un éventuel `tools/.env`.
+  v1-contenu: &m-v1-contenu "${RECO_V2_CLONE_V1:?}/src/content:/v1/src/content:ro"
+  v1-git: &m-v1-git "${RECO_V2_CLONE_V1:?}/.git:/v1/.git:ro"
+  # S-7, D24, S-2 : ce que seule la relecture voit, et le jeton que seules elle et l'écoute voient.
+  ecran: &m-ecran "${RECO_V2_RACINE:?}/ecran:/ecran"
+  tls: &m-tls "${RECO_V2_RACINE:?}/tls:/tls:ro"
+  jeton: &m-jeton "${RECO_V2_RACINE:?}/jeton:/jeton:ro"
+  socket: &m-socket "socket-ecoute:/ecoute"
+  # Les données d'outils (`tools/data`), en lecture seule (PR-SANS-DONNEES, tranche 3b, 31/12/2026) ; `donnees-outils.sh` les
+  # remplit. Sans `create_host_path: false`, Docker créerait un dossier vide qui masquerait les fichiers de l'image.
+  donnees: &m-donnees
+    type: bind
+    source: "${RECO_V2_RACINE:?}/donnees-outils"
+    target: /app/tools/data
+    read_only: true
+    bind:
+      create_host_path: false
+
+# L1, le verrou de la V1 : un fichier, en lecture seule, que Docker ne crée pas s'il manque (il créerait un dossier, et
+# le `exec 9>` de la V1 échouerait). Le script de l'hôte vérifie en plus que c'est un fichier ordinaire (§ 2.1).
+x-verrou-v1: &verrou-v1
+  type: bind
+  source: "${RECO_V2_VERROU_V1:?}"
+  target: /verrous-v1/reco-tick.lock
+  read_only: true
+  bind:
+    create_host_path: false
+
+services:
+  # La chaîne : une étape par `docker compose run --rm etape <outil>`, sous les verrous L2 (hôte), L3 et L1 (entrée).
+  etape:
+    <<: *chaine
+    entrypoint: *entree
+    profiles: ["outils"]
+    env_file:
+      - "${RECO_V2_RACINE:?}/env/chaine.env"
+    environment:
+      <<: *garde
+      # D11 : l'atelier publie par révisions, par le publieur, non par Git.
+      RECO_PUBLICATION_PAR_GIT: "0"
+      RECO_REGISTRE_IDS: "1"  # 04 § 6 : `consolider` exige 1
+      RECO_V1_CONTENU: /v1/src/content
+    volumes:
+      - *m-editorial
+      - *m-output
+      - *m-vignettes
+      - *m-publication-lecture
+      - *m-cache
+      - *m-v1-contenu
+      - *m-v1-git
+      - *m-verrous
+      - *verrou-v1
+      - *m-donnees
+
+  # L'étape `voix` du tour (PR-VOIX, tranche C2 ; plan du 14/12/2026, § 3) : la suggestion du recommandeur par la voix, calculée
+  # par un modèle local (torch CPU). Calqué sur `etape` (entrée, verrous L1 à L3, garde d'écriture, `env/chaine.env`) avec
+  # trois différences : aucun réseau (le modèle est dans `/cache`, `HF_HUB_OFFLINE=1`), le contenu éditorial en lecture seule
+  # (l'étape n'écrit que sous `output/voix/`, et efface le son sous `output/audio/`), et une mémoire bornée (3,5 Go au plus,
+  # swap compris : `mem_limit` coupe le service, pas venus). L'interrupteur `RECO_VOIX` vient d'`env/chaine.env`, jamais d'ici.
+  # Trois variables que reçoit `etape` manquent ici, exprès (revue de PR-VOIX, constat 7) : `RECO_REGISTRE_IDS`, `RECO_PUBLICATION_PAR_GIT`
+  # et `RECO_V1_CONTENU`. Seuls `publication`, `domain.registre_oeuvres` et `reprise_v1` les lisent ; l'étape de la voix et
+  # l'apprentissage (`voix_tour`, `voix`, `voix_apprendre`, `voix_modele`, `brouillons_episode`, `transcribe`) n'importent aucun
+  # de ces modules, donc leur absence ne change rien à ce que l'étape fait ; `RECO_V1_CONTENU` aurait de plus exigé les montages
+  # du clone de la V1, que ce service n'a pas. Le test `test_cmp_voix_les_variables_de_l_etape_qui_manquent_ne_sont_lues_par_aucun_module_de_la_voix`
+  # (tests/test_atelier_compose_voix.py) le garde : un import de l'un de ces modules par la voix oblige à poser la variable.
+  voix:
+    <<: *chaine
+    image: "reco-v2-voix:${RECO_V2_VERSION:?}"
+    entrypoint: *entree
+    profiles: ["outils"]
+    network_mode: none
+    mem_limit: 3500m
+    memswap_limit: 3500m
+    pids_limit: 512
+    cpus: 3
+    env_file:
+      - "${RECO_V2_RACINE:?}/env/chaine.env"
+    environment:
+      <<: *garde
+      OMP_NUM_THREADS: "3"
+      HF_HUB_OFFLINE: "1"
+    volumes:
+      - "${RECO_V2_RACINE:?}/editorial:/app/src/content:ro"
+      - *m-output
+      - *m-cache
+      - *m-verrous
+      - *verrou-v1
+
+  # « La V1 a-t-elle un épisode à transcrire ? » (D8) : la sonde de la V2, jouée sur les données de la V1 en lecture
+  # seule ; ses écritures vont dans un tmpfs.
+  sonde-v1:
+    <<: *chaine
+    entrypoint: *entree
+    profiles: ["outils"]
+    environment: *garde
+    tmpfs:
+      - /app/tools/output:uid=1000,gid=1000
+    volumes:
+      - "${RECO_V2_CLONE_V1:?}/src/content:/app/src/content:ro"
+      - *m-verrous
+      - *verrou-v1
+
+  # Les étapes du publieur dans un tour : `recuperer`, `preparer lot`, la réconciliation (D9, P3, P5).
+  etape-publieur:
+    <<: *publieur
+    entrypoint: *entree
+    profiles: ["outils"]
+    env_file:
+      - "${RECO_V2_RACINE:?}/env/publieur.env"
+    environment:
+      <<: *env-publieur
+      RECO_REGISTRE_IDS: "1"  # 04 § 6, comme `etape`
+      RECO_V1_CONTENU: /v1/src/content
+    volumes:
+      - *m-editorial
+      - *m-output
+      - *m-vignettes
+      - *m-publication
+      - *m-arbitrages
+      - *m-cle
+      - *m-v1-contenu
+      - *m-v1-git
+      - *m-verrous
+      - *verrou-v1
+      - *m-donnees
+
+  # Les commandes du publieur hors du tour (`verifier`, `secours`, …) : ni L1, ni L2, ni L3 (D12).
+  publication:
+    <<: *publieur
+    profiles: ["outils"]
+    env_file:
+      - "${RECO_V2_RACINE:?}/env/publieur.env"
+    environment: *env-publieur
+    volumes:
+      - *m-editorial
+      - *m-output
+      - *m-vignettes
+      - *m-publication
+      - *m-arbitrages
+      - *m-cle
+      - *m-donnees
+
+  # L'envoi du résumé au /bord du site (BV-4a, T10 ; plan du 8/12/2026, § 4 ; R-1, R-2) : `bord-v2.sh`, ni L1, ni L2, ni L3, aucune entrée
+  # `entree.sh` (la garde d'écriture reste donc active, R-2). Il lit la sortie, le corpus et le registre du publieur (le dossier de
+  # `RECO_PUBLICATION_DOSSIER`, en lecture seule) et n'écrit que sous `output/bord`. Ni la clé du publieur, ni le clone de la V1.
+  # `RECO_BORD_ESSAI_HTTP` laisse l'envoi parler en HTTP au site d'essai sur la boucle locale ; à retirer au jour J, avec l'adresse du
+  # vrai site (04 § 6). La clé d'audience est dans `env/bord.env`.
+  bord:
+    <<: *chaine
+    profiles: ["outils"]
+    env_file:
+      # `required: false` (revue de BV-4a, dernier tour, constat 1) : le fichier ne se pose qu'à I1 ; absent, Compose refuserait de
+      # charger tout le projet et `deployer-v2.sh` ne relancerait plus ni le site ni le publieur. Le service rend alors 3 (clé absente).
+      - path: "${RECO_V2_RACINE:?}/env/bord.env"
+        required: false
+    environment:
+      <<: *garde
+      RECO_BORD_URL: "${RECO_V2_ADRESSE_SITE:?}"
+      RECO_BORD_ESSAI_HTTP: "1"
+      # L'identifiant du passage, posé par `bord-v2.sh` (revue de BV-4a, dernier tour, constat 8). Sans valeur : Compose la prend dans
+      # l'environnement de l'hôte et ne la pose pas si elle n'y est pas (service lancé à la main) ; pas de `${…:-}` (test_cmp5, D2).
+      RECO_BORD_PASSAGE:
+    volumes:
+      - *m-output
+      - "${RECO_V2_RACINE:?}/editorial:/app/src/content:ro"
+      - *m-publication-lecture
+      - *m-donnees
+
+  # Le contrôle hebdomadaire des liens morts (BV-4b-3, T4 de BV-4b-2 ; « Q-B4b-2 A », 9/12/2026) : `liens-v2.sh`, qui prend son seul verrou
+  # (`verrous/liens.lock`), sans `entree.sh` ni L1, L2, L3. Le conteneur lit les pages du site en service (`RECO_LIENS_SITE` : la même
+  # adresse que le /bord, `RECO_V2_ADRESSE_SITE`) et sonde leurs liens externes (`liens-conteneur.sh`) ; rien n'est construit (PR-SANS-DONNEES,
+  # tranche 5). Il n'écrit que sous `output/liens` ; le corpus éditorial, en lecture seule, ne sert qu'à nommer la fiche d'un lien mort. Mesure de la
+  # sonde seule, le 9/12/2026 sur la machine des tests : 22 min 38 s, pic 152 Mo.
+  liens:
+    <<: *publieur
+    profiles: ["outils"]
+    command: ["sh", "/app/deploy/venus-v2/liens-conteneur.sh"]
+    mem_limit: 512m
+    memswap_limit: 512m
+    pids_limit: 512
+    environment:
+      SITE_URL: "${RECO_V2_SITE_URL:-}"  # jamais `:?` ici : compose interpole tout le fichier, les autres services en tomberaient ; `liens-conteneur.sh` la refuse vide (code 23)
+      HOME: /tmp
+      RECO_LIENS_SITE: "${RECO_V2_ADRESSE_SITE:?}"
+    volumes:
+      - "${RECO_V2_RACINE:?}/output/liens:/app/tools/output/liens"
+      - "${RECO_V2_RACINE:?}/editorial:/app/src/content:ro"
+    tmpfs:
+      - /etat:uid=1000,gid=1000,size=64m
+
+  # La vérification d'une copie de sauvegarde (PR-SAUVEGARDE, SAUV-D5 ; E9 de `instantane-v2.sh`, `restaurer-v2.sh verifier`) : le code du
+  # publieur juge la copie, sans réseau ni variable du publieur (ni RECO_ARBITRAGES, ni RECO_PUBLICATION_*) : seule la copie compte. Aucun
+  # montage ici : `docker compose run` donne la copie en lecture seule sur /copie (`-v <copie>:/copie:ro`). Le tmpfs est écrit ici, faute d'option
+  # `--tmpfs` à `docker compose run` ; `--etat` est le seul fichier que la vérification écrit.
+  verif-copie:
+    image: "reco-v2-publieur:${RECO_V2_VERSION:?}"
+    user: "1000:1000"
+    network_mode: none
+    working_dir: /app
+    profiles: ["outils"]
+    command: ["node", "scripts/verifier-copie.ts", "--copie", "/copie", "--source", "un-bon-moment", "--etat", "/etat/etat.json"]
+    tmpfs:
+      - /etat:uid=1000,gid=1000
+
+  # La relecture, en HTTPS dès I1 (D24). Fermée sur l'écran « Publier » : `RECO_PUBLICATION_UI` n'est posée que dans
+  # `env/relecture.env`, à I2. Le tour l'arrête pendant les étapes qui écrivent (§ 3.2). La sonde de santé tient
+  # compte de ces arrêts : 20 essais d'une minute font plus de 16 minutes, et aucune étiquette ne la fait redémarrer
+  # (T1-4).
+  review:
+    <<: *chaine
+    restart: unless-stopped
+    command: ["python", "review_server.py", "--source", "un-bon-moment", "--host", "0.0.0.0",
+              "--port", "${RECO_V2_PORT_RELECTURE:?}"]
+    env_file:
+      - "${RECO_V2_RACINE:?}/env/chaine.env"
+      - "${RECO_V2_RACINE:?}/env/relecture.env"
+    environment:
+      <<: *garde
+      RECO_PUBLICATION_PAR_GIT: "0"
+      RECO_REGISTRE_IDS: "1"  # 04 § 6, comme `etape`
+      RECO_V1_CONTENU: /v1/src/content
+      RECO_RELECTURE_CERTIFICAT: /tls/relecture.pem
+      RECO_RELECTURE_CLE_TLS: /tls/relecture-cle.pem
+      RECO_RELECTURE_AUTORITE: /tls/autorite.pem
+      # S-7 : le fichier des sessions de l'écran, sur son volume ; un chemin relatif ferme l'écran (503 nommé).
+      RECO_PUBLICATION_SESSIONS: /ecran/sessions.json
+      # S-10 : l'hôte de l'écran, choisi à AT-Q3. `/publier…` n'est servi que sous ce nom (et sur ce nom rien d'autre que `/sante`),
+      # la relecture sous les autres. Un nom ou une adresse, sans port, point final ni crochets : sinon l'écran reste fermé et
+      # le journal le dit.
+      RECO_ECRAN_HOTE: "${RECO_ECRAN_HOTE:?}"
+      # S-2 : par cette socket Unix, avec le jeton lu dans ce fichier, l'écran appelle l'écoute (service `ecoute`, même socket) ;
+      # hors Windows, jamais par TCP.
+      RECO_PUBLICATION_ECOUTE_SOURCE: un-bon-moment
+      RECO_PUBLICATION_ECOUTE_SOCKET: /ecoute/ecoute.sock
+      RECO_PUBLICATION_JETON_FICHIER: /jeton/ecoute
+    healthcheck:
+      test: ["CMD", "python", "sonde_relecture.py", "--port", "${RECO_V2_PORT_RELECTURE:?}"]
+      interval: 60s
+      timeout: 30s
+      retries: 20
+      start_period: 60s
+    volumes:
+      - *m-editorial
+      - *m-output
+      - *m-vignettes
+      - *m-publication-lecture
+      - *m-v1-contenu
+      - *m-v1-git
+      - *m-tls
+      - *m-ecran
+      - *m-jeton
+      - *m-socket
+      - *m-donnees
+
+  # L'écoute du publieur, pour l'écran « Publier » : lancée à I2 seulement (`up -d ecoute`). Fermée, elle sortirait en 0
+  # (`RECO_PUBLICATION_UI` absente) et `restart` la relancerait sans fin.
+  ecoute:
+    <<: *publieur
+    restart: unless-stopped
+    profiles: ["ecran"]
+    command: ["node", "scripts/ecoute-publieur.ts"]
+    env_file:
+      - "${RECO_V2_RACINE:?}/env/publieur.env"
+      - "${RECO_V2_RACINE:?}/env/ecoute.env"
+    environment:
+      <<: *env-publieur
+      RECO_PUBLICATION_ECOUTE_SOURCE: un-bon-moment
+      # CMP-14 : le même `tools/output` que la chaîne (PR07v-D233).
+      RECO_PUBLICATION_ECOUTE_SORTIE_CHAINE: /app/tools/output
+      RECO_PUBLICATION_ECOUTE_SOCKET: /ecoute/ecoute.sock
+      RECO_PUBLICATION_JETON_FICHIER: /jeton/ecoute
+    volumes:
+      - *m-editorial
+      - *m-output
+      - *m-vignettes
+      - *m-publication
+      - *m-arbitrages
+      - *m-cle
+      - *m-jeton
+      - *m-socket
+      - *m-donnees
+
+  # Le serveur du site d'essai (D9, D10, D20). Ses migrations se jouent à son démarrage (`demarrer` de
+  # `src/server/catalogue/service.ts`), sans commande à part ; il réessaie tant que la base n'est pas joignable.
+  site:
+    image: "reco-v2-site:${RECO_V2_VERSION:?}"
+    user: "1000:1000"
+    network_mode: host
+    restart: unless-stopped
+    depends_on:
+      base:
+        condition: service_healthy
+    env_file:
+      - "${RECO_V2_RACINE:?}/env/site.env"
+    environment:
+      PORT: "${RECO_V2_PORT_SITE:?}"
+      RECO_SERVEUR_ESSAI: "1"
+      RECO_CATALOGUE_SOURCE: base
+      RECO_SOURCES: un-bon-moment
+      RECO_BDD_HOTE: "127.0.0.1"
+      RECO_BDD_PORT: "${RECO_V2_PORT_BASE:?}"
+      RECO_DONNEES_DIR: /donnees
+    volumes:
+      # Le témoin et la copie du site : dans `data/`, hors de l'archive nocturne, comme la base (elle se refait par un
+      # renvoi complet du publieur).
+      - "${RECO_V2_RACINE:?}/data/site:/donnees"
+      # Le site écrit sous `tools/output`, dans le même `output/` que la chaîne (ADR 0064) : le résumé du /bord (`bord-site`), l'audience, les
+      # clics et les signalements (`reports`). Sans montage : EACCES, vu au déploiement du 10/12/2026. Ces quatre dossiers seulement, jamais
+      # `output/` entier : le site, exposé au réseau, n'a pas à écrire les données de la chaîne ni à les purger. Pas `stats` ni `meta` (il les
+      # lit, mais ils n'existent pas sur l'hôte : Docker les créerait au nom de root et la chaîne n'y écrirait plus). `deployer-v2.sh` crée ces
+      # quatre dossiers avant `up -d`, sinon Docker les crée au nom de root et le site (1000) n'y écrit pas.
+      - "${RECO_V2_RACINE:?}/output/audience:/app/tools/output/audience"
+      - "${RECO_V2_RACINE:?}/output/clicks:/app/tools/output/clicks"
+      - "${RECO_V2_RACINE:?}/output/reports:/app/tools/output/reports"
+      - "${RECO_V2_RACINE:?}/output/bord-site:/app/tools/output/bord-site"
+
+  # MariaDB 10.11, la version de l'hébergeur, à l'image et à l'empreinte de `scripts/bdd-test.sh`. Seule sur un réseau
+  # Docker à sous-réseau fixe, publiée sur la boucle locale seule (D10).
+  base:
+    image: "mariadb:10.11.19@sha256:7d829180b5b2a9ba74f6242876ab401a0d7dd338a807e522ef92bc9698760f20"
+    user: "1000:1000"
+    restart: unless-stopped
+    env_file:
+      - "${RECO_V2_RACINE:?}/env/base.env"
+    ports:
+      - "127.0.0.1:${RECO_V2_PORT_BASE:?}:3306"
+    networks: [base]
+    volumes:
+      - "${RECO_V2_RACINE:?}/data/mariadb:/var/lib/mysql"
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+networks:
+  base:
+    ipam:
+      config:
+        - subnet: "${RECO_V2_SOUS_RESEAU:?}"
+
+volumes:
+  # Le dossier de la socket de l'écoute : un volume nommé, vu de la relecture et de l'écoute seules (S-2, D16).
+  socket-ecoute:

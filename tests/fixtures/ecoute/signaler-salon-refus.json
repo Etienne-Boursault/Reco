@@ -1,0 +1,1 @@
+{"v":1,"commande":"signaler","code":1,"issue":"refus","texte":"alerte connexion écrite dans alertes.jsonl, non envoyée au salon : la raison est au journal d’erreurs","apres":{"c":null,"blocages":[],"envoiEnCours":false}}

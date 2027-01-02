@@ -1,0 +1,81 @@
+# Build
+dist/
+.astro/
+coverage/
+# Le rendu du corpus d'exemple (`npm run rendu`), et celui qu'un arrêt brutal a laissé en cours
+/rendu/
+/rendu.en-cours-*/
+
+# Dependencies
+node_modules/
+
+# Python pipeline
+tools/.venv/
+__pycache__/
+*.pyc
+
+# Sortie du pipeline (re-générable, gros)
+tools/output/
+
+# Dossier de données écrit par le site à l'exécution (V2) : jamais dans Git
+reco-donnees/
+
+# Listes de travail (dispatch entre main et portable)
+tools/dispatch/
+
+# Backups Acast & swaps temporaires (re-générables)
+*.acast.txt
+*.yt.tmp.txt
+
+# Inventaires générés
+docs/inventaire-*.md
+
+# Audits & listes de relecture (artefacts de travail, gardés en local)
+audit/
+
+# Les données du podcast (PR sans données) : sur le serveur et sur le poste, jamais dans Git.
+# Garde : tests/test_repo_hygiene.py.
+/src/content/
+/public/vignettes/
+/tools/data/*
+!/tools/data/creator-flags.README.md
+/docs/migration-reports/
+/docs/attributions-non-resolues.md
+/src/data/liens-104.rapport.md
+/src/data/social-handles.candidates.*
+
+# Secrets & API keys (NE JAMAIS COMMITTER)
+.env
+.env.*
+!.env.example
+
+# Bases locales d'outils auxiliaires (ruflo / claude-flow)
+.claude-flow/
+.swarm/
+agentdb.rvf
+agentdb.rvf.lock
+ruvector.db
+.mcp.json
+
+# Profils & journaux locaux Claude
+.claude/
+
+# Coverage (artefacts pytest-cov)
+.coverage
+.coverage.*
+htmlcov/
+# Rapport JSON lu par scripts/check_coverage.py (regénéré à chaque run CI).
+coverage.json
+
+# OS / éditeurs
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log
+
+# Secrets du homeserver Matrix (Pi)
+deploy/pi-matrix/.env
+
+# Cache des cartes de partage (src/lib/og/renderer.ts) : survit aux builds.
+.cache/

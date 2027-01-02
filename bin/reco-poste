@@ -1,0 +1,7 @@
+#!/usr/bin/env node
+// Le lanceur de l'outil du poste (plan PR-07c § 1.1) : `node bin/reco-poste <commande>`, Node 22.18 ou plus ; tout est dans `src/poste/principal.ts`.
+import { principal } from '../src/poste/principal.ts';
+
+process.exitCode = await principal(process.argv.slice(2), {
+  env: process.env, entree: process.stdin, ecrire: (texte) => void process.stdout.write(texte), erreur: (ligne) => void process.stderr.write(`${ligne}\n`),
+});

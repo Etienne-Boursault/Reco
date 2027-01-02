@@ -1,0 +1,101 @@
+{
+  "variable": "RECO_PUBLICATION_JETON_FICHIER",
+  "regle": "le contenu du fichier, lu en UTF-8 sans conversion des fins de ligne : exactement 43 caractères base64url (A-Z, a-z, 0-9, -, _), suivis au plus d’une fin de ligne finale (LF ou CRLF), retirée ; rien d’autre (PR07b-D3)",
+  "cas": [
+    {
+      "nom": "le jeton seul",
+      "contenu": "oDCvEiUS0I5CQsRjmdqMzkJsx_jrLKzxV0QOVfEOU-I",
+      "jeton": "oDCvEiUS0I5CQsRjmdqMzkJsx_jrLKzxV0QOVfEOU-I"
+    },
+    {
+      "nom": "une fin de ligne LF finale",
+      "contenu": "oDCvEiUS0I5CQsRjmdqMzkJsx_jrLKzxV0QOVfEOU-I\n",
+      "jeton": "oDCvEiUS0I5CQsRjmdqMzkJsx_jrLKzxV0QOVfEOU-I"
+    },
+    {
+      "nom": "une fin de ligne CRLF finale",
+      "contenu": "oDCvEiUS0I5CQsRjmdqMzkJsx_jrLKzxV0QOVfEOU-I\r\n",
+      "jeton": "oDCvEiUS0I5CQsRjmdqMzkJsx_jrLKzxV0QOVfEOU-I"
+    },
+    {
+      "nom": "deux fins de ligne",
+      "contenu": "oDCvEiUS0I5CQsRjmdqMzkJsx_jrLKzxV0QOVfEOU-I\n\n",
+      "jeton": null
+    },
+    {
+      "nom": "un CR final seul",
+      "contenu": "oDCvEiUS0I5CQsRjmdqMzkJsx_jrLKzxV0QOVfEOU-I\r",
+      "jeton": null
+    },
+    {
+      "nom": "une espace finale",
+      "contenu": "oDCvEiUS0I5CQsRjmdqMzkJsx_jrLKzxV0QOVfEOU-I ",
+      "jeton": null
+    },
+    {
+      "nom": "une espace en tête",
+      "contenu": " oDCvEiUS0I5CQsRjmdqMzkJsx_jrLKzxV0QOVfEOU-I",
+      "jeton": null
+    },
+    {
+      "nom": "une fin de ligne en tête",
+      "contenu": "\noDCvEiUS0I5CQsRjmdqMzkJsx_jrLKzxV0QOVfEOU-I",
+      "jeton": null
+    },
+    {
+      "nom": "une seconde ligne",
+      "contenu": "oDCvEiUS0I5CQsRjmdqMzkJsx_jrLKzxV0QOVfEOU-I\noDCvEiUS0I5CQsRjmdqMzkJsx_jrLKzxV0QOVfEOU-I",
+      "jeton": null
+    },
+    {
+      "nom": "42 caractères",
+      "contenu": "oDCvEiUS0I5CQsRjmdqMzkJsx_jrLKzxV0QOVfEOU-",
+      "jeton": null
+    },
+    {
+      "nom": "42 caractères et une fin de ligne",
+      "contenu": "oDCvEiUS0I5CQsRjmdqMzkJsx_jrLKzxV0QOVfEOU-\n",
+      "jeton": null
+    },
+    {
+      "nom": "44 caractères",
+      "contenu": "oDCvEiUS0I5CQsRjmdqMzkJsx_jrLKzxV0QOVfEOU-IA",
+      "jeton": null
+    },
+    {
+      "nom": "le remplissage base64",
+      "contenu": "oDCvEiUS0I5CQsRjmdqMzkJsx_jrLKzxV0QOVfEOU-=",
+      "jeton": null
+    },
+    {
+      "nom": "un + du base64 standard",
+      "contenu": "+DCvEiUS0I5CQsRjmdqMzkJsx_jrLKzxV0QOVfEOU-I",
+      "jeton": null
+    },
+    {
+      "nom": "un / du base64 standard",
+      "contenu": "/DCvEiUS0I5CQsRjmdqMzkJsx_jrLKzxV0QOVfEOU-I",
+      "jeton": null
+    },
+    {
+      "nom": "un caractère hors ASCII",
+      "contenu": "éDCvEiUS0I5CQsRjmdqMzkJsx_jrLKzxV0QOVfEOU-I",
+      "jeton": null
+    },
+    {
+      "nom": "une marque d’ordre d’octets",
+      "contenu": "﻿oDCvEiUS0I5CQsRjmdqMzkJsx_jrLKzxV0QOVfEOU-I",
+      "jeton": null
+    },
+    {
+      "nom": "vide",
+      "contenu": "",
+      "jeton": null
+    },
+    {
+      "nom": "une fin de ligne seule",
+      "contenu": "\n",
+      "jeton": null
+    }
+  ]
+}

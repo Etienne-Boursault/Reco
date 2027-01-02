@@ -1,0 +1,33 @@
+{
+  "_doc": "R-7, revue 1 de PR-07v-6 (20/11) : la table d'états des événements d'identifiants (`TRANSITIONS` d'evenements.ts), jouée des deux côtés (F1, F2) : par `lireEnSequence` (tests/catalog/transitionsIdentifiants.test.ts) et par le rejeu du registre de l'écrivain Python (tests/test_importer_publication_registre.py). Pour chaque ligne : l'événement sur l'identifiant `x`, l'état de `x`, l'état de la cible `y` (fusionner : vers y ; scinder : depuis y), l'issue côté TS (`accepte`, `refuse` : un EVT-3) et côté Python (`ecrit` : le registre change ; `rien` : déjà fait, un rejeu n'est pas un refus ; un `emettre` sur une entrée supprimée ou fusionnée est un conflit même sans clé neuve (PR07v-D234, T1-1) ; `conflit` : arrêt P-03). États de x : absente (ni au départ ni au registre), vivante, fusionnee (vers un tiers `z`), fusionnee-ici (vers `y`, déjà fait), supprimee, vivante-autre-cle (emettre : l'entrée du registre porte une autre clé que celle émise). États de y : absente, vivante, fusionnee (vers `z`), supprimee. Les attendus sont écrits à la main, jamais calculés.",
+  "cas": [
+    { "evenement": "emettre", "x": "absente", "y": null, "ts": "accepte", "py": "ecrit" },
+    { "evenement": "emettre", "x": "vivante", "y": null, "ts": "refuse", "py": "rien" },
+    { "evenement": "emettre", "x": "vivante-autre-cle", "y": null, "ts": "refuse", "py": "conflit" },
+    { "evenement": "emettre", "x": "fusionnee", "y": null, "ts": "refuse", "py": "conflit" },
+    { "evenement": "emettre", "x": "supprimee", "y": null, "ts": "refuse", "py": "conflit" },
+    { "evenement": "supprimer", "x": "absente", "y": null, "ts": "accepte", "py": "ecrit" },
+    { "evenement": "supprimer", "x": "vivante", "y": null, "ts": "accepte", "py": "ecrit" },
+    { "evenement": "supprimer", "x": "fusionnee", "y": null, "ts": "refuse", "py": "conflit" },
+    { "evenement": "supprimer", "x": "supprimee", "y": null, "ts": "refuse", "py": "rien" },
+    { "evenement": "fusionner", "x": "absente", "y": "vivante", "ts": "accepte", "py": "ecrit" },
+    { "evenement": "fusionner", "x": "absente", "y": "absente", "ts": "accepte", "py": "ecrit" },
+    { "evenement": "fusionner", "x": "absente", "y": "fusionnee", "ts": "refuse", "py": "conflit" },
+    { "evenement": "fusionner", "x": "absente", "y": "supprimee", "ts": "refuse", "py": "conflit" },
+    { "evenement": "fusionner", "x": "vivante", "y": "vivante", "ts": "accepte", "py": "ecrit" },
+    { "evenement": "fusionner", "x": "vivante", "y": "absente", "ts": "accepte", "py": "ecrit" },
+    { "evenement": "fusionner", "x": "vivante", "y": "fusionnee", "ts": "refuse", "py": "conflit" },
+    { "evenement": "fusionner", "x": "vivante", "y": "supprimee", "ts": "refuse", "py": "conflit" },
+    { "evenement": "fusionner", "x": "fusionnee", "y": "vivante", "ts": "refuse", "py": "conflit" },
+    { "evenement": "fusionner", "x": "fusionnee-ici", "y": "vivante", "ts": "refuse", "py": "rien" },
+    { "evenement": "fusionner", "x": "supprimee", "y": "vivante", "ts": "refuse", "py": "conflit" },
+    { "evenement": "scinder", "x": "fusionnee", "y": "vivante", "ts": "accepte", "py": "ecrit" },
+    { "evenement": "scinder", "x": "fusionnee", "y": "absente", "ts": "accepte", "py": "ecrit" },
+    { "evenement": "scinder", "x": "fusionnee", "y": "fusionnee", "ts": "refuse", "py": "conflit" },
+    { "evenement": "scinder", "x": "fusionnee", "y": "supprimee", "ts": "refuse", "py": "conflit" },
+    { "evenement": "scinder", "x": "absente", "y": "vivante", "ts": "accepte", "py": "ecrit" },
+    { "evenement": "scinder", "x": "absente", "y": "supprimee", "ts": "refuse", "py": "conflit" },
+    { "evenement": "scinder", "x": "vivante", "y": "vivante", "ts": "refuse", "py": "rien" },
+    { "evenement": "scinder", "x": "supprimee", "y": "vivante", "ts": "refuse", "py": "conflit" }
+  ]
+}

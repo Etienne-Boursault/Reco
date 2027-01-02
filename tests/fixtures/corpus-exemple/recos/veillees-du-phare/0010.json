@@ -1,0 +1,10 @@
+{
+  "id": "vdp-0010",
+  "sourceId": "veillees-du-phare",
+  "episodeGuid": "veillee-05",
+  "title": "La Buvette des trois mouettes",
+  "types": ["lieu"],
+  "status": "validated",
+  "kind": "reco",
+  "recommendedBy": "Josselin Arbrun"
+}

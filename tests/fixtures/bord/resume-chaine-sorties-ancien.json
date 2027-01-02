@@ -1,0 +1,258 @@
+{
+  "version": 1,
+  "genere": "2026-12-08T12:00:00+00:00",
+  "passages": {
+    "liste": [
+      {
+        "debut": "2026-12-08T09:00:00+01:00",
+        "fin": "2026-12-08T09:05:00+01:00",
+        "lancees": [
+          "consolider"
+        ],
+        "echecs": [
+          "consolider"
+        ]
+      },
+      {
+        "debut": "2026-12-08T08:00:00+01:00",
+        "fin": "2026-12-08T08:05:00+01:00",
+        "lancees": [
+          "consolider"
+        ],
+        "echecs": []
+      }
+    ],
+    "dernierSansErreur": {
+      "debut": "2026-12-08T08:00:00+01:00",
+      "fin": "2026-12-08T08:05:00+01:00"
+    },
+    "enCours": "2026-12-08T11:30:00+00:00"
+  },
+  "episode": {
+    "guid": "yt-ep12",
+    "titre": "S6-E12 Un épisode 😀",
+    "date": "2026-12-08T00:00:00+00:00",
+    "etatLu": true,
+    "fichesIllisibles": 0,
+    "attenteBandeaux": null,
+    "etapes": [
+      {
+        "cle": "detectee",
+        "libelle": "Détecté",
+        "etat": "fait",
+        "heure": null
+      },
+      {
+        "cle": "transcrite",
+        "libelle": "Transcrit",
+        "etat": "fait",
+        "heure": null
+      },
+      {
+        "cle": "extraite",
+        "libelle": "Extrait",
+        "etat": "fait",
+        "heure": null
+      },
+      {
+        "cle": "finalisee",
+        "libelle": "Finalisé",
+        "etat": "fait",
+        "heure": null
+      },
+      {
+        "cle": "relue",
+        "libelle": "Relu",
+        "etat": "a_venir",
+        "heure": null
+      },
+      {
+        "cle": "publiee",
+        "libelle": "Publié",
+        "etat": "a_venir",
+        "heure": null
+      }
+    ],
+    "enEchec": {
+      "liste": [],
+      "total": 0
+    }
+  },
+  "reseaux": {
+    "episodes": []
+  },
+  "afaire": {
+    "liste": [
+      {
+        "bloc": "relecture",
+        "texte": "relire S6-E12 Un épisode (1 reco)",
+        "guid": "yt-ep12",
+        "inconnu": false,
+        "note": false,
+        "href": null
+      },
+      {
+        "bloc": "publication",
+        "texte": "publier S6-E12 Un épisode",
+        "guid": "yt-ep12",
+        "inconnu": false,
+        "note": false,
+        "href": null
+      },
+      {
+        "bloc": "liens",
+        "texte": "1 lien mort",
+        "guid": null,
+        "inconnu": false,
+        "note": false,
+        "href": null
+      },
+      {
+        "bloc": "sorties",
+        "texte": "sorties : inconnu",
+        "guid": null,
+        "inconnu": true,
+        "note": false,
+        "href": null
+      }
+    ],
+    "total": 4
+  },
+  "liensMorts": {
+    "date": "2026-12-04",
+    "age": 4,
+    "ancien": false,
+    "morts": 1,
+    "nouveaux": 1,
+    "inconnus": 0,
+    "vivants": 3,
+    "liste": [
+      {
+        "url": "https://mort.example.org/a",
+        "reponse": "HTTP 404",
+        "retirable": false,
+        "raison": null,
+        "recos": {
+          "liste": [
+            {
+              "id": "ubm-0006",
+              "titre": "Mortel 😀"
+            },
+            {
+              "id": "ubm-9999",
+              "titre": null
+            }
+          ],
+          "total": 2
+        }
+      }
+    ]
+  },
+  "sorties": {
+    "liste": [
+      {
+        "id": "ubm-0100",
+        "titre": "Un film 😀",
+        "date": "2026-12-13",
+        "jours": 5,
+        "relancee": false
+      },
+      {
+        "id": "ubm-0102",
+        "titre": "Un album annoncé",
+        "date": "2026-12-18",
+        "jours": 10,
+        "relancee": false
+      },
+      {
+        "id": "ubm-0101",
+        "titre": "Une série",
+        "date": "2026-12-28",
+        "jours": 20,
+        "relancee": false
+      },
+      {
+        "id": "ubm-0103",
+        "titre": "Déjà sorti",
+        "date": "2026-12-05",
+        "jours": -3,
+        "relancee": false
+      }
+    ],
+    "total": 4,
+    "interroges": null,
+    "echecs": null,
+    "illisibles": 1
+  },
+  "systeme": {
+    "github": {
+      "etat": "inconnu",
+      "lu": null,
+      "ci": null,
+      "deploiement": null
+    },
+    "couts": {
+      "semaine": {
+        "appels": 1,
+        "connu": [
+          {
+            "devise": "USD",
+            "montant": "1.500000"
+          }
+        ],
+        "inconnus": 0
+      },
+      "precedente": {
+        "appels": 0,
+        "connu": null,
+        "inconnus": 0
+      }
+    },
+    "modeles": {
+      "extraction": {
+        "nom": "claude-x",
+        "source": "env",
+        "date": null
+      },
+      "secours": {
+        "nom": "claude-opus-5-5"
+      }
+    }
+  },
+  "graphies": {
+    "total": 1,
+    "ecartees": 0,
+    "plusVues": [
+      {
+        "fausse": "Mortelle",
+        "juste": "Mortel",
+        "vu": 3
+      }
+    ]
+  },
+  "envoi": null,
+  "actions": {
+    "liste": [],
+    "total": 0
+  },
+  "titres": {
+    "pages": [
+      {
+        "chemin": "/un-bon-moment/oeuvre/00080c17",
+        "titre": "Paranormal Activity"
+      },
+      {
+        "chemin": "/un-bon-moment/episode/yt-ep12",
+        "titre": "S6-E12 Un épisode 😀"
+      }
+    ],
+    "recos": [
+      {
+        "source": "un-bon-moment",
+        "id": "ubm-0006",
+        "titre": "Mortel 😀",
+        "page": "/un-bon-moment/report/ubm-0006"
+      }
+    ]
+  }
+}

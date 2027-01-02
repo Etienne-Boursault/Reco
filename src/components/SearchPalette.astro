@@ -1,0 +1,610 @@
+---
+/**
+ * SearchPalette.astro — Palette Cmd+K (recherche globale).
+ *
+ * Modal overlay déclenché par Cmd+K / Ctrl+K / "/". L'index `/_search/index.json`
+ * est chargé en lazy au premier open, puis MiniSearch est instancié côté client.
+ *
+ * A11y : `role="dialog"`, `aria-modal="true"`, focus trap, Escape pour fermer,
+ * `aria-live` sur les résultats, `<output>` annoncé.
+ *
+ * CSP-friendly : le script est externalisé par Astro (pas d'inline).
+ * Cf. ADR 0035.
+ *
+ * Prop `part` — DÉCLENCHEUR ET DIALOGUE SE RENDENT SÉPARÉMENT.
+ * Le bouton était rendu à la suite du pied de page, sans position : il
+ * finissait collé au bord gauche, sous le footer — à 27 000 px du haut de
+ * l'accueil mobile. C'était pourtant le seul accès à la recherche au doigt
+ * ou à la souris (audit d'interface du 2026-10-07). Le Layout place
+ * désormais le déclencheur dans la barre du haut (`part="trigger"`) et le
+ * dialogue en fin de document (`part="dialog"`) : un dialogue modal n'a rien
+ * à faire à l'intérieur d'un repère de navigation. Sans `part`, les deux sont
+ * rendus côte à côte, comme avant. Astro n'embarque le script qu'une fois par
+ * page, quel que soit le nombre d'instances.
+ */
+import { t } from '../i18n';
+import { RACCOURCI_PAR_DEFAUT } from '../utils/raccourciRecherche';
+
+interface Props {
+  part?: 'trigger' | 'dialog' | 'all';
+}
+const { part = 'all' } = Astro.props;
+const rendreDeclencheur = part !== 'dialog';
+const rendreDialogue = part !== 'trigger';
+---
+
+{rendreDeclencheur && (
+<button
+  type="button"
+  class="palette-trigger"
+  data-search-palette-trigger
+  aria-haspopup="dialog"
+  aria-controls="search-palette-dialog"
+>
+  <span aria-hidden="true">⌕</span>
+  <span class="palette-trigger-label">{t('search.title')}</span>
+  {/* « Ctrl K » au rendu serveur, corrigé en « ⌘ K » côté client sur un
+     appareil Apple — cf. `utils/raccourciRecherche.ts`. */}
+  <kbd class="palette-trigger-kbd" aria-hidden="true" data-search-palette-kbd>{RACCOURCI_PAR_DEFAUT}</kbd>
+  <span class="visually-hidden">{t('search.paletteOpen')}</span>
+</button>
+)}
+
+{rendreDialogue && (
+<div
+  id="search-palette-dialog"
+  class="palette-backdrop"
+  data-search-palette
+  role="dialog"
+  aria-modal="true"
+  aria-label={t('search.title')}
+  hidden
+>
+  <div class="palette-shell" data-search-palette-shell>
+    <form class="palette-form" role="search" data-search-palette-form>
+      <label class="visually-hidden" for="search-palette-input">{t('search.title')}</label>
+      <input
+        id="search-palette-input"
+        type="search"
+        autocomplete="off"
+        spellcheck="false"
+        class="palette-input"
+        placeholder={t('search.placeholder')}
+        data-search-palette-input
+        aria-controls="search-palette-results"
+        aria-describedby="search-palette-hint"
+      />
+      <button
+        type="button"
+        class="palette-close"
+        data-search-palette-close
+        aria-label={t('audio.close')}
+      >✕</button>
+    </form>
+    <p id="search-palette-hint" class="palette-hint">{t('search.paletteHint')}</p>
+    <output
+      id="search-palette-results"
+      class="palette-results"
+      data-search-palette-results
+      aria-live="polite"
+      aria-label={t('search.resultsAria')}
+    ></output>
+  </div>
+</div>
+)}
+
+<script>
+  import { createSearchIndex, searchGrouped, type GroupedHits, type PaletteHit } from '../lib/search/client';
+  import { libelleRaccourci } from '../utils/raccourciRecherche';
+  import type { SearchDoc, SearchIndexFile } from '../lib/search/types';
+  import type MiniSearch from 'minisearch';
+  import { chargerJsonAvecPublication, MESSAGE_MAJ_RECHERCHE, messageDe } from '../utils/publication';
+
+  type State = {
+    mini: MiniSearch<SearchDoc> | null;
+    loading: boolean;
+    error: string | null;
+    open: boolean;
+    activeIndex: number;
+    flatHits: PaletteHit[];
+    lastFocus: Element | null;
+  };
+
+  const STRINGS = {
+    loading: 'Chargement de l’index…',
+    error: 'Index indisponible — réessaie plus tard.',
+    hint: 'Tape au moins deux caractères pour lancer la recherche.',
+    noResults: 'Aucun résultat pour cette recherche.',
+    groupItems: 'Œuvres',
+    groupEpisodes: 'Épisodes',
+    groupGuests: 'Invités',
+  };
+
+  const state: State = {
+    mini: null,
+    loading: false,
+    error: null,
+    open: false,
+    activeIndex: -1,
+    flatHits: [],
+    lastFocus: null,
+  };
+
+  const dialog = document.querySelector<HTMLElement>('[data-search-palette]');
+  const trigger = document.querySelector<HTMLElement>('[data-search-palette-trigger]');
+  const input = document.querySelector<HTMLInputElement>('[data-search-palette-input]');
+  const results = document.querySelector<HTMLElement>('[data-search-palette-results]');
+  const closeBtn = document.querySelector<HTMLElement>('[data-search-palette-close]');
+  const shell = document.querySelector<HTMLElement>('[data-search-palette-shell]');
+
+  // Le raccourci affiché est celui qui marche sur CETTE machine : ⌘ n'existe
+  // pas hors Apple, où la palette écoute Ctrl+K.
+  const kbd = document.querySelector<HTMLElement>('[data-search-palette-kbd]');
+  if (kbd) kbd.textContent = libelleRaccourci(navigator);
+
+  if (!dialog || !input || !results || !trigger) {
+    // Composant pas monté correctement — on n'attache rien.
+  } else {
+    async function loadIndex() {
+      if (state.mini || state.loading) return;
+      state.loading = true;
+      renderStatus();
+      try {
+        const data = await chargerJsonAvecPublication<SearchIndexFile>('/search.json', MESSAGE_MAJ_RECHERCHE); // sous le p de la page (PR06-D23)
+        if (data === null) return; // la page se recharge
+        state.mini = createSearchIndex(data.docs);
+        state.error = null;
+      } catch (err) {
+        state.error = messageDe(err, STRINGS.error);
+      } finally {
+        state.loading = false;
+        renderStatus();
+        runQuery();
+      }
+    }
+
+    function renderStatus() {
+      if (!results) return;
+      if (state.error) {
+        results.innerHTML = `<p class="palette-empty" role="status">${state.error}</p>`;
+        return;
+      }
+      if (state.loading) {
+        results.innerHTML = `<p class="palette-empty" role="status">${STRINGS.loading}</p>`;
+        return;
+      }
+    }
+
+    function escapeHTML(s: string): string {
+      return s
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderGroup(title: string, hits: PaletteHit[], startIndex: number): string {
+      if (hits.length === 0) return '';
+      const items = hits
+        .map((h, i) => {
+          const idx = startIndex + i;
+          const sub = h.subtitle ? `<span class="palette-sub">${escapeHTML(h.subtitle)}</span>` : '';
+          return `<li role="option" id="palette-hit-${idx}" data-palette-index="${idx}">
+              <a href="${escapeHTML(h.url)}" tabindex="-1">
+                <span class="palette-title">${escapeHTML(h.title)}</span>
+                ${sub}
+              </a>
+            </li>`;
+        })
+        .join('');
+      return `<section class="palette-group" aria-label="${escapeHTML(title)}">
+          <h2 class="palette-group-title">${escapeHTML(title)}</h2>
+          <ul role="listbox">${items}</ul>
+        </section>`;
+    }
+
+    function renderResults(grouped: GroupedHits) {
+      if (!results) return;
+      const flat: PaletteHit[] = [...grouped.items, ...grouped.episodes, ...grouped.guests];
+      state.flatHits = flat;
+      state.activeIndex = flat.length > 0 ? 0 : -1;
+      if (flat.length === 0) {
+        results.innerHTML = `<p class="palette-empty" role="status">${STRINGS.noResults}</p>`;
+        return;
+      }
+      const html =
+        renderGroup(STRINGS.groupItems, grouped.items, 0) +
+        renderGroup(STRINGS.groupEpisodes, grouped.episodes, grouped.items.length) +
+        renderGroup(
+          STRINGS.groupGuests,
+          grouped.guests,
+          grouped.items.length + grouped.episodes.length,
+        );
+      results.innerHTML = html;
+      highlightActive();
+    }
+
+    function runQuery() {
+      if (!input || !results) return;
+      const q = input.value.trim();
+      if (q.length < 2) {
+        results.innerHTML = `<p class="palette-empty" role="status">${STRINGS.hint}</p>`;
+        state.flatHits = [];
+        state.activeIndex = -1;
+        return;
+      }
+      if (!state.mini) return; // En cours de chargement
+      const grouped = searchGrouped(state.mini, q, { limitPerGroup: 5 });
+      renderResults(grouped);
+    }
+
+    function highlightActive() {
+      if (!results) return;
+      const items = results.querySelectorAll<HTMLElement>('[data-palette-index]');
+      items.forEach((el) => {
+        const idx = Number(el.dataset.paletteIndex);
+        if (idx === state.activeIndex) {
+          el.setAttribute('aria-selected', 'true');
+          el.classList.add('is-active');
+          input?.setAttribute('aria-activedescendant', el.id);
+          el.scrollIntoView({ block: 'nearest' });
+        } else {
+          el.removeAttribute('aria-selected');
+          el.classList.remove('is-active');
+        }
+      });
+      if (state.activeIndex < 0) input?.removeAttribute('aria-activedescendant');
+    }
+
+    function moveActive(delta: number) {
+      if (state.flatHits.length === 0) return;
+      const next = (state.activeIndex + delta + state.flatHits.length) % state.flatHits.length;
+      state.activeIndex = next;
+      highlightActive();
+    }
+
+    function openPalette() {
+      if (state.open || !dialog) return;
+      state.open = true;
+      state.lastFocus = document.activeElement;
+      dialog.hidden = false;
+      document.body.classList.add('palette-open');
+      input?.focus();
+      input?.select();
+      loadIndex();
+      runQuery();
+    }
+
+    function closePalette() {
+      if (!state.open || !dialog) return;
+      state.open = false;
+      dialog.hidden = true;
+      document.body.classList.remove('palette-open');
+      if (state.lastFocus instanceof HTMLElement) state.lastFocus.focus();
+    }
+
+    function debounce<T extends (...args: never[]) => void>(fn: T, delay: number): T {
+      let timer: ReturnType<typeof setTimeout> | null = null;
+      return ((...args: Parameters<T>) => {
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(() => fn(...args), delay);
+      }) as T;
+    }
+
+    const debouncedQuery = debounce(runQuery, 150);
+
+    // --- Events ---------------------------------------------------------
+    input.addEventListener('input', () => debouncedQuery());
+    trigger.addEventListener('click', () => openPalette());
+    closeBtn?.addEventListener('click', () => closePalette());
+
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) closePalette(); // click outside shell
+    });
+
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closePalette();
+        return;
+      }
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        moveActive(1);
+        return;
+      }
+      if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        moveActive(-1);
+        return;
+      }
+      if (e.key === 'Enter') {
+        const hit = state.flatHits[state.activeIndex];
+        if (hit) {
+          e.preventDefault();
+          window.location.href = hit.url;
+        }
+      }
+    });
+
+    // Global shortcut : Cmd+K / Ctrl+K / "/"
+    document.addEventListener('keydown', (e) => {
+      const target = e.target as HTMLElement | null;
+      const isEditable =
+        target?.tagName === 'INPUT' ||
+        target?.tagName === 'TEXTAREA' ||
+        target?.isContentEditable;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        state.open ? closePalette() : openPalette();
+        return;
+      }
+      if (e.key === '/' && !isEditable && !state.open) {
+        e.preventDefault();
+        openPalette();
+      }
+    });
+  }
+</script>
+
+<style>
+  /* POURQUOI CES `:global()`
+     -------------------------
+     Les resultats de la palette sont injectes par `innerHTML` (cf. le script
+     ci-dessus). Astro ne les a JAMAIS VUS au moment de compiler : il ne leur
+     pose pas son attribut de portee, et toutes les regles scopees qui les
+     visent restent inertes.
+
+     Le symptome etait visible : les resultats s'affichaient en liste a puces,
+     liens soulignes, sans le moindre espacement — pendant que le cadre, lui,
+     rendu par Astro, etait correctement style. C'est ce qui faisait dire a la
+     relecture du 2026-08-18 que « ca ne ressemble pas au reste du site ».
+
+     Les selecteurs restent ANCRES sous `.palette-shell`, qui est scope : la
+     portee globale ne deborde donc pas du composant.
+
+     CHARTE — cette palette s'en ecartait, signale a la relecture du
+     2026-08-18 : « ca manque un peu d'espacement et de respect de la charte
+     graphique du site ».
+
+     Trois ecarts precis, corriges ici :
+
+     1. Les RAYONS etaient 12px / 4px / 999px la ou le site pose
+        `--radius: 14px`. Un ecart de deux pixels ne se nomme pas, mais il se
+        voit quand la palette se superpose aux cartes.
+
+     2. Les TITRES etaient en corps de texte, alors que tout le site compose
+        ses titres en Bebas Neue capitales (`--font-display`, ADR 0022). La
+        palette ressemblait a un composant importe d'ailleurs.
+
+     3. Les COULEURS DE REPLI divergeaient des vraies valeurs — `#1a1a1f` la
+        ou `--surface` vaut `#17171c`, `#2a2a30` la ou `--muted` vaut
+        `#9a99a3`. Un repli qui ment est pire qu'une absence de repli : il
+        s'active precisement quand on ne regarde pas. Les variables du theme
+        sont desormais seules, comme partout ailleurs.
+
+     L'ESPACEMENT suit une echelle unique, derivee de `--gap`, au lieu des
+     valeurs en rem posees une a une. */
+
+  .palette-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0.9rem;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid color-mix(in oklab, var(--text) 22%, transparent);
+    border-radius: 999px;
+    font-size: 0.9rem;
+    /* Cible tactile pleine : c'est désormais le point d'entrée principal de
+       la recherche, en haut de chaque page. */
+    min-height: 44px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  /* Même convention que le reste du site (audit d'interface du 2026-10-07) :
+     le survol est réservé aux vrais pointeurs — au doigt, la bordure accent
+     restait collée après le toucher —, et l'appui répond tout de suite. */
+  .palette-trigger:focus-visible {
+    border-color: var(--accent);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .palette-trigger:hover {
+      border-color: var(--accent);
+    }
+  }
+  .palette-trigger:active {
+    border-color: var(--accent);
+    transform: scale(0.97);
+  }
+  .palette-trigger-kbd {
+    font-family: ui-monospace, SFMono-Regular, monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+    background: transparent;
+    border: 1px solid color-mix(in oklab, var(--text) 22%, transparent);
+    border-radius: 6px;
+    padding: 0.05rem 0.35rem;
+  }
+
+  /* Écran SEULEMENT tactile : pas de clavier physique, donc ni raccourci à
+     annoncer sur le bouton, ni « Échap · ↑↓ · Entrée » à expliquer dans la
+     palette — des touches qui n'existent pas sur un téléphone (audit
+     d'interface du 2026-10-07). Les DEUX conditions : un portable à écran
+     tactile garde un pointeur fin et un clavier, il doit garder l'aide.
+     L'indice reste dans le DOM : `aria-describedby` le lit même masqué. */
+  @media (hover: none) and (pointer: coarse) {
+    .palette-trigger-kbd,
+    .palette-hint {
+      display: none;
+    }
+  }
+
+  .palette-backdrop[hidden] { display: none; }
+  .palette-backdrop {
+    position: fixed;
+    inset: 0;
+    background: color-mix(in oklab, var(--bg) 72%, transparent);
+    backdrop-filter: blur(6px);
+    z-index: 9999;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 8vh 1rem 1rem;
+  }
+  /* Transparence réduite demandée par le système : le flou et le fond
+     translucide gênent la lecture de certaines personnes. Fond presque
+     opaque, aucun flou — la palette reste au premier plan sans rien laisser
+     deviner derrière elle (audit d'interface du 2026-10-07). */
+  @media (prefers-reduced-transparency: reduce) {
+    .palette-backdrop {
+      background: color-mix(in oklab, var(--bg) 94%, transparent);
+      backdrop-filter: none;
+    }
+  }
+  .palette-shell {
+    width: min(640px, 100%);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: var(--radius);
+    box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.5);
+    overflow: hidden;
+    border: 1px solid color-mix(in oklab, var(--text) 14%, transparent);
+  }
+  .palette-form {
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid color-mix(in oklab, var(--text) 10%, transparent);
+  }
+  /* Indicateur de focus du champ (cf. `.palette-input:focus-visible`) : un
+     trait d'accent de 2 px sous la barre, contraste ≥ 3:1 sur --surface
+     comme l'exige WCAG 1.4.11 pour un indicateur non textuel. */
+  .palette-form:focus-within {
+    box-shadow: inset 0 -2px 0 var(--accent);
+  }
+  .palette-input {
+    flex: 1;
+    /* Plus genereux que les 1rem d'origine : le champ est le point d'entree
+       de la palette, il merite la place d'un champ de recherche. */
+    padding: 1.15rem 1.4rem;
+    background: transparent;
+    color: inherit;
+    font-size: 1.05rem;
+    border: 0;
+    outline: 0;
+    font-family: inherit;
+  }
+  /* L'ENCADRÉ SOMBRE autour du champ, visible sur mobile, était le halo de la
+     règle globale `:where(...):focus-visible` (global.css) : `outline: 0`
+     ci-dessus retirait le contour, mais laissait passer son `box-shadow` de
+     4 px et son `border-radius` de 6 px — un cadre arrondi décalé dans une
+     barre à angles droits (audit d'interface du 2026-10-07).
+     Le contrat de global.css impose de RÉINTRODUIRE un indicateur quand on
+     écarte le sien : il est porté par le formulaire (`:focus-within`
+     plus bas), un trait d'accent sur toute la largeur de la barre. */
+  .palette-input:focus-visible {
+    box-shadow: none;
+    border-radius: 0;
+  }
+  /* Le bouton natif « effacer » du champ ferait un second ✕ collé au bouton
+     de fermeture : deux croix voisines aux effets différents. Échap et le
+     bouton ✕ suffisent ; effacer se fait au clavier. */
+  .palette-input::-webkit-search-cancel-button {
+    display: none;
+  }
+  .palette-input::placeholder { color: var(--muted); }
+  .palette-close {
+    background: transparent;
+    border: 0;
+    color: var(--muted);
+    font-size: 1.1rem;
+    padding: 0 1.2rem;
+    cursor: pointer;
+    line-height: 1;
+  }
+  .palette-close:hover,
+  .palette-close:focus-visible {
+    color: var(--accent);
+  }
+  .palette-hint {
+    margin: 0;
+    padding: 0.55rem 1.4rem;
+    font-size: 0.78rem;
+    color: var(--muted);
+    border-bottom: 1px solid color-mix(in oklab, var(--text) 10%, transparent);
+  }
+  .palette-results {
+    display: block;
+    max-height: 60vh;
+    overflow-y: auto;
+    padding: 0.5rem 0 0.7rem;
+  }
+  .palette-shell :global(.palette-empty) {
+    margin: 0;
+    padding: 1.4rem;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+  .palette-shell :global(.palette-group) { padding: 0.5rem 0; }
+  .palette-shell :global(.palette-group-title) {
+    /* Comme les intertitres du site : Bebas Neue, capitales, interlettrage. */
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 0.95rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin: 0;
+    padding: 0.45rem 1.4rem 0.35rem;
+  }
+  .palette-shell :global(.palette-group ul) {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .palette-shell :global(.palette-group li a) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    /* Une cible confortable au doigt : 0.6rem laissait des lignes serrees. */
+    padding: 0.7rem 1.4rem;
+    text-decoration: none;
+    color: inherit;
+  }
+  .palette-shell :global(.palette-group li a:hover) {
+    background: color-mix(in oklab, var(--text) 6%, transparent);
+  }
+  .palette-shell :global(.palette-group li.is-active),
+  .palette-shell :global(.palette-group li.is-active a) {
+    background: var(--accent);
+    color: var(--accent-text);
+  }
+  .palette-shell :global(.palette-title) {
+    /* Le titre d'une oeuvre s'ecrit ici comme sur sa carte. */
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 1.15rem;
+    line-height: 1.1;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+  }
+  .palette-shell :global(.palette-sub) { font-size: 0.78rem; color: var(--muted); }
+  .palette-shell :global(.palette-group li.is-active .palette-sub) {
+    color: inherit;
+    opacity: 0.85;
+  }
+
+  :global(body.palette-open) { overflow: hidden; }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+</style>
