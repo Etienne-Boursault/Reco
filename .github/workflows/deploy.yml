@@ -214,7 +214,11 @@ jobs:
         # réponse claire (API en panne, trop de demandes) se refait, après
         # trois nouvelles lectures pour laisser l'application démarrer, et
         # trois fois au plus. Un site qui sert un autre commit n'est jamais
-        # relancé : une construction plus récente a pu prendre la suite.
+        # relancé : une construction plus récente a pu prendre la suite. Rien
+        # n'est relancé non plus tant que la dernière construction n'a pas
+        # abouti (une lancée au Manager échappe à `concurrency`, et un
+        # redémarrage en son milieu coupe le site), ni après la seizième
+        # lecture : les quatre dernières servent à vérifier l'effet.
         env:
           ATTENDU: ${{ steps.cible.outputs.sha }}
           TOKEN: ${{ secrets.INFOMANIAK_API_TOKEN }}
@@ -237,10 +241,17 @@ jobs:
               ''|sans-version) muets=$((muets + 1)) ;;
               *) muets=0 ;;
             esac
-            if [ "$muets" -ge 3 ] && [ "$demandes" -lt 3 ] && [ "$relance" = attente ]; then
+            if [ "$muets" -ge 3 ] && [ "$demandes" -lt 3 ] && [ "$relance" = attente ] && [ "$essai" -le 16 ]; then
+              jeton=$(printf '%s' "$TOKEN" | tr -d '\r\n')
+              travail=$(curl -fsS --max-time 20 "$API/1/hostings/$HOSTING/nodejs/$APP/jobs" \
+                -H "Authorization: Bearer $jeton" 2>/dev/null \
+                | python3 -c 'import json,sys; print(max(json.load(sys.stdin)["data"], key=lambda j: j["created_at"])["status"])' 2>/dev/null) || travail=illisible
+              if [ "$travail" != Succeeded ]; then
+                echo "Pas de redémarrage — dernière construction : $travail"
+                continue
+              fi
               muets=0
               demandes=$((demandes + 1))
-              jeton=$(printf '%s' "$TOKEN" | tr -d '\r\n')
               code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 -X POST \
                 "$API/1/hostings/$HOSTING/nodejs/$APP/actions/restart" \
                 -H "Authorization: Bearer $jeton" \
@@ -271,8 +282,9 @@ jobs:
             echo "::error::Le site $etat, même après un redémarrage : $cause"
           else
             echo "::error::Le site $etat et aucun redémarrage n'a été" \
-                 "confirmé (HTTP ${code:-aucun}) : cliquer sur" \
-                 "« Redémarrer » dans le Manager."
+                 "confirmé (HTTP ${code:-aucun} ; dernière construction :" \
+                 "${travail:-non lue}). Une fois la construction aboutie," \
+                 "cliquer sur « Redémarrer » dans le Manager."
           fi
           exit 1
 

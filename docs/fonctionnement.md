@@ -154,7 +154,7 @@ versions successives annonçaient un succès sur une production restée trois se
 Si le site ne répond plus après une construction réussie, ou répond sans dire quel commit il sert,
 il demande un redémarrage à l'hébergeur : l'application avait démarré avant la fin de la
 construction (vu deux fois le 2/1/2027, un redémarrage à la main avait suffi). Un site qui sert
-un autre commit n'est jamais redémarré.
+un autre commit n'est jamais redémarré, et rien ne l'est pendant une construction.
 
 > ⚠️ Une dépendance nécessaire au **build** doit être en `dependencies`, jamais en
 > `devDependencies` : l'hébergeur installe avec `npm ci --omit=dev`. Les polices
