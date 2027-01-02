@@ -55,6 +55,8 @@ noms() {
 }
 
 # Le profil complet (D7), dans un fichier : sous Git Bash, `-subj "/CN=…"` serait pris pour un chemin.
+# Les identifiants de clé y sont écrits : tous les `openssl` ne les ajoutent pas d'eux-mêmes (macOS, CI du
+# 2/1/2027), et `verify -x509_strict` refuse un certificat qui ne les a pas.
 profil() {
   cat > "$tmp/profil.cnf" <<EOF
 [req]
@@ -67,11 +69,14 @@ basicConstraints = critical, CA:TRUE, pathlen:0
 keyUsage = critical, keyCertSign, cRLSign
 extendedKeyUsage = serverAuth
 nameConstraints = critical$contrainte
+subjectKeyIdentifier = hash
 [serveur]
 basicConstraints = critical, CA:FALSE
 keyUsage = critical, digitalSignature
 extendedKeyUsage = serverAuth
 subjectAltName = ${san#,}
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid
 EOF
 }
 

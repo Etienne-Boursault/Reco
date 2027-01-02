@@ -47,7 +47,9 @@ jobs:
   test-python:
     name: Test Python (pytest)
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    # 46 min sur le PC de contrôle (1/1/2027) ; 20 min annulaient les deux
+    # systèmes au milieu des tests, sans un seul échec (jour J, 2/1/2027).
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
