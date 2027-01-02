@@ -13,7 +13,7 @@
 # -----------------------------------------------------------------------------
 # Stage 1 — Python venv (build-essential nécessaire pour faster-whisper/onnx)
 # -----------------------------------------------------------------------------
-FROM python:3.12-slim AS python-builder
+FROM python:3.15-slim AS python-builder
 WORKDIR /app
 
 ENV PIP_NO_CACHE_DIR=1 \
@@ -36,7 +36,7 @@ RUN python -m venv /app/.venv \
 # -----------------------------------------------------------------------------
 # Stage 2 — Runtime slim
 # -----------------------------------------------------------------------------
-FROM python:3.12-slim AS runtime
+FROM python:3.15-slim AS runtime
 WORKDIR /app
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
