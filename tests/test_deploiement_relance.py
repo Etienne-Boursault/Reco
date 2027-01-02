@@ -1,7 +1,7 @@
 """Le déploiement relance l'application restée en panne après une construction réussie.
 
-Le 2/1/2027, le site est resté sept minutes en 503 « configuration » sur une construction bonne : un
-redémarrage a suffi. Ces tests jouent les vraies étapes de `deploy.yml`, avec un faux `curl` et un faux
+Le 2/1/2027, sur deux constructions bonnes, le site est resté sept minutes en 503 « configuration », puis a
+répondu sans dire son commit : un redémarrage a suffi les deux fois. Ces tests jouent les vraies étapes de `deploy.yml`, avec un faux `curl` et un faux
 `sleep` : ni réseau, ni attente.
 """
 import os
@@ -17,8 +17,9 @@ COMMIT = "0123456789abcdef0123456789abcdef01234567"
 
 pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="étapes jouées par le bash de GitHub (Linux)")
 
-# Chaque appel est noté. Le site répond selon EN_LIGNE : « apres » attend une relance acceptée, « autre »
-# sert un autre commit et rate une lecture sur trois. L'API rend les codes de CODES_RELANCE l'un après
+# Chaque appel est noté. Le site répond selon EN_LIGNE : « apres » attend une relance acceptée, et
+# « version-apres » répond sans version en l'attendant ; « autre » sert un autre commit et rate une
+# lecture sur trois. L'API rend les codes de CODES_RELANCE l'un après
 # l'autre, puis le dernier ; 000 est une liaison coupée.
 FAUX_CURL = r"""#!/bin/sh
 echo "$*" >> "$JOURNAL"
@@ -35,7 +36,9 @@ case "$*" in
     printf 200 ;;
   *reco-publication*)
     lecture=$(grep -c reco-publication "$JOURNAL")
-    if [ "$EN_LIGNE" = sans-version ]; then
+    if [ "$EN_LIGNE" = version-apres ] && [ -e "$JOURNAL.relance" ]; then
+      printf '{"buildId":"0123456789ab"}'
+    elif [ "$EN_LIGNE" = sans-version ] || [ "$EN_LIGNE" = version-apres ]; then
       printf '{"buildId":""}'
     elif [ "$EN_LIGNE" = autre ] && [ $((lecture % 3)) != 0 ]; then
       printf '{"buildId":"ffffffffffff"}'
@@ -80,8 +83,9 @@ def test_un_site_deja_a_jour_n_est_pas_relance(tmp_path):
     assert relances(appels) == []
 
 
-def test_un_site_reste_en_panne_est_relance_une_fois_et_revient(tmp_path):
-    fini, appels = jouer(tmp_path, VERIFIER, "apres")
+@pytest.mark.parametrize("en_ligne", ["apres", "version-apres"])
+def test_un_site_en_panne_ou_sans_version_est_relance_une_fois_et_revient(tmp_path, en_ligne):
+    fini, appels = jouer(tmp_path, VERIFIER, en_ligne)
     assert fini.returncode == 0, fini.stdout
     assert relances(appels) == [3]  # après trois lectures du site
     assert len(appels) == 5
@@ -89,14 +93,32 @@ def test_un_site_reste_en_panne_est_relance_une_fois_et_revient(tmp_path):
     assert "Bearer secret-essai -H" in appels[3]  # sans le retour à la ligne du jeton collé
 
 
-@pytest.mark.parametrize(("en_ligne", "affiche"), [("autre", "ffffffffffff"), ("sans-version", "sans-version")])
-def test_un_site_qui_repond_sans_le_commit_attendu_n_est_jamais_relance(tmp_path, en_ligne, affiche):
-    fini, appels = jouer(tmp_path, VERIFIER, en_ligne)
+def test_un_site_qui_sert_un_autre_commit_n_est_jamais_relance(tmp_path):
+    fini, appels = jouer(tmp_path, VERIFIER, "autre")
     assert fini.returncode == 1
     assert len(appels) == 20
     assert relances(appels) == []
-    assert f"sur un autre commit ({affiche})" in fini.stdout
+    assert "sur un autre commit (ffffffffffff)" in fini.stdout
     assert REDEMARRER_A_LA_MAIN not in fini.stdout
+
+
+def test_un_site_toujours_sans_version_apres_la_relance_designe_la_construction(tmp_path):
+    fini, appels = jouer(tmp_path, VERIFIER, "sans-version")
+    assert fini.returncode == 1
+    assert relances(appels) == [3]
+    assert "sans dire quel commit il sert, même après un redémarrage" in fini.stdout
+    assert "dist/client/version.txt" in fini.stdout
+    assert "ne répond pas" not in fini.stdout
+
+
+def test_un_site_sans_version_dont_la_relance_est_refusee_reste_dit_en_ligne(tmp_path):
+    fini, appels = jouer(tmp_path, VERIFIER, "sans-version", codes_relance="403")
+    assert fini.returncode == 1
+    assert relances(appels) == [3]
+    assert "sans dire quel commit il sert et aucun redémarrage" in fini.stdout
+    assert "(HTTP 403)" in fini.stdout
+    assert REDEMARRER_A_LA_MAIN in fini.stdout
+    assert "ne répond pas" not in fini.stdout
 
 
 def test_une_relance_sans_effet_ne_se_repete_pas_et_l_echec_reste_rouge(tmp_path):

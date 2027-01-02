@@ -205,16 +205,16 @@ jobs:
           exit 1
 
       - name: Vérifier que le commit visé est en ligne
-        # Infomaniak redémarre l'application de lui-même après une construction
-        # réussie. Ce redémarrage ne suffit pas toujours : le 2/1/2027, le site
-        # est resté sept minutes en 503 « configuration » sur une construction
-        # pourtant bonne, et un simple redémarrage l'a remis en ligne. On en
-        # demande donc un après trois lectures muettes de suite. Une demande
-        # sans réponse claire (API en panne, trop de demandes) se refait, après
-        # trois nouvelles lectures muettes pour laisser l'application démarrer,
-        # et trois fois au plus. Un site qui répond, même sur un autre commit
-        # ou sans dire lequel, n'est jamais relancé : un redémarrage demandé
-        # d'office tombait au milieu d'une construction et coupait le site.
+        # L'application peut démarrer AVANT la fin de la construction, et ne
+        # relit rien ensuite. Vu deux fois le 2/1/2027, sur deux constructions
+        # bonnes : sept minutes en 503 « configuration », puis un site qui
+        # répond sans dire son commit, version.txt s'écrivant en dernier. Un
+        # simple redémarrage a suffi les deux fois. On en demande donc un après
+        # trois lectures de suite muettes ou sans version. Une demande sans
+        # réponse claire (API en panne, trop de demandes) se refait, après
+        # trois nouvelles lectures pour laisser l'application démarrer, et
+        # trois fois au plus. Un site qui sert un autre commit n'est jamais
+        # relancé : une construction plus récente a pu prendre la suite.
         env:
           ATTENDU: ${{ steps.cible.outputs.sha }}
           TOKEN: ${{ secrets.INFOMANIAK_API_TOKEN }}
@@ -233,7 +233,10 @@ jobs:
               exit 0
             fi
             echo "essai $essai/20 — en ligne : ${enligne:-<indisponible>}"
-            if [ -n "$enligne" ]; then muets=0; else muets=$((muets + 1)); fi
+            case "$enligne" in
+              ''|sans-version) muets=$((muets + 1)) ;;
+              *) muets=0 ;;
+            esac
             if [ "$muets" -ge 3 ] && [ "$demandes" -lt 3 ] && [ "$relance" = attente ]; then
               muets=0
               demandes=$((demandes + 1))
@@ -253,18 +256,21 @@ jobs:
           done
           echo "::error::La construction a abouti, mais le commit $ATTENDU" \
                "n'est pas en ligne."
-          if [ -n "$enligne" ]; then
+          etat="ne répond pas"
+          cause="la console d'exécution du Manager en donne la cause au démarrage."
+          if [ "$enligne" = sans-version ]; then
+            etat="répond sans dire quel commit il sert"
+            cause="la commande de construction n'écrit plus dist/client/version.txt."
+          fi
+          if [ -n "$enligne" ] && [ "$enligne" != sans-version ]; then
             echo "::error::Le site répond, sur un autre commit ($enligne)." \
-                 "Trois causes possibles : une construction plus récente ;" \
+                 "Deux causes possibles : une construction plus récente ;" \
                  "l'application n'a pas redémarré (« Redémarrer » dans le" \
-                 "Manager) ; la commande de construction n'écrit plus" \
-                 "dist/client/version.txt."
+                 "Manager)."
           elif [ "$relance" = acceptee ]; then
-            echo "::error::Le site ne répond pas, même après un redémarrage :" \
-                 "la console d'exécution du Manager en donne la cause au" \
-                 "démarrage."
+            echo "::error::Le site $etat, même après un redémarrage : $cause"
           else
-            echo "::error::Le site ne répond pas et aucun redémarrage n'a été" \
+            echo "::error::Le site $etat et aucun redémarrage n'a été" \
                  "confirmé (HTTP ${code:-aucun}) : cliquer sur" \
                  "« Redémarrer » dans le Manager."
           fi

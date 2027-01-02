@@ -151,9 +151,10 @@ automatiquement : [`.github/workflows/deploy.yml`](../.github/workflows/deploy.y
 quand la CI passe au vert sur `main`, lance la construction chez l'hébergeur, puis **vérifie
 que le commit attendu est réellement en ligne** avant de conclure. Il l'a fallu : trois
 versions successives annonçaient un succès sur une production restée trois semaines en arrière.
-Si le site ne répond plus après une construction réussie, il demande un redémarrage à
-l'hébergeur (depuis le 2/1/2027 : le site était resté sept minutes en panne, et un redémarrage à
-la main avait suffi). Un site qui répond n'est jamais redémarré.
+Si le site ne répond plus après une construction réussie, ou répond sans dire quel commit il sert,
+il demande un redémarrage à l'hébergeur : l'application avait démarré avant la fin de la
+construction (vu deux fois le 2/1/2027, un redémarrage à la main avait suffi). Un site qui sert
+un autre commit n'est jamais redémarré.
 
 > ⚠️ Une dépendance nécessaire au **build** doit être en `dependencies`, jamais en
 > `devDependencies` : l'hébergeur installe avec `npm ci --omit=dev`. Les polices
