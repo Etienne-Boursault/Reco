@@ -136,9 +136,14 @@ if [ "$(uname -s)" = Linux ]; then export RECO_ATELIER_LINUX_EXIGE=1; fi
 
 # Python (ci.yml : lint-python, test-python)
 controle "ruff" ruff check tools/ tests/ scripts/ deploy/venus-v2/
-controle "pytest, couverture des lignes et des branches" \
+# Depuis le 2/1/2027, quatre pytest à la fois sous Linux (le PC de test, 4 cœurs, 15 Go) : 15 min au lieu de
+# 46. Le poste Windows, de secours, garde le lancement unique : quatre n'y tiendraient pas en mémoire.
+pytest_couvert() {
+  if [ "$(uname -s)" = Linux ]; then python scripts/pytest_en_parallele.py; return; fi
   python -m pytest tests/ -q --tb=short --cov=tools --cov=deploy/venus-v2 --cov-branch --cov-report=json \
     --cov-report=term-missing --cov-fail-under=0
+}
+controle "pytest, couverture des lignes et des branches" pytest_couvert
 controle "seuil de 95 % par métrique" python scripts/check_coverage.py --min 95
 
 # JavaScript et Astro (ci.yml : lint-js, test-vitest, build ; a11y.yml)
