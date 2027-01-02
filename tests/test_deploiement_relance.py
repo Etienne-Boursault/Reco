@@ -17,8 +17,9 @@ COMMIT = "0123456789abcdef0123456789abcdef01234567"
 
 pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="étapes jouées par le bash de GitHub (Linux)")
 
-# Chaque appel est noté. Le site répond selon EN_LIGNE : « apres » attend une relance acceptée. L'API rend
-# les codes de CODES_RELANCE l'un après l'autre, puis le dernier ; 000 est une liaison coupée.
+# Chaque appel est noté. Le site répond selon EN_LIGNE : « apres » attend une relance acceptée, « autre »
+# sert un autre commit et rate une lecture sur trois. L'API rend les codes de CODES_RELANCE l'un après
+# l'autre, puis le dernier ; 000 est une liaison coupée.
 FAUX_CURL = r"""#!/bin/sh
 echo "$*" >> "$JOURNAL"
 case "$*" in
@@ -33,7 +34,10 @@ case "$*" in
     printf '{"data":{"log_stream":{"token":"jeton-de-flux"}}}' > reponse.json
     printf 200 ;;
   *reco-publication*)
-    if [ "$EN_LIGNE" = autre ]; then
+    lecture=$(grep -c reco-publication "$JOURNAL")
+    if [ "$EN_LIGNE" = sans-version ]; then
+      printf '{"buildId":""}'
+    elif [ "$EN_LIGNE" = autre ] && [ $((lecture % 3)) != 0 ]; then
       printf '{"buildId":"ffffffffffff"}'
     elif [ "$EN_LIGNE" = toujours ] || { [ "$EN_LIGNE" = apres ] && [ -e "$JOURNAL.relance" ]; }; then
       printf '{"buildId":"0123456789ab"}'
@@ -85,11 +89,13 @@ def test_un_site_reste_en_panne_est_relance_une_fois_et_revient(tmp_path):
     assert "Bearer secret-essai -H" in appels[3]  # sans le retour à la ligne du jeton collé
 
 
-def test_un_site_qui_sert_un_autre_commit_n_est_jamais_relance(tmp_path):
-    fini, appels = jouer(tmp_path, VERIFIER, "autre")
+@pytest.mark.parametrize(("en_ligne", "affiche"), [("autre", "ffffffffffff"), ("sans-version", "sans-version")])
+def test_un_site_qui_repond_sans_le_commit_attendu_n_est_jamais_relance(tmp_path, en_ligne, affiche):
+    fini, appels = jouer(tmp_path, VERIFIER, en_ligne)
     assert fini.returncode == 1
+    assert len(appels) == 20
     assert relances(appels) == []
-    assert "sur un autre commit (ffffffffffff)" in fini.stdout
+    assert f"sur un autre commit ({affiche})" in fini.stdout
     assert REDEMARRER_A_LA_MAIN not in fini.stdout
 
 
@@ -110,16 +116,18 @@ def test_une_relance_refusee_ne_se_repete_pas_et_l_echec_le_dit(tmp_path):
     assert "même après un redémarrage" not in fini.stdout
 
 
-def test_une_panne_passagere_de_l_api_n_empeche_pas_la_relance(tmp_path):
-    fini, appels = jouer(tmp_path, VERIFIER, "apres", codes_relance="502 000 200")
-    assert fini.returncode == 0, fini.stdout
-    assert relances(appels) == [3, 5, 7]
+@pytest.mark.parametrize("codes", ["502 000 200", "429 408 204"])
+def test_une_panne_passagere_de_l_api_n_empeche_pas_la_relance(tmp_path, codes):
+    fini, appels = jouer(tmp_path, VERIFIER, "jamais", codes_relance=codes)
+    assert fini.returncode == 1
+    assert relances(appels) == [3, 7, 11]  # trois lectures du site entre deux demandes
+    assert "même après un redémarrage" in fini.stdout
 
 
-def test_une_panne_durable_de_l_api_se_dit_a_la_fin(tmp_path):
+def test_une_panne_durable_de_l_api_se_dit_apres_trois_demandes(tmp_path):
     fini, appels = jouer(tmp_path, VERIFIER, "jamais", codes_relance="000")
     assert fini.returncode == 1
-    assert len(relances(appels)) == 18  # du troisième au vingtième essai
+    assert relances(appels) == [3, 7, 11]
     assert "(HTTP 000)" in fini.stdout
     assert REDEMARRER_A_LA_MAIN in fini.stdout
 
