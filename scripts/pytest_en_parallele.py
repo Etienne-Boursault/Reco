@@ -25,8 +25,9 @@ from pathlib import Path
 
 COPIES = 4
 GROUPES = 16
-#: Le dossier d'un passage, suivi du numéro de son processus.
-PREFIXE = "reco-pytest-"
+#: Le dossier d'un passage, suivi du numéro de son processus. Court, comme `t0` dans `jouer` : Linux refuse une
+#: socket dont le chemin passe 107 caractères (`tests/test_client_publieur_socket.py`).
+PREFIXE = "reco-py-"
 #: Les vraies données, hors de la suite ordinaire : `collect_ignore` de `tests/conftest.py` les saute, mais
 #: pytest les jouerait si on les nommait.
 HORS_SUITE = "tests/donnees-reelles/"
@@ -71,7 +72,7 @@ def copier(racine: Path, copie: Path) -> None:
 
 def jouer(groupe: list[str], copie: Path, donnees: Path) -> tuple[int, str]:
     """Un lancement de pytest sur un groupe : son code et sa sortie."""
-    temporaire = copie.with_name(f"{copie.name}-tmp")
+    temporaire = copie.with_name(copie.name.replace("copie", "t"))
     temporaire.mkdir(exist_ok=True)
     fait = subprocess.run(
         [sys.executable, "-m", "pytest", *groupe, "--tb=short", "-p", "no:cacheprovider", "--cov=tools",

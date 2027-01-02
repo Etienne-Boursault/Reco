@@ -83,12 +83,12 @@ def test_les_longs_partent_seuls_et_les_premiers_et_les_vraies_donnees_restent_d
 def test_les_restes_d_un_passage_tue_s_effacent_pas_ceux_d_un_passage_en_cours(tmp_path):
     processus, memoire = tmp_path / "proc", tmp_path / "shm"
     (processus / "12").mkdir(parents=True)
-    for nom in ("reco-pytest-12-abc", "reco-pytest-13-def/copie0", "pytest-cible-13"):
+    for nom in ("reco-py-12-abc", "reco-py-13-def/copie0", "pytest-cible-13"):
         (memoire / nom).mkdir(parents=True)
 
     pp.effacer_restes(memoire, processus)
 
-    assert sorted(d.name for d in memoire.iterdir()) == ["pytest-cible-13", "reco-pytest-12-abc"]
+    assert sorted(d.name for d in memoire.iterdir()) == ["pytest-cible-13", "reco-py-12-abc"]
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="un lien symbolique demande des droits sous Windows")
