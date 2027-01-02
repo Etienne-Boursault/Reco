@@ -129,6 +129,19 @@ jobs:
           node-version: '24'
           cache: npm
 
+      # Quatre fichiers de tests (`tests/catalog/`, `tests/poste/`,
+      # `tests/publieur/`) lancent les vrais scripts de `tools/`, qui
+      # demandent leurs bibliothèques (Pillow d'abord). Sans elles, 67 tests
+      # rouges au premier passage du jour J (2027-01-02).
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+          cache-dependency-path: tools/requirements.txt
+
+      - name: Install Python deps
+        run: pip install -r tools/requirements.txt
+
       - run: npm ci
 
       # Les tests d'après construction lisent `rendu/` (les pages que sert le
