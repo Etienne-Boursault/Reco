@@ -58,4 +58,4 @@ fastembed>=0.8.1,<1
 
 # Suggestion du recommandeur par la voix (PR-VOIX, tools/voix_calcul.py) : le calcul ne demande que numpy,
 # déjà tiré par fastembed ; on le déclare pour ne pas dépendre de ce hasard.
-numpy>=2.0,<3
+numpy>=2.6.0,<3
