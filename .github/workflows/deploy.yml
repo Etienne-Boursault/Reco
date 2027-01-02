@@ -206,15 +206,18 @@ jobs:
         # réussie. Ce redémarrage ne suffit pas toujours : le 2/1/2027, le site
         # est resté sept minutes en 503 « configuration » sur une construction
         # pourtant bonne, et un simple redémarrage l'a remis en ligne. On en
-        # demande donc UN, au troisième essai, si le commit n'y est toujours
-        # pas. Jamais plus tôt : un redémarrage demandé d'office tombait au
-        # milieu de la construction et coupait le site.
+        # demande donc UN, à partir du troisième essai, si le site ne répond
+        # toujours pas ; la demande ne se répète que si l'API est en panne.
+        # Jamais plus tôt, ni sur un site qui répond avec un autre commit : un
+        # redémarrage demandé d'office tombait au milieu de la construction
+        # suivante et coupait le site.
         env:
           ATTENDU: ${{ steps.cible.outputs.sha }}
           TOKEN: ${{ secrets.INFOMANIAK_API_TOKEN }}
           HOSTING: ${{ vars.INFOMANIAK_HOSTING_ID }}
           APP: ${{ vars.INFOMANIAK_NODEJS_ID }}
         run: |
+          relance=attente
           for essai in $(seq 1 20); do
             sleep 15
             enligne=$(curl -fsS --max-time 20 "$SITE/.well-known/reco-publication" 2>/dev/null \
@@ -224,25 +227,35 @@ jobs:
               exit 0
             fi
             echo "essai $essai/20 — en ligne : ${enligne:-<indisponible>}"
-            if [ "$essai" = 3 ]; then
+            if [ "$essai" -ge 3 ] && [ -z "$enligne" ] && [ "$relance" = attente ]; then
               jeton=$(printf '%s' "$TOKEN" | tr -d '\r\n')
               code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 -X POST \
                 "$API/1/hostings/$HOSTING/nodejs/$APP/actions/restart" \
                 -H "Authorization: Bearer $jeton" \
                 -H 'Content-Type: application/json' -d '{}') || code="${code:-000}"
               echo "Redémarrage demandé : HTTP $code"
-              if [ "$code" != "200" ]; then
-                echo "::warning::Le redémarrage a été refusé (HTTP $code) :" \
-                     "le demander par le bouton du Manager."
-              fi
+              case "$code" in
+                200) relance=acceptee ;;
+                4*)  relance=refusee ;;
+                *)   echo "L'API ne répond pas : nouvelle demande à l'essai suivant." ;;
+              esac
             fi
           done
-          echo "::error::Le commit $ATTENDU n'est pas en ligne, alors que la" \
-               "construction a abouti et qu'un redémarrage a été demandé." \
-               "Si le site répond 503 « configuration », la console" \
-               "d'exécution du Manager en donne la cause au démarrage ; si un" \
-               "autre commit est en ligne, vérifier que la commande de" \
-               "construction écrit bien dist/client/version.txt."
+          echo "::error::La construction a abouti, mais le commit $ATTENDU" \
+               "n'est pas en ligne."
+          if [ -n "$enligne" ]; then
+            echo "::error::Le site répond, sur un autre commit ($enligne) :" \
+                 "une construction plus récente, ou une commande de" \
+                 "construction qui n'écrit plus dist/client/version.txt."
+          elif [ "$relance" = acceptee ]; then
+            echo "::error::Le site ne répond pas, même après un redémarrage :" \
+                 "la console d'exécution du Manager en donne la cause au" \
+                 "démarrage."
+          else
+            echo "::error::Le site ne répond pas et le redémarrage n'a pas pu" \
+                 "être demandé (HTTP ${code:-aucun}) : cliquer sur" \
+                 "« Redémarrer » dans le Manager."
+          fi
           exit 1
 
       - name: Que s'est-il passé côté Infomaniak ?

@@ -17,16 +17,25 @@ COMMIT = "0123456789abcdef0123456789abcdef01234567"
 
 pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="étapes jouées par le bash de GitHub (Linux)")
 
-# Le site répond selon les redémarrages déjà demandés ; chaque appel est noté.
+# Chaque appel est noté. Le site répond selon EN_LIGNE : « apres » attend une relance acceptée. L'API rend
+# les codes de CODES_RELANCE l'un après l'autre, puis le dernier ; 000 est une liaison coupée.
 FAUX_CURL = r"""#!/bin/sh
 echo "$*" >> "$JOURNAL"
 case "$*" in
-  *actions/restart*) printf '%s' "$CODE_RELANCE" ;;
+  *actions/restart*)
+    n=$(grep -c actions/restart "$JOURNAL")
+    code=$(echo "$CODES_RELANCE" | cut -d' ' -f"$n")
+    [ -n "$code" ] || code=${CODES_RELANCE##* }
+    printf '%s' "$code"
+    [ "$code" != 200 ] || touch "$JOURNAL.relance"
+    [ "$code" != 000 ] || exit 28 ;;
   *actions/build*)
     printf '{"data":{"log_stream":{"token":"jeton-de-flux"}}}' > reponse.json
     printf 200 ;;
   *reco-publication*)
-    if [ "$EN_LIGNE" = toujours ] || { [ "$EN_LIGNE" = apres ] && grep -q actions/restart "$JOURNAL"; }; then
+    if [ "$EN_LIGNE" = autre ]; then
+      printf '{"buildId":"ffffffffffff"}'
+    elif [ "$EN_LIGNE" = toujours ] || { [ "$EN_LIGNE" = apres ] && [ -e "$JOURNAL.relance" ]; }; then
       printf '{"buildId":"0123456789ab"}'
     else
       exit 22
@@ -35,7 +44,7 @@ esac
 """
 
 
-def jouer(tmp_path, etape, en_ligne="jamais", code_relance="200"):
+def jouer(tmp_path, etape, en_ligne="jamais", codes_relance="200"):
     flux = yaml.safe_load((RACINE / ".github/workflows/deploy.yml").read_text(encoding="utf-8"))
     [commande] = [e["run"] for e in flux["jobs"]["deployer"]["steps"] if e["name"] == etape]
     faux = tmp_path / "bin"
@@ -46,7 +55,7 @@ def jouer(tmp_path, etape, en_ligne="jamais", code_relance="200"):
     journal = tmp_path / "appels"
     journal.touch()
     env = {"PATH": f"{faux}{os.pathsep}{os.environ['PATH']}", "JOURNAL": str(journal), "EN_LIGNE": en_ligne,
-           "CODE_RELANCE": code_relance, "ATTENDU": COMMIT, "TOKEN": "secret-essai\r\n", "HOSTING": "1", "APP": "2",
+           "CODES_RELANCE": codes_relance, "ATTENDU": COMMIT, "TOKEN": "secret-essai\r\n", "HOSTING": "1", "APP": "2",
            "SITE": "https://site.test", "API": "https://api.test"}
     fini = subprocess.run(["bash", "-e", "-c", commande], cwd=tmp_path, env=env, capture_output=True,
                           encoding="utf-8", timeout=60, check=False)
@@ -54,6 +63,7 @@ def jouer(tmp_path, etape, en_ligne="jamais", code_relance="200"):
 
 
 VERIFIER = "Vérifier que le commit visé est en ligne"
+REDEMARRER_A_LA_MAIN = "cliquer sur « Redémarrer » dans le Manager"
 
 
 def relances(appels):
@@ -75,18 +85,43 @@ def test_un_site_reste_en_panne_est_relance_une_fois_et_revient(tmp_path):
     assert "Bearer secret-essai -H" in appels[3]  # sans le retour à la ligne du jeton collé
 
 
+def test_un_site_qui_sert_un_autre_commit_n_est_jamais_relance(tmp_path):
+    fini, appels = jouer(tmp_path, VERIFIER, "autre")
+    assert fini.returncode == 1
+    assert relances(appels) == []
+    assert "sur un autre commit (ffffffffffff)" in fini.stdout
+    assert REDEMARRER_A_LA_MAIN not in fini.stdout
+
+
 def test_une_relance_sans_effet_ne_se_repete_pas_et_l_echec_reste_rouge(tmp_path):
     fini, appels = jouer(tmp_path, VERIFIER, "jamais")
     assert fini.returncode == 1
     assert relances(appels) == [3]
-    assert "::error::" in fini.stdout
+    assert "même après un redémarrage" in fini.stdout
+    assert REDEMARRER_A_LA_MAIN not in fini.stdout
 
 
-def test_une_relance_refusee_se_dit_et_la_surveillance_continue(tmp_path):
-    fini, appels = jouer(tmp_path, VERIFIER, "jamais", code_relance="403")
+def test_une_relance_refusee_ne_se_repete_pas_et_l_echec_le_dit(tmp_path):
+    fini, appels = jouer(tmp_path, VERIFIER, "jamais", codes_relance="403")
     assert fini.returncode == 1
-    assert "::warning::Le redémarrage a été refusé (HTTP 403)" in fini.stdout
-    assert len(appels) == 21
+    assert relances(appels) == [3]
+    assert "(HTTP 403)" in fini.stdout
+    assert REDEMARRER_A_LA_MAIN in fini.stdout
+    assert "même après un redémarrage" not in fini.stdout
+
+
+def test_une_panne_passagere_de_l_api_n_empeche_pas_la_relance(tmp_path):
+    fini, appels = jouer(tmp_path, VERIFIER, "apres", codes_relance="502 000 200")
+    assert fini.returncode == 0, fini.stdout
+    assert relances(appels) == [3, 5, 7]
+
+
+def test_une_panne_durable_de_l_api_se_dit_a_la_fin(tmp_path):
+    fini, appels = jouer(tmp_path, VERIFIER, "jamais", codes_relance="000")
+    assert fini.returncode == 1
+    assert len(relances(appels)) == 18  # du troisième au vingtième essai
+    assert "(HTTP 000)" in fini.stdout
+    assert REDEMARRER_A_LA_MAIN in fini.stdout
 
 
 def test_le_journal_public_ne_montre_pas_l_acces_aux_journaux(tmp_path):
