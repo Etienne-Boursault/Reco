@@ -20,7 +20,7 @@ pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="étapes jouées
 # Chaque appel est noté. Le site répond selon EN_LIGNE : « apres » attend une relance acceptée, et
 # « version-apres » répond sans version en l'attendant ; « autre » sert un autre commit et rate une
 # lecture sur trois. Avant la lecture DEPUIS, il sert un autre commit. TRAVAUX donne, appel après appel,
-# l'état du travail le plus récent, rendu après un plus ancien réussi. L'API rend les codes de CODES_RELANCE l'un après
+# l'état du travail le plus récent, et ANCIEN celui du précédent. L'API rend les codes de CODES_RELANCE l'un après
 # l'autre, puis le dernier ; 000 est une liaison coupée.
 FAUX_CURL = r"""#!/bin/sh
 echo "$*" >> "$JOURNAL"
@@ -40,7 +40,7 @@ case "$*" in
     etat=$(echo "$TRAVAUX" | cut -d' ' -f"$n")
     [ -n "$etat" ] || etat=${TRAVAUX##* }
     [ "$etat" != illisible ] || exit 22
-    printf '{"data":[{"status":"Succeeded","created_at":1},{"status":"%s","created_at":2}]}' "$etat" ;;
+    printf '{"data":[{"status":"%s","created_at":1},{"status":"%s","created_at":2}]}' "$ANCIEN" "$etat" ;;
   *reco-publication*)
     lecture=$(grep -c reco-publication "$JOURNAL")
     if [ "$lecture" -lt "$DEPUIS" ]; then
@@ -60,7 +60,7 @@ esac
 """
 
 
-def jouer(tmp_path, etape, en_ligne="jamais", codes_relance="200", travaux="Succeeded", depuis=0):
+def jouer(tmp_path, etape, en_ligne="jamais", codes_relance="200", travaux="Succeeded", ancien="Succeeded", depuis=0):
     flux = yaml.safe_load((RACINE / ".github/workflows/deploy.yml").read_text(encoding="utf-8"))
     [commande] = [e["run"] for e in flux["jobs"]["deployer"]["steps"] if e["name"] == etape]
     faux = tmp_path / "bin"
@@ -71,7 +71,8 @@ def jouer(tmp_path, etape, en_ligne="jamais", codes_relance="200", travaux="Succ
     journal = tmp_path / "appels"
     journal.touch()
     env = {"PATH": f"{faux}{os.pathsep}{os.environ['PATH']}", "JOURNAL": str(journal), "EN_LIGNE": en_ligne,
-           "CODES_RELANCE": codes_relance, "TRAVAUX": travaux, "DEPUIS": str(depuis), "ATTENDU": COMMIT, "TOKEN": "secret-essai\r\n", "HOSTING": "1", "APP": "2",
+           "CODES_RELANCE": codes_relance, "TRAVAUX": travaux, "ANCIEN": ancien, "DEPUIS": str(depuis),
+           "ATTENDU": COMMIT, "TOKEN": "secret-essai\r\n", "HOSTING": "1", "APP": "2",
            "SITE": "https://site.test", "API": "https://api.test"}
     fini = subprocess.run(["bash", "-e", "-c", commande], cwd=tmp_path, env=env, capture_output=True,
                           encoding="utf-8", timeout=60, check=False)
@@ -110,6 +111,20 @@ def test_rien_n_est_relance_tant_que_la_derniere_construction_n_a_pas_abouti(tmp
     assert relances(appels) == []
     assert f"dernière construction : {travaux}" in fini.stdout
     assert REDEMARRER_A_LA_MAIN in fini.stdout
+
+
+def test_une_construction_plus_ancienne_encore_en_cours_empeche_la_relance(tmp_path):
+    fini, appels = jouer(tmp_path, VERIFIER, "sans-version", ancien="Running")
+    assert fini.returncode == 1
+    assert relances(appels) == []
+    assert "dernière construction : Running" in fini.stdout
+
+
+@pytest.mark.parametrize("ancien", ["Failed", "Cancelled"])
+def test_un_ancien_echec_n_empeche_pas_la_relance(tmp_path, ancien):
+    fini, appels = jouer(tmp_path, VERIFIER, "version-apres", ancien=ancien)
+    assert fini.returncode == 0, fini.stdout
+    assert relances(appels) == [4]
 
 
 def test_la_relance_attend_la_fin_d_une_construction_plus_recente(tmp_path):

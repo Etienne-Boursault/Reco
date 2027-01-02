@@ -215,8 +215,8 @@ jobs:
         # trois nouvelles lectures pour laisser l'application démarrer, et
         # trois fois au plus. Un site qui sert un autre commit n'est jamais
         # relancé : une construction plus récente a pu prendre la suite. Rien
-        # n'est relancé non plus tant que la dernière construction n'a pas
-        # abouti (une lancée au Manager échappe à `concurrency`, et un
+        # n'est relancé non plus tant qu'une construction est en cours ou que
+        # la dernière n'a pas abouti (une lancée au Manager échappe à `concurrency`, et un
         # redémarrage en son milieu coupe le site), ni après la seizième
         # lecture : les quatre dernières servent à vérifier l'effet.
         env:
@@ -245,7 +245,7 @@ jobs:
               jeton=$(printf '%s' "$TOKEN" | tr -d '\r\n')
               travail=$(curl -fsS --max-time 20 "$API/1/hostings/$HOSTING/nodejs/$APP/jobs" \
                 -H "Authorization: Bearer $jeton" 2>/dev/null \
-                | python3 -c 'import json,sys; print(max(json.load(sys.stdin)["data"], key=lambda j: j["created_at"])["status"])' 2>/dev/null) || travail=illisible
+                | python3 -c 'import json,sys; t = [j["status"] for j in sorted(json.load(sys.stdin)["data"], key=lambda j: j["created_at"])]; print(next((s for s in t if s not in ("Succeeded", "Failed", "Cancelled")), t[-1]))' 2>/dev/null) || travail=illisible
               if [ "$travail" != Succeeded ]; then
                 echo "Pas de redémarrage — dernière construction : $travail"
                 continue
