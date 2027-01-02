@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import os
 import queue
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -24,6 +25,8 @@ from pathlib import Path
 
 COPIES = 4
 GROUPES = 16
+#: Le dossier d'un passage, suivi du numéro de son processus.
+PREFIXE = "reco-pytest-"
 #: Les vraies données, hors de la suite ordinaire : `collect_ignore` de `tests/conftest.py` les saute, mais
 #: pytest les jouerait si on les nommait.
 HORS_SUITE = "tests/donnees-reelles/"
@@ -125,17 +128,30 @@ def reunir(racine: Path, copies: list[Path], donnees: Path) -> None:
                        cwd=racine, env=env, check=True)
 
 
+def effacer_restes(memoire: Path, processus: Path = Path("/proc")) -> None:
+    """Efface les copies d'un passage tué : rien ne les retire à sa mort, et elles occupent la mémoire vive."""
+    for reste in memoire.glob(f"{PREFIXE}*-*"):
+        numero = reste.name.removeprefix(PREFIXE).split("-")[0]
+        if not (processus / numero).exists():
+            print(f"Restes d'un passage tué effacés : {reste}", flush=True)
+            shutil.rmtree(reste)
+
+
 def main() -> int:
     racine = Path(subprocess.run(["git", "rev-parse", "--show-toplevel"], check=True, capture_output=True,
                                  text=True, encoding="utf-8").stdout.strip())
     groupes = grouper(fichiers_de_test(racine))
     # Le SSD du PC de test est usé : les copies vivent en mémoire, dans un dossier au nom tiré au sort.
     memoire = Path("/dev/shm")  # noqa: S108
-    with tempfile.TemporaryDirectory(prefix="pytest-", dir=memoire if memoire.is_dir() else None) as dossier:
-        copies = [Path(dossier) / f"copie{i}" for i in range(COPIES)]
+    if memoire.is_dir():
+        effacer_restes(memoire)
+    with tempfile.TemporaryDirectory(prefix=f"{PREFIXE}{os.getpid()}-",
+                                     dir=memoire if memoire.is_dir() else None) as cree:
+        dossier = Path(cree).resolve()  # sous macOS, le dossier temporaire est un lien ; coverage note le vrai chemin
+        copies = [dossier / f"copie{i}" for i in range(COPIES)]
         for copie in copies:
             copier(racine, copie)
-        donnees = Path(dossier) / "couverture"
+        donnees = dossier / "couverture"
         donnees.mkdir()
         rouges = jouer_tout(groupes, copies, donnees)
         reunir(racine, copies, donnees)

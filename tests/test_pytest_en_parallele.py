@@ -80,6 +80,32 @@ def test_les_longs_partent_seuls_et_les_premiers_et_les_vraies_donnees_restent_d
     assert groupes == [[long], ["tests/test_a.py"], ["tests/test_b.py", "tests/test_c.py"]]
 
 
+def test_les_restes_d_un_passage_tue_s_effacent_pas_ceux_d_un_passage_en_cours(tmp_path):
+    processus, memoire = tmp_path / "proc", tmp_path / "shm"
+    (processus / "12").mkdir(parents=True)
+    for nom in ("reco-pytest-12-abc", "reco-pytest-13-def/copie0", "pytest-cible-13"):
+        (memoire / nom).mkdir(parents=True)
+
+    pp.effacer_restes(memoire, processus)
+
+    assert sorted(d.name for d in memoire.iterdir()) == ["pytest-cible-13", "reco-pytest-12-abc"]
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="un lien symbolique demande des droits sous Windows")
+def test_un_dossier_temporaire_derriere_un_lien_ne_perd_pas_la_couverture(tmp_path, monkeypatch):
+    """Le cas de macOS, où `/var` est un lien : coverage note le vrai chemin, pas celui du lien."""
+    (tmp_path / "vrai").mkdir()
+    (tmp_path / "lien").symlink_to(tmp_path / "vrai", target_is_directory=True)
+    racine = depot(tmp_path / "depot")
+    monkeypatch.chdir(racine)
+    dossier_temporaire = pp.tempfile.TemporaryDirectory
+    monkeypatch.setattr(pp.tempfile, "TemporaryDirectory",
+                        lambda prefix, dir: dossier_temporaire(prefix=prefix, dir=tmp_path / "lien"))
+
+    assert pp.main() == 0
+    assert "tools/m.py" in json.loads((racine / "coverage.json").read_text(encoding="utf-8"))["files"]
+
+
 @pytest.mark.filterwarnings("ignore::pytest.PytestUnhandledThreadExceptionWarning")
 def test_un_lancement_qui_leve_ou_sort_sans_test_ne_compte_pas_comme_vert(monkeypatch, tmp_path):
     def jouer(groupe, copie, donnees):
