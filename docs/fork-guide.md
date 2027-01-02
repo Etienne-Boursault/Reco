@@ -515,8 +515,8 @@ Cf. ADR 0001 (sources SSOT) pour la structure des fichiers source.
 
 Cf. ADR 0037. Le kit livre un `docker-compose.yml` à la racine pour les outils Python
 (relecture, pipeline), pour qui préfère ne pas installer Python 3.12 + toolchain C++ en local.
-Depuis le 1/1/2027 (« SD-Q2 A »), l'image ne construit ni ne sert le site (cf. `README.md`,
-« Cloud »).
+Depuis le 1/1/2027 (« SD-Q2 A »), l'image ne construit ni ne sert le site (cf.
+[fonctionnement](fonctionnement.md#cloud), « Cloud »).
 
 ### Quickstart
 

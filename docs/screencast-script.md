@@ -35,8 +35,8 @@ le site live `/mon-podcast/` avec recos colorées.
 **Visuel** : terminal, on tape les commandes.
 
 ```bash
-git clone https://github.com/etienneboursault/reco.git
-cd reco
+git clone https://github.com/Etienne-Boursault/Reco.git
+cd Reco
 cp .env.example .env
 docker compose up
 ```

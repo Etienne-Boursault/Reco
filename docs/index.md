@@ -5,11 +5,12 @@
 
 ## Démarrage
 
-- [README](../README.md) — pitch + quick start + features.
+- [README](../README.md) — la présentation du projet et l'essai en local.
+- [fonctionnement](fonctionnement.md) — le détail technique : serveur et base, mesure d'audience, chaîne de la V2, `reco-poste`.
 - [tutorial/01-getting-started](tutorial/01-getting-started.md) — premier déploiement (5 min).
 - [tutorial/02-add-podcast](tutorial/02-add-podcast.md) — ajouter ton podcast (équivalent screencast).
 - [tutorial/03-pipeline-walkthrough](tutorial/03-pipeline-walkthrough.md) — pipeline complet pas-à-pas.
-- [tutorial/04-deploy-static](tutorial/04-deploy-static.md) — déployer (Netlify, Vercel, Pages, nginx).
+- [tutorial/04-deploy-static](tutorial/04-deploy-static.md) — mettre le site en ligne (serveur Node, nginx).
 - [tutorial/05-customize](tutorial/05-customize.md) — theme, fonts, i18n, branding.
 
 ## Référence
@@ -72,6 +73,5 @@ Index complet dans [`adr/`](adr/). Sélection structurante :
 
 ## Opérations
 
-- [inventaire-un-bon-moment](inventaire-un-bon-moment.md) — tableau de bord épisodes (généré).
 - [llm-local](llm-local.md) — setup multi-machine LLM/GPU.
 - [session-2026-05-28](session-2026-05-28.md) — CR session.

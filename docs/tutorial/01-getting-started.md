@@ -26,8 +26,8 @@ les outils Python (relecture, pipeline).
 ### 1. Cloner
 
 ```bash
-git clone https://github.com/etienneboursault/reco.git
-cd reco
+git clone https://github.com/Etienne-Boursault/Reco.git
+cd Reco
 ```
 
 ### 2. Configurer l'environnement
@@ -70,7 +70,7 @@ La relecture lit vos données (`src/content/`), que le dépôt ne porte pas : cr
 source ([tutoriel 2](02-add-podcast.md)).
 
 Le site montre un podcast inventé, « Les veillées du phare ». Un vrai catalogue vient d'une base
-MariaDB que remplit une publication (`README.md`, « Cloud ») : sans elle, `npm run dev` ne montre
+MariaDB que remplit une publication ([fonctionnement](../fonctionnement.md#cloud), « Cloud ») : sans elle, `npm run dev` ne montre
 que les pages sans catalogue, comme les mentions légales ; les autres répondent 500.
 
 **La relecture en HTTPS** (PR-07b-1, 22/11 ; décisions PR07b-D5, D6). Sans variable, elle sert en

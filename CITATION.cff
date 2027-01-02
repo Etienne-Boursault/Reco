@@ -5,8 +5,8 @@ type: software
 authors:
   - family-names: Boursault
     given-names: Etienne
-repository-code: "https://github.com/etienneboursault/reco"
-url: "https://source-internet.fr"
+repository-code: "https://github.com/Etienne-Boursault/Reco"
+url: "https://unebonnere.co"
 license: MIT
 keywords:
   - podcast
