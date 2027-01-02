@@ -47,7 +47,7 @@ responses>=0.26.3,<1         # mock des appels HTTP `requests` (enrich, fetch, o
 PyYAML>=6.0.3,<7             # tests de PR-ATELIER : `compose.yml` lu tel quel (tests/test_atelier_compose.py, test_atelier_images.py)
 
 # Cache HTTP SQLite pour `refresh_enrichment.py` (ADR 0023).
-requests-cache>=1.3.3,<2   # économise quota TMDB/MusicBrainz entre runs
+requests-cache>=1.4.0,<2   # économise quota TMDB/MusicBrainz entre runs
 
 # Embeddings sémantiques (ADR 0033 — roadmap item #15).
 # Optionnel : seul `tools/embed_items.py` en a besoin (import paresseux,
